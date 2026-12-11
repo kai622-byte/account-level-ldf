@@ -35,3 +35,11 @@ import LdfProof
 #print axioms Ldf.biasCoefficient_pos_iff
 #print axioms Ldf.biasCoefficient_neg_iff_default
 #print axioms Ldf.turning_point_forms
+#print axioms Ldf.poissonMass_hasSum_variance
+#print axioms Ldf.bias_second_moment_given_count
+#print axioms Ldf.bias_second_moment
+#print axioms Ldf.squared_difference_closed_form
+#print axioms Ldf.status_error_per_reported
+#print axioms Ldf.blendError_min
+#print axioms Ldf.blendError_no_covariance
+#print axioms Ldf.book_factor_weight_credibility_form

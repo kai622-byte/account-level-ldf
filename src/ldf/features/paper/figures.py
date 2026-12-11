@@ -54,7 +54,7 @@ STYLE = {
 }
 
 
-def _pyplot():
+def pyplot():
     import matplotlib
 
     matplotlib.use("Agg")
@@ -63,11 +63,11 @@ def _pyplot():
     return plt
 
 
-def _save(fig, path: Path) -> None:
+def save_figure(fig, path: Path) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, bbox_inches="tight", pad_inches=0.02, metadata={"CreationDate": None})
-    _pyplot().close(fig)
+    pyplot().close(fig)
 
 
 def _series(ax, x, y, name: str, **kwargs) -> None:
@@ -91,7 +91,7 @@ def strata_data(results: Path) -> dict[str, pd.DataFrame]:
 
 
 def strata_figure(strata: dict[str, pd.DataFrame], path: Path) -> None:
-    plt = _pyplot()
+    plt = pyplot()
     with plt.rc_context(STYLE):
         fig, ax = plt.subplots(figsize=(5.6, 3.2))
         ax.axhline(0, color=MUTED, linewidth=0.8)
@@ -112,7 +112,7 @@ def strata_figure(strata: dict[str, pd.DataFrame], path: Path) -> None:
         ax.set_xlabel("Account open count over the open count the book's open share implies")
         ax.set_ylabel("Mean error, % of expected ultimate")
         ax.set_xlim(0, 3.05)
-        _save(fig, path)
+        save_figure(fig, path)
 
 
 def scores_data(results: Path, runs=RUN_ORDER) -> pd.DataFrame:
@@ -134,7 +134,7 @@ def scores_data(results: Path, runs=RUN_ORDER) -> pd.DataFrame:
 
 
 def scores_figure(scores: pd.DataFrame, path: Path) -> None:
-    plt = _pyplot()
+    plt = pyplot()
     with plt.rc_context(STYLE):
         fig, ax = plt.subplots(figsize=(5.6, 0.19 * len(scores) + 0.9))
         y = np.arange(len(scores))[::-1]
@@ -174,7 +174,7 @@ def scores_figure(scores: pd.DataFrame, path: Path) -> None:
         ax.set_xlabel(
             "Log of mean squared error, status over book-factor (below zero favours status)"
         )
-        _save(fig, path)
+        save_figure(fig, path)
 
 
 def drivers_figure(by_incurred, by_open, estimators, path: Path) -> None:
@@ -182,7 +182,7 @@ def drivers_figure(by_incurred, by_open, estimators, path: Path) -> None:
         (by_incurred, "Incurred per reported claim, account over book"),
         (by_open, "Open count, account over book-implied"),
     )
-    plt = _pyplot()
+    plt = pyplot()
     with plt.rc_context(STYLE):
         fig, axes = plt.subplots(2, 2, figsize=(6.5, 4.4), sharex="col", sharey="row")
         for column, (table, label) in enumerate(panels):
@@ -204,7 +204,7 @@ def drivers_figure(by_incurred, by_open, estimators, path: Path) -> None:
         axes[1, 0].set_ylabel("Aggregate error, % of realized ultimate")
         axes[1, 1].legend(frameon=False, loc="upper right")
         fig.tight_layout()
-        _save(fig, path)
+        save_figure(fig, path)
 
 
 def write_figures(results: Path, out: Path) -> dict:

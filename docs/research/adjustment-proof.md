@@ -1,6 +1,6 @@
 # Proof of the account-level adjustment, with a Lean 4 check
 
-This document proves one finding from start to finish. It can be read without [methodology.md](methodology.md); it uses that note's notation, and its steps 1 to 6 correspond to the note's results P1 to P5 and to section 13 of [simulation-findings.md](simulation-findings.md).
+This document proves one finding from start to finish. It can be read without [methodology.md](methodology.md); it uses that note's notation, and its steps 1 to 6 correspond to the note's results P1 to P5 and to section 13 of [simulation-findings.md](simulation-findings.md). Steps 7 and 8, added on 11 December 2026, put a size on the finding: the mean squared errors of the two estimates in closed form, which sharpens the note's P7, and the weight to give the adjustment.
 
 **The finding.** A book's age-to-ultimate factor, fitted on triangles that aggregate tens of accounts, is unbiased over all accounts but biased for one account once that account's own claim status is known. For an account-year at age $j$ with reported incurred $I$, $O$ open claims and $C$ closed claims, the account-level estimate is
 
@@ -8,7 +8,7 @@ $$
 \hat U \;=\; I \;+\; d(j)\,S\,O \;+\; c(j)\,S\,C \;+\; r(j)\,S\,M .
 $$
 
-**How it is checked.** Every step has a complete proof on paper below. Part of each step is also checked by the Lean 4 proof assistant against the Mathlib library. The Lean check covers the count identities and the algebra: the Poisson thinning identity, the conditional mean of the unreported count, the binomial law, mean and variance of the open share, the bias identity, the open-ratio identity and its counterexample, the gamma-Poisson posterior mean from the gamma integral, its credibility form and limits, and the sign of the bias coefficient. The Lean check does not cover the statements about individual claim paths: that the claims in a class are independent draws from that class, and the conditional expectations of dollar amounts built on it. Those rest on the paper proofs here and on one cited theorem. Section 9 gives the exact boundary, theorem by theorem. The finding as a whole is therefore proved on paper, with its count-level and algebraic parts machine-checked; it is not machine-checked end to end.
+**How it is checked.** Every step has a complete proof on paper below. Part of each step is also checked by the Lean 4 proof assistant against the Mathlib library. The Lean check covers the count identities and the algebra: the Poisson thinning identity, the conditional mean of the unreported count, the binomial law, mean and variance of the open share, the bias identity, the open-ratio identity and its counterexample, the gamma-Poisson posterior mean from the gamma integral, its credibility form and limits, the sign of the bias coefficient, and for steps 7 and 8 the Poisson variance, the second moment of the conditional bias, the algebra of the squared difference and the minimizing weight. The Lean check does not cover the statements about individual claim paths: that the claims in a class are independent draws from that class, and the conditional expectations of dollar amounts built on it. Those rest on the paper proofs here and on one cited theorem. Section 11 gives the exact boundary, theorem by theorem. The finding as a whole is therefore proved on paper, with its count-level and algebraic parts machine-checked; it is not machine-checked end to end.
 
 ## 1. Setting
 
@@ -50,7 +50,7 @@ All of these depend on the age $j$; the argument is written for one age and the 
 - **A3 (no development signal in the current incurred).** Within the open class and within the closed class, $\mathbb{E}[D \mid \text{class}, I_\text{claim}] = \mathbb{E}[D \mid \text{class}]$.
 - **A4 (account frequency).** Each account has one frequency relativity $\Theta$, gamma distributed with mean 1 and shape $K$ (so rate $K$ and variance $1/K$), the same in all its accident years and independent of the claim paths. Given $\Theta$, A1 holds with $\Lambda$ replaced by $\Theta\Lambda$, and the account's years are independent.
 
-Steps 1 to 4 and 6 use A0 to A2 with $\Lambda$ known, and A3 only where stated. Step 5 replaces the known $\Lambda$ by A4.
+Steps 1 to 4 and 6 use A0 to A2 with $\Lambda$ known, and A3 only where stated. Step 5 replaces the known $\Lambda$ by A4. Steps 7 and 8 add finite second moments (A0′, stated in step 7), and step 8 an account severity relativity (A5, stated there).
 
 ### The working form of A1 and A2
 
@@ -375,11 +375,234 @@ On the right is what an open claim needs relative to a closed one: its own devel
 
 **Lean.** (6.1) is `Ldf.biasCoefficient_closed_form`; (6.2) is `Ldf.biasCoefficient_neg_iff` and `Ldf.biasCoefficient_pos_iff`; (6.3) is `Ldf.biasCoefficient_neg_iff_default`; the equality of the earlier formula with (6.2) is `Ldf.turning_point_forms`; (6.4) is `Ldf.book_excess_share`. Nothing in this step is paper only, given (3.1) and (3.2) as hypotheses.
 
-## 8. The chain in one paragraph
+## 8. Step 7: the gain in closed form
 
-Under Poisson arrivals and identically distributed claim paths, an account-year's open, closed and unreported claims are three independent Poisson samples from the book's three class laws (step 1). So given its open and closed counts, its expected remaining development is $dS$ per open claim, $cS$ per closed claim and $rS$ per expected unreported claim, and this stays true given its reported incurred exactly when development within a class does not depend on the claim's current incurred (step 2). The book factor instead loads $(f-1)$ per dollar of incurred; the difference per reported claim is $\kappa(o_\text{book} - o)$ plus an unreported term, zero on average and of order $1/\sqrt n$ for one account (step 3). The two starting intuitions are the cases $O = 0$ and $\partial/\partial O$ of the formula, and the open-ratio rule is the formula per dollar of incurred, not per claim (step 4). When the account's frequency is uncertain, the expected unreported count is a credibility blend between the exposure count and the account's own reported count (step 5). The coefficient $\kappa$ changes sign when open claims carry more than $\rho^*$ times the incurred of closed claims (step 6).
+Steps 7 and 8 were added on 11 December 2026, after the simulation study. They use nothing from it; the numerical checks quoted below were run afterwards and take no part in the study's selection.
 
-## 9. The Lean check
+Step 2 says the status estimate is the expected ultimate given the counts. This step says how much that is worth: the mean squared errors of both estimates in terms of moments of one claim.
+
+Throughout this step and the next, $B = fI$ is the book-factor estimate and $\hat U = I + dSO + cSC + rSM$ the status estimate, both with the true book quantities and $M = \Lambda(1 - F)$.
+
+### Further notation
+
+| Symbol | Definition |
+|---|---|
+| $\sigma_O^2, \sigma_C^2$ | variance of $I_\text{claim}$ within the open class and within the closed class |
+| $\omega_O^2, \omega_C^2$ | variance of the remaining development $D$ within the open class and within the closed class |
+| $m_U$ | $\mathbb{E}[X^2 \mid \text{unreported}]$ |
+| $\gamma_O, \gamma_C$ | covariance of $I_\text{claim}$ and $D$ within the open class and within the closed class |
+| $u = rS\,\frac{1-F}{F}$ | expected cost of unreported claims per expected reported claim |
+
+- **A0′ (finite second moments).** $\mathbb{E}[X^2] < \infty$ and $\mathbb{E}[I_\text{claim}^2] < \infty$ under $Q$.
+
+**Theorem 7.** Assume A0′ and (M), with $\Lambda$ and the book quantities known. Write $o = o_\text{book}$ and
+
+$$
+\begin{aligned}
+g &= (f-1)^2\big[o\,\sigma_O^2 + (1-o)\,\sigma_C^2\big] \;+\; \kappa^2\,o\,(1-o) \;+\; u^2, \\
+v &= o\,\omega_O^2 + (1-o)\,\omega_C^2 + \frac{1-F}{F}\,m_U, \\
+\chi &= (f-1)\big[o\,\gamma_O + (1-o)\,\gamma_C\big].
+\end{aligned}
+$$
+
+Then, with $\bar n = \Lambda F$ the expected reported count:
+
+(a) $\mathbb{E}\big[(B - \hat U)^2\big] = \bar n\, g$. $\hfill (7.1)$
+
+(b) $\mathbb{E}\big[(\hat U - U)^2\big] = \bar n\, v$. $\hfill (7.2)$
+
+(c) $\mathbb{E}\big[(B - \hat U)(\hat U - U)\big] = -\,\bar n\,\chi$. $\hfill (7.3)$
+
+(d) $\mathbb{E}\big[(B - U)^2\big] = \bar n\,(v + g - 2\chi)$. $\hfill (7.4)$
+
+(e) If $\chi = 0$, the book factor's extra mean squared error is the squared difference:
+
+$$
+\mathbb{E}\big[(B - U)^2\big] - \mathbb{E}\big[(\hat U - U)^2\big] \;=\; \bar n\,\Big\{ (f-1)^2\big[o\,\sigma_O^2 + (1-o)\,\sigma_C^2\big] + \kappa^2\,o\,(1-o) + \Big(rS\,\frac{1-F}{F}\Big)^2 \Big\}. \tag{7.5}
+$$
+
+A3 implies $\chi = 0$.
+
+(f) The share of the book factor's mean squared error that the status estimate removes is $\dfrac{g - 2\chi}{v + g - 2\chi}$. It does not depend on $\bar n$: with known parameters the relative gain is the same for an account-year of two expected claims and of two hundred.
+
+**Proof.** (a) Condition on $O = a$, $C = b$. By consequence 2 of Theorem 1 the incurred values of the open claims are $a$ independent draws from $Q_O$ and those of the closed claims $b$ independent draws from $Q_C$. So $B - \hat U = (f-1)\sum_\text{reported} I_{\text{claim},l} - dSa - cSb - rSM$ has conditional variance $(f-1)^2(a\,\sigma_O^2 + b\,\sigma_C^2)$ and conditional mean equal to the right side of (3.5). By (3.4) that mean is
+
+$$
+\mathbb{E}[B - \hat U \mid O, C] = n\,\kappa\,\big(o_\text{book} - \tfrac{O}{n}\big) + u\,(n - \bar n), \qquad n = O + C, \tag{7.6}
+$$
+
+for $n \ge 1$; for $n = 0$ the left side is $-rSM = -u\,\bar n$, which is (7.6) with its first term read as zero. For any square-integrable $Y$ and conditioning information, $\mathbb{E}[Y^2] = \mathbb{E}[\operatorname{Var}(Y \mid \cdot)] + \mathbb{E}[(\mathbb{E}[Y \mid \cdot])^2]$. The first part is
+
+$$
+\mathbb{E}\big[(f-1)^2(O\,\sigma_O^2 + C\,\sigma_C^2)\big] = (f-1)^2\,\Lambda\,(p_O\,\sigma_O^2 + p_C\,\sigma_C^2) = \bar n\,(f-1)^2\big[o\,\sigma_O^2 + (1-o)\,\sigma_C^2\big].
+$$
+
+For the second part condition on $n$. Given $n \ge 1$ the open share has mean $o_\text{book}$ and variance $o_\text{book}(1-o_\text{book})/n$ (Theorem 3(c)), and $u(n - \bar n)$ is a constant, so the cross term vanishes and
+
+$$
+\mathbb{E}\Big[\big(n\kappa(o_\text{book} - \tfrac{O}{n}) + u(n - \bar n)\big)^2 \,\Big|\, n\Big] = n\,\kappa^2\,o_\text{book}(1 - o_\text{book}) + u^2\,(n - \bar n)^2 ,
+$$
+
+which also holds at $n = 0$. $n$ is Poisson with mean $\bar n$ (Theorem 1), so $\mathbb{E}[n] = \bar n$ and $\mathbb{E}[(n - \bar n)^2] = \bar n$, and the second part is $\bar n\,[\kappa^2 o(1-o) + u^2]$. Adding the two parts gives (7.1).
+
+(b) Write
+
+$$
+U - \hat U = \sum_\text{open} (D_l - dS) + \sum_\text{closed} (D_l - cS) + \Big(\sum_\text{unreported} X_l - rSM\Big).
+$$
+
+Given the three counts the claims are independent (consequence 2). The first two sums have conditional mean zero and conditional variances $O\,\omega_O^2$ and $C\,\omega_C^2$. The third part is independent of the reported claims and counts (consequence 3); it is a sum of a Poisson number of independent terms less its mean, with variance $\mathbb{E}[N^U]\,\mathbb{E}[X^2 \mid \text{unreported}] = \Lambda p_U\, m_U$. The three parts are uncorrelated, so $\mathbb{E}[(U - \hat U)^2] = \Lambda(p_O\,\omega_O^2 + p_C\,\omega_C^2 + p_U\,m_U) = \bar n\,v$. This is the conditional variance of the methodology note's P7 averaged over the counts.
+
+(c) Write $B - \hat U = \sum_\text{open}\xi_l + \sum_\text{closed}\xi_l - rSM$ with $\xi_l = (f-1)I_{\text{claim},l} - dS$ for an open claim and $(f-1)I_{\text{claim},l} - cS$ for a closed one, and $U - \hat U = \sum_\text{open}\eta_l + \sum_\text{closed}\eta_l + \zeta$ with $\eta_l = D_l - dS$ or $D_l - cS$ and $\zeta$ the unreported part of (b). Given $O = a$, $C = b$, every $\eta_l$ has mean zero and the claims are independent, so a product $\xi_l\,\eta_m$ with $l \ne m$ has mean zero; $\zeta$ has mean zero and is independent of the reported claims; and the constant $rSM$ multiplies a quantity of mean zero. What remains is $\sum_l \mathbb{E}[\xi_l\,\eta_l]$, and for an open claim $\mathbb{E}[\xi\,\eta \mid \text{open}] = (f-1)\,\mathbb{E}[I_\text{claim}(D - dS) \mid \text{open}] = (f-1)\,\gamma_O$, likewise $(f-1)\gamma_C$ for a closed one. So $\mathbb{E}[(B - \hat U)(U - \hat U) \mid O, C] = (f-1)(a\,\gamma_O + b\,\gamma_C)$, with mean $\Lambda(f-1)(p_O\gamma_O + p_C\gamma_C) = \bar n\,\chi$ over the counts. The sign changes with $\hat U - U$.
+
+(d) $(B - U)^2 = (B - \hat U)^2 + (\hat U - U)^2 + 2(B - \hat U)(\hat U - U)$; take expectations and use (a) to (c).
+
+(e) Subtract (7.2) from (7.4). Under A3, $\mathbb{E}[D \mid \text{class}, I_\text{claim}] = \mathbb{E}[D \mid \text{class}]$, so $\operatorname{Cov}(I_\text{claim}, D \mid \text{class}) = \mathbb{E}\big[I_\text{claim}\,(\mathbb{E}[D \mid \text{class}, I_\text{claim}] - \mathbb{E}[D \mid \text{class}]) \mid \text{class}\big] = 0$ in both classes, and $\chi = 0$.
+
+(f) Divide (7.4) less (7.2) by (7.4). $\square$
+
+**The same result as one compound Poisson variance.** $B - \hat U + rSM$ is the sum over all the account-year's claims of $W = \xi$ for a reported claim and $0$ for an unreported one. Under (M) that is a Poisson number of independent terms, with variance $\Lambda\,\mathbb{E}[W^2] = \Lambda\{p_O[(f-1)^2\sigma_O^2 + a_O^2] + p_C[(f-1)^2\sigma_C^2 + a_C^2]\}$, where $a_O = (f-1)s_O - dS$ and $a_C = (f-1)s_C - cS$ are the class means of $\xi$. Then $a_C - a_O = \kappa$ and, by (3.1) and (3.2), $p_O a_O + p_C a_C = p_U\,rS$, and the identity
+
+$$
+(p_O + p_C)(p_O a_O^2 + p_C a_C^2) = (a_C - a_O)^2\,p_O\,p_C + (p_O a_O + p_C a_C)^2
+$$
+
+turns $p_O a_O^2 + p_C a_C^2$ into $F\,[\kappa^2 o(1-o) + u^2]$. This is the form checked in Lean.
+
+**Which equality needs which assumption.**
+
+| Statement | Needs | Does not need |
+|---|---|---|
+| (7.1), the squared difference between the two estimates | (M); finite second moments of the reported incurred; the true $f$, $d$, $c$, $r$, $S$, $F$ and $\Lambda$ | A3; anything about $D$ beyond its class means |
+| (7.2), the status estimate's own mean squared error | (M); A0′ | A3 |
+| (7.3) and (7.4), the book factor's mean squared error | (M); A0′ | A3 |
+| (7.5), extra error equals squared difference | in addition $\chi = 0$: the class-weighted covariance of current incurred and remaining development is zero, or $f = 1$ | A3 in full. A3 is sufficient. It is not necessary: $\chi$ sees only the linear relation between $D$ and $I_\text{claim}$, and A3 forbids every relation |
+| P7 for an arbitrary estimator $B$ built from $(I, O, C)$ | A3 | |
+
+So the statement this step was asked to settle, that under A1 to A3 the expected squared difference is (7.1) and that by P7 it equals the book factor's extra mean squared error, is correct. Two things can be added to it. The first equality does not use A3. The second holds under the weaker condition $\chi = 0$, and when $\chi \ne 0$ the extra error is $\bar n\,(g - 2\chi)$ exactly: a positive covariance between case incurred and remaining development shrinks the gain and a negative one enlarges it.
+
+**Reading (7.1).** The three terms are three sources of difference between an account and the book, each a variance of one claim:
+
+- *Incurred per claim*, $(f-1)^2[o\,\sigma_O^2 + (1-o)\,\sigma_C^2]$. Given its counts, an account's reported incurred still varies with the sizes of its claims, and the book factor multiplies that variation by $f - 1$. The status estimate does not respond to it.
+- *Open share*, $\kappa^2\,o(1-o)$. The binomial variance of one claim's status times the square of the coefficient of step 3. This is the only term that involves the account's open count.
+- *Reported count*, $u^2$. The Poisson variance of the reported count, per expected reported claim, times the square of the unreported cost per reported claim. The book factor scales unreported claims with the reported count; with known frequency the status estimate does not.
+
+Which term dominates is a matter of the book. With claim sizes as dispersed as casualty claims the first term is the largest at early ages, where $f - 1$ is large; the open-share term takes over as $f \to 1$, because $\kappa \to (d - c)S$ does not vanish with $f - 1$.
+
+**Numerical check.** `uv run ldf-paper closed-form` measures the class moments on ten simulated books of about 200,000 claims each and compares (7.1), (7.2) and (7.4) with 600,000 simulated account-years of ten expected claims, separately at 12 to 60 months; results are in [closed-form.md](../paper/tables/closed-form.md). In units of $S^2$, at 12 months:
+
+| Scenario | | Squared difference (7.1) | Status error (7.2) | Book-factor error (7.4) |
+|---|---|---|---|---|
+| T0, satisfies A1 to A3 | closed form | 10.24 (0.24) | 14.05 (0.99) | 24.28 (1.02) |
+| | simulated | 10.37 (0.22) | 13.65 (0.26) | 24.02 (0.34) |
+| S0, breaks A3 | closed form | 33.10 (2.39) | 29.34 (1.21) | 62.17 (6.32) |
+| | simulated | 34.06 (2.11) | 28.75 (1.00) | 64.31 (4.30) |
+
+Over the five ages and three quantities the largest gap is 1.3 standard errors under T0 and 2.4 under S0. Claim sizes are heavy-tailed, so these standard errors are themselves noisy, more so under S0. Under T0 the three terms of (7.1) are 84.5%, 12.9% and 2.6% of the squared difference at 12 months and 26.0%, 73.9% and 0.1% at 60 months; the status estimate removes 42% of the book factor's mean squared error at 12 months and 16% at 60 months.
+
+Under S0 the measured correlation between an open claim's incurred and its remaining development is $+0.01$ at 12 months and falls to $-0.26$ at 60 months, because larger claims are reserved more adequately there. $\chi$ is therefore near zero at 12 months, $+0.14$ $(1.83)$ against a squared difference of 33.10, and negative afterwards, and (7.4) with the covariance term matches the simulation where (7.5) alone would understate the gain: at 36 months the status estimate removes 19.4% of the book factor's error by (7.4), 15.0% by the formula without $\chi$, and 18.2% in the simulation. S0 breaks A3, in that development depends on current incurred, but not through a linear relation that favours the book factor.
+
+The study's stored S0 results, which use each book's estimated factors and five-year totals, agree with the closed form within their errors: for accounts of five expected claims a year the squared difference is 337 in closed form against 350 (56) stored, in units of $10^{-4}$ of the squared expected ultimate; 169 against 141 (15) for ten claims; 67 against 93 (27) for twenty-five. Part (f) says the relative gain should not depend on account size. The stored per-band values, 21%, 35%, 27% and 52% for 2, 5, 10 and 25 claims a year with the true parameters on all books, scatter around the closed form's 41% with errors too large to show a trend; the reading in the simulation findings that the gain grows with account size is not supported by the closed form.
+
+**Published theorem.** None beyond the law of total variance and the variance of a compound Poisson sum.
+
+**Lean.** The Poisson variance, $\sum_n (n - \bar n)^2\,\pi(n; \bar n) = \bar n$ with convergence, is `Ldf.poissonMass_hasSum_variance`. The second moment of (7.6) over the binomial law of the open count given $n$ is `Ldf.bias_second_moment_given_count`, and its average over the Poisson law of $n$, $\bar n\,[\kappa^2 o(1-o) + u^2]$, is `Ldf.bias_second_moment`. The compound Poisson form of (7.1), from (3.1), (3.2) and $F \ne 0$, is `Ldf.squared_difference_closed_form`. The rewriting of (7.2) per expected reported claim is `Ldf.status_error_per_reported`. **Paper proof only**: that the conditional mean and variance of $B - \hat U$ given the counts are what the proof says, which rests on consequence 2 of step 1; the law of total variance; all of (b) and (c) beyond the rewriting, which are statements about sums of independent claim amounts; and that A3 implies $\chi = 0$.
+
+## 9. Step 8: how much of the adjustment to apply
+
+The simulation study could not separate the full adjustment from a blend that puts 75% on it and 25% on the book factor. This step derives the weight that minimizes mean squared error, first under the model of steps 1 to 7 and then for accounts whose severity departs from the book's.
+
+**Theorem 8.** Assume A0′ and (M), with $\Lambda$ and the book quantities known, and $g > 0$. For the blend $W_w = w\,\hat U + (1 - w)\,B$,
+
+$$
+\mathbb{E}\big[(W_w - U)^2\big] = \bar n\,\big[\,v + (1-w)^2\,g - 2\,(1-w)\,\chi\,\big], \tag{8.1}
+$$
+
+which is smallest at $w^* = 1 - \chi/g$. If $\chi = 0$, in particular under A3, the best weight is 1 and a weight $w$ costs $\bar n\,(1-w)^2 g$, that is $(1-w)^2\,g/v$ of the status estimate's own error. For several accident years of one account with known frequencies, the best weight on the total is $1 - \sum_j \bar n_j\chi_j \big/ \sum_j \bar n_j g_j$.
+
+**Proof.** $W_w - U = (\hat U - U) + (1 - w)(B - \hat U)$; square, take expectations and use Theorem 7. The quadratic in $1 - w$ has its minimum at $1 - w = \chi/g$. Different accident years are independent and every error has mean zero, so the terms add over years. $\square$
+
+So within the model there is nothing to blend: the book factor contributes only the error (7.1). A weight below one can help only if something in the account departs from the model. Two departures are quantified here.
+
+*A linear relation between case incurred and development ($\chi \ne 0$).* By (8.1) the weight is $1 - \chi/g$, the same for every account size. In the baseline S0 the measured value for five accident years at 12 to 60 months is 1.018 (0.044), so this departure does not argue for a blend there. The cost of a 75% weight is $g/(16\,v)$ of the status error, 4.2% in S0 and 3.4% in T0. That is small against the sampling error of a mean squared error with heavy-tailed claims, which is why 1,000 replicate books did not settle the choice.
+
+*Account severity.* Let the account have a severity relativity that scales all of its claim amounts.
+
+- **A5 (account severity).** The account has a relativity $\Psi > 0$ with mean 1 and variance $\tau^2$, independent of its claim counts and of the claim paths. Every amount of every one of its claims, incurred at each date and ultimate, is $\Psi$ times the amount of a claim drawn under (M) from the book's $Q$. Status and timing are unaffected. The book quantities are those of $Q$.
+
+**Theorem 8′.** Assume A0′, (M) for the unscaled claims, A5, and $\Lambda$ and the book quantities known. For one account-year let
+
+$$
+q = o\,(\sigma_O^2 + s_O^2) + (1-o)\,(\sigma_C^2 + s_C^2), \qquad \bar s = o\,s_O + (1-o)\,s_C, \qquad \lambda = (f-1)\,S\,\big(d\,o\,s_O + c\,(1-o)\,s_C\big),
+$$
+
+the second moment and the mean of reported incurred per reported claim, and the book factor's charge on the status development of known claims. The weight on $\hat U$ that minimizes $\mathbb{E}[(W_w - U)^2]$ is
+
+$$
+w^* = \frac{g - \chi + \tau^2\,\big[(f-1)^2 q - \lambda - \chi\big]}{g + \tau^2\,(f-1)^2\,\big(q + \bar n\,\bar s^{\,2}\big)}. \tag{8.2}
+$$
+
+With $\chi = 0$ the weight on the book factor has the credibility form
+
+$$
+1 - w^* = \frac{\bar n + k_0}{\bar n + k}, \qquad k = \frac{g}{\tau^2\,(f-1)^2\,\bar s^{\,2}} + \frac{q}{\bar s^{\,2}}, \qquad k_0 = \frac{\lambda}{(f-1)^2\,\bar s^{\,2}}. \tag{8.3}
+$$
+
+For several accident years $j$ of one account, with one $\Psi$ and independent years,
+
+$$
+w^* = \frac{\sum_j \bar n_j\,\big[g_j - \chi_j + \tau^2\big((f_j-1)^2 q_j - \lambda_j - \chi_j\big)\big]}{\sum_j \bar n_j\,g_j + \tau^2\Big[\sum_j \bar n_j\,(f_j-1)^2 q_j + \big(\sum_j \bar n_j\,(f_j-1)\,\bar s_j\big)^2\Big]}. \tag{8.4}
+$$
+
+**Proof.** Mark unscaled quantities with a superscript 0: $I = \Psi I^0$, $U = \Psi U^0$, $B = \Psi B^0$, and $\hat U = \Psi I^0 + A$ with $A = dSO + cSC + rSM$ unscaled, because the status estimate prices counts at book severity. Put $\Delta = B^0 - \hat U^0 = (f-1)I^0 - A$. Then
+
+$$
+U - B = \Psi\,(U^0 - B^0), \qquad \hat U - B = -\Delta - (\Psi - 1)(f-1)\,I^0 .
+$$
+
+The minimizing weight of $\mathbb{E}[(U - B - w(\hat U - B))^2]$ is $\mathbb{E}[(U-B)(\hat U - B)] \big/ \mathbb{E}[(\hat U - B)^2]$. $\Psi$ is independent of the unscaled quantities, $\mathbb{E}[\Psi] = 1$, $\mathbb{E}[\Psi(\Psi-1)] = \mathbb{E}[(\Psi-1)^2] = \tau^2$ and $\mathbb{E}[\Delta] = 0$, so
+
+$$
+\mathbb{E}[(\hat U - B)^2] = \mathbb{E}[\Delta^2] + \tau^2 (f-1)^2\,\mathbb{E}[(I^0)^2], \qquad
+\mathbb{E}[(U-B)(\hat U - B)] = -\mathbb{E}[(U^0 - B^0)\Delta] - \tau^2 (f-1)\,\mathbb{E}[(U^0 - B^0)\,I^0].
+$$
+
+By Theorem 7, $\mathbb{E}[\Delta^2] = \bar n g$ and $\mathbb{E}[(U^0 - B^0)\Delta] = \mathbb{E}[(U^0 - \hat U^0)\Delta] - \mathbb{E}[\Delta^2] = \bar n(\chi - g)$. $I^0$ is a compound Poisson sum with mean $\bar n\,\bar s$ and variance $\bar n\,q$, so $\mathbb{E}[(I^0)^2] = \bar n\,q + \bar n^2\bar s^{\,2}$. As in the proof of (7.3), $(f-1)\,\mathbb{E}[(U^0 - \hat U^0)\,I^0] = \bar n\,\chi$. And $(f-1)\,\mathbb{E}[\Delta\,I^0] = (f-1)\operatorname{Cov}(\Delta, I^0) = (f-1)^2\operatorname{Var}(I^0) - (f-1)\operatorname{Cov}(A, I^0)$, where the covariance of a Poisson count with the sum of the incurred of its own claims is the count's mean times the mean incurred, so $\operatorname{Cov}(A, I^0) = \Lambda(dS\,p_O s_O + cS\,p_C s_C)$ and $(f-1)\,\mathbb{E}[\Delta\,I^0] = \bar n\,[(f-1)^2 q - \lambda]$. Hence $(f-1)\,\mathbb{E}[(U^0 - B^0)\,I^0] = \bar n\,[\chi - (f-1)^2 q + \lambda]$. Substituting gives (8.2), and (8.3) follows by dividing numerator and denominator of $1 - w^*$ by $\tau^2(f-1)^2\bar s^{\,2}$. For several years the products of different years vanish in the numerator because each year's $U^0_j - B^0_j$ has mean zero, and the denominator uses $\mathbb{E}[(\sum_j Y_j)^2] = \sum_j \operatorname{Var}(Y_j) + (\sum_j \mathbb{E}[Y_j])^2$ for independent $Y_j = (f_j - 1)I^0_j$. $\square$
+
+**Reading (8.3).** The book factor charges development in proportion to the account's own incurred, so it follows the account's severity; the status estimate charges the book's severity per claim and does not. $\tau^2(f-1)^2\bar s^{\,2}\,\bar n^2$ is the squared error the status estimate makes on $\bar n$ claims by ignoring $\Psi$, and it grows with the square of the account's size, while the squared difference $\bar n\,g$ that the book factor adds grows in proportion to it. The weight on the book factor is therefore a credibility in the expected reported count, $\bar n/(\bar n + k)$ up to the constant $k_0$, with $k$ the ratio of the within-account variance $g$ to the variance $\tau^2(f-1)^2\bar s^{\,2}$ of what the book factor captures, plus $q/\bar s^{\,2}$. As $\tau \to 0$, $k \to \infty$ and the weight on the status estimate is 1, which is Theorem 8. For a large account the book factor gets nearly all the weight.
+
+**Numerical check against the stored study results.** The study's runs S2-low and S2-high give each account a gamma severity relativity with coefficient of variation 0.25 and 0.5 and are otherwise the baseline, so A5 holds with $\tau = 0.25$ and $0.5$. The table compares (8.4), evaluated with the S0 class moments for five accident years at 12 to 60 months, with the least-squares weight between the stored `book-factor` and `status` estimates of all 1,000 books of each run (standard errors from resampling whole books); it is in [closed-form.md](../paper/tables/closed-form.md).
+
+| Expected claims a year | 2 | 5 | 10 | 25 | 50 | 100 | 250 |
+|---|---|---|---|---|---|---|---|
+| S0, closed form | 1.02 | 1.02 | 1.02 | 1.02 | 1.02 | 1.02 | 1.02 |
+| S0, stored | 0.61 (0.23) | 0.91 (0.12) | 0.87 (0.04) | 1.10 (0.15) | 0.99 (0.03) | 0.95 (0.07) | 0.89 (0.06) |
+| S2-low, closed form | 1.00 | 0.97 | 0.94 | 0.84 | 0.72 | 0.55 | 0.33 |
+| S2-low, stored | 0.86 (0.05) | 0.87 (0.04) | 0.81 (0.04) | 0.75 (0.05) | 0.68 (0.03) | 0.55 (0.12) | 0.30 (0.03) |
+| S2-high, closed form | 0.95 | 0.88 | 0.79 | 0.59 | 0.42 | 0.26 | 0.13 |
+| S2-high, stored | 0.62 (0.15) | 0.83 (0.07) | 0.79 (0.07) | 0.53 (0.07) | 0.46 (0.08) | 0.28 (0.03) | 0.17 (0.03) |
+
+The fall of the weight with account size follows (8.4). For the smallest accounts the stored weights lie below the closed form, by more than their standard errors in S2-low; the closed form treats the parameters as known and the stored estimates do not, and the standard errors understate the spread with heavy-tailed claims. The closed form's own S0 value carries a standard error of 0.04 from the measured moments.
+
+**What the choice between full weight and 75% depends on.** Three things. The covariance term $\chi$: a book in which case incurred and remaining development of open claims are positively related lowers the weight, by the same amount at every size. The dispersion of account severity $\tau$ together with the account's size: for accounts of 2 to 25 expected claims a year over five years the weight by (8.4) is 1.00 to 0.84 at $\tau = 0.25$ and 0.95 to 0.59 at $\tau = 0.5$. And the cost of being wrong, $(1-w)^2 g/v$, which is a few percent of the status error near $w = 0.75$. The study's selection metric averaged 44 cells that include the S2 runs, in which a weight below one is right; that, with the small cost, is consistent with a 75% blend scoring as well as the full adjustment there.
+
+**Limits of the model.**
+
+- A5 scales case incurred and development alike, so the account's incurred carries its severity. If accounts differ instead in case reserve adequacy, incurred is low exactly where development is high and the book factor is misled; (8.2) does not apply, and in the study's runs with that departure (S11) the status estimate beat both the book factor and the blend.
+- $\tau$ and $\chi$ are not identified by the book's three triangles. $\tau$ needs incurred by account across accounts; $\chi$ needs claim-level incurred and outcomes, or a triangle of case reserves by claim status.
+- The parameters and the expected count are taken as known. The check above shows what estimation does to the smallest accounts.
+- The credibility form (8.3) is for $\chi = 0$; with $\chi \ne 0$ use (8.2).
+- A severity credibility applied inside the status estimate, as the study's `status-severity` candidate does, addresses the same departure by another route; this step does not compare the two.
+
+**Published theorem.** None. The form $\bar n/(\bar n + k)$ is that of Bühlmann's (1967) least-squares credibility; here it weights two estimators of one account's ultimate, not an account's experience against a manual rate.
+
+**Lean.** The blend error (8.1) as its minimum plus a square is `Ldf.blendError_eq`, the minimizing weight `Ldf.blendError_min`, and the cost of a weight when $\chi = 0$ `Ldf.blendError_no_covariance`. The passage from (8.2) with $\chi = 0$ to (8.3) is `Ldf.book_factor_weight_credibility_form`. **Paper proof only**: (8.1) itself, which is Theorem 7; all of Theorem 8′ before the last rearrangement, that is the moments of the scaled account-year; and the several-year form (8.4).
+
+## 10. The chain in one paragraph
+
+Under Poisson arrivals and identically distributed claim paths, an account-year's open, closed and unreported claims are three independent Poisson samples from the book's three class laws (step 1). So given its open and closed counts, its expected remaining development is $dS$ per open claim, $cS$ per closed claim and $rS$ per expected unreported claim, and this stays true given its reported incurred exactly when development within a class does not depend on the claim's current incurred (step 2). The book factor instead loads $(f-1)$ per dollar of incurred; the difference per reported claim is $\kappa(o_\text{book} - o)$ plus an unreported term, zero on average and of order $1/\sqrt n$ for one account (step 3). The two starting intuitions are the cases $O = 0$ and $\partial/\partial O$ of the formula, and the open-ratio rule is the formula per dollar of incurred, not per claim (step 4). When the account's frequency is uncertain, the expected unreported count is a credibility blend between the exposure count and the account's own reported count (step 5). The coefficient $\kappa$ changes sign when open claims carry more than $\rho^*$ times the incurred of closed claims (step 6). The expected squared difference between the two estimates is the expected reported count times three variances of one claim, of its incurred, of its status and of the count itself, and when case incurred and remaining development are uncorrelated within a status class this is exactly the mean squared error the book factor adds (step 7). Within the model the adjustment should be applied in full; when accounts differ in severity, the book factor earns a credibility that grows with the account's expected reported count (step 8).
+
+## 11. The Lean check
 
 ### Building it
 
@@ -394,7 +617,7 @@ lake env lean Axioms.lean # prints the axioms each main theorem depends on
 
 Versions: Lean 4.36.0 (`leanprover/lean4:v4.36.0`, commit `611c117bfaf7`), Lake 5.0.0, Mathlib `v4.36.0` (revision `fc4f59e577fe`), pinned in `lean/lean-toolchain` and `lean/lake-manifest.json`.
 
-Result of `lake build` from an empty build directory: `Build completed successfully (18262 jobs).`, with no errors and no warnings. The job count includes Mathlib's modules, which are taken from the downloaded cache; the project's own six modules are compiled. The sources contain no `sorry`, no `admit`, no `axiom` declaration and no `native_decide`.
+Result of `lake build` with the project's own build output removed: `Build completed successfully (18264 jobs).`, with no errors and no warnings. The job count includes Mathlib's modules, which are taken from the downloaded cache; the project's own seven modules are compiled. The sources contain no `sorry`, no `admit`, no `axiom` declaration and no `native_decide`.
 
 ### Definitions the statements use
 
@@ -413,6 +636,7 @@ A Lean theorem says what its definitions make it say. These are all the definiti
 | `posteriorRelativity K A n` | $(K + n)/(K + A)$ | `Credibility.lean` |
 | `unreportedCount K A n N0 F` | $\frac{K+n}{K+A}\,N^0\,(1 - F)$ | `Credibility.lean` |
 | `reportedLikelihood s a n θ` | $\prod_{y \in s} \pi(n_y; \theta a_y)$ | `Credibility.lean` |
+| `blendError v g χ w` | $v + (1-w)^2 g - 2(1-w)\chi$, the bracket of (8.1) | `SquaredDifference.lean` |
 
 The gamma prior density is Mathlib's `ProbabilityTheory.gammaPDFReal K K θ`, which is $\frac{K^K}{\Gamma(K)}\theta^{K-1}e^{-K\theta}$ for $\theta \ge 0$.
 
@@ -449,6 +673,14 @@ The gamma prior density is Mathlib's `ProbabilityTheory.gammaPDFReal K K θ`, wh
 | 6 | `Ldf.biasCoefficient_neg_iff`, `Ldf.biasCoefficient_pos_iff` | With also $f > 0$, $s_C > 0$ and $cF + r(1-F) > 0$: $\kappa < 0$ if and only if $\rho^* < s_O/s_C$, and $\kappa > 0$ if and only if $s_O/s_C < \rho^*$. This is (6.2). | None. |
 | 6 | `Ldf.biasCoefficient_neg_iff_default` | At $c = 0$, $r = 1$, $F < 1$: $\kappa < 0$ if and only if $1 + dF/(1-F) < s_O/s_C$. This is (6.3). | None. |
 | 6 | `Ldf.turning_point_forms` | For $f \ne 0$, $F \ne 0$: the earlier formula for $\rho^*$, written with $f$ and $o_\text{book}$, equals $(dF + r(1-F))/(cF + r(1-F))$. | None. |
+| 7a | `Ldf.poissonMass_hasSum_variance` | The series $\sum_n (n - r)^2\,\pi(n; r)$ converges to $r$, for every real $r$. | The variance of a Poisson count, as a statement about the series. That the reported count has this law is step 1. |
+| 7a | `Ldf.bias_second_moment_given_count` | For $n \ne 0$ and any real $p$, $\kappa$, $u$, $\bar n$: summing over $k = 0..n$ the binomial weight times $\big(n\kappa(p - k/n) + u(n - \bar n)\big)^2$ gives $n\kappa^2 p(1-p) + u^2(n - \bar n)^2$. | The second moment of (7.6) given the reported count, once the binomial law of the open count is granted. That (7.6) is the conditional mean of $B - \hat U$ is steps 2 and 3. |
+| 7a | `Ldf.bias_second_moment` | The series over $n$ of $\big(n\kappa^2 p(1-p) + u^2(n-\bar n)^2\big)\,\pi(n; \bar n)$ converges to $\bar n\,(\kappa^2 p(1-p) + u^2)$. | The open-share and reported-count terms of (7.1). The incurred term, the mean over the counts of the conditional variance, is on paper; so is the law of total variance that adds the two. |
+| 7a | `Ldf.squared_difference_closed_form` | Given $p_O + p_C + p_U = 1$, (3.2), (3.1) and $F \ne 0$: $\Lambda\{p_O[(f-1)^2 v_O + ((f-1)s_O - dS)^2] + p_C[(f-1)^2 v_C + ((f-1)s_C - cS)^2]\}$ equals $\Lambda F\{(f-1)^2[\frac{p_O}{F}v_O + (1 - \frac{p_O}{F})v_C] + \kappa^2\frac{p_O}{F}(1 - \frac{p_O}{F}) + (rS\frac{1-F}{F})^2\}$. | The algebra of (7.1) in its compound Poisson form, for any real $v_O$, $v_C$. That the left side is $\mathbb{E}[(B - \hat U)^2]$, the variance of a Poisson sum of independent terms, is on paper. |
+| 7b | `Ldf.status_error_per_reported` | Given $p_O + p_C + p_U = 1$ and $F \ne 0$: $\Lambda(p_O w_O + p_C w_C + p_U m_U) = \Lambda F\,[\frac{p_O}{F}w_O + (1-\frac{p_O}{F})w_C + \frac{1-F}{F}m_U]$. | A rearrangement. That the left side is $\mathbb{E}[(\hat U - U)^2]$ is on paper. |
+| 7c to 7f | none | The cross term (7.3), the book factor's error (7.4), and that A3 implies $\chi = 0$. | Paper proof only: sums of independent claim amounts given the counts. |
+| 8 | `Ldf.blendError_min`, `Ldf.blendError_no_covariance` | For $g > 0$ and every $w$: the bracket of (8.1) at $1 - \chi/g$ is at most its value at $w$. With $\chi = 0$ its value at $w$ is its value at 1 plus $(1-w)^2 g$. | None for the minimization. That (8.1) is the blend's mean squared error is Theorem 7, on paper. |
+| 8′ | `Ldf.book_factor_weight_credibility_form` | For $t \ne 0$, $a \ne 0$ and $g + t(b + a\bar n) \ne 0$: $1 - \frac{g + t(b - \lambda)}{g + t(b + a\bar n)} = \frac{\bar n + \lambda/a}{\bar n + g/(ta) + b/a}$. With $t = \tau^2$, $a = (f-1)^2\bar s^{\,2}$ and $b = (f-1)^2 q$ this is (8.2) at $\chi = 0$ against (8.3). | The last rearrangement only. The moments of the scaled account-year that give (8.2), and the several-year form (8.4), are on paper. |
 
 ### Hypotheses, and whether the mathematics needs them
 
@@ -469,6 +701,11 @@ No statement was weakened to make it compile. These are the hypotheses the Lean 
 | `biasCoefficient_closed_form` | $p_O s_O + p_C s_C \ne 0$ | The mathematics: $f$ is defined only when expected incurred is not zero (A0). |
 | `biasCoefficient_neg_iff`, `biasCoefficient_pos_iff`, `biasCoefficient_neg_iff_default` | $f > 0$, $s_C > 0$, $cF + r(1-F) > 0$ (or $F < 1$) | The mathematics: the sign argument divides by these. In the model $f > 0$ follows from $S > 0$ and A0; Lean takes it as given. |
 | `turning_point_forms` | $f \ne 0$, $F \ne 0$ | The mathematics. See the note on division below for the two denominators it does not assume nonzero. |
+| `poissonMass_hasSum_variance`, `bias_second_moment` | none: true for every real parameter | Nothing added. A Poisson law needs a nonnegative parameter; the series identities do not. |
+| `bias_second_moment_given_count` | $n \ne 0$ | The mathematics: the open share is $k/n$. At $n = 0$ the paper proof reads the first term of (7.6) as zero. |
+| `squared_difference_closed_form`, `status_error_per_reported` | $F \ne 0$ | The mathematics: $o_\text{book} = p_O/F$ and $u = rS(1-F)/F$. |
+| `blendError_min` | $g > 0$ | The mathematics: with $g = 0$ the two estimates coincide and every weight gives the same blend. |
+| `book_factor_weight_credibility_form` | $t \ne 0$, $a \ne 0$, $g + t(b + a\bar n) \ne 0$ | The mathematics: (8.3) divides by $\tau^2(f-1)^2\bar s^{\,2}$, and (8.2) by its own denominator, which is positive in the model. |
 
 **Division by zero in Lean.** In Lean and Mathlib $x/0 = 0$ by convention, so a formula with a division is meaningful only where its denominator is known to be nonzero. Every denominator in the theorems above is covered by a hypothesis or by the proof, with two exceptions that are harmless but worth knowing. `open_ratio_rule_per_dollar` does not assume $I_\text{book} \ne 0$: if $I_\text{book} = 0$ then (4.1) forces $dS = 0$ and both sides are 1. `turning_point_forms` does not assume its two long denominators are nonzero: they are $f$ times one another, so they vanish together and both sides are then 0. In both cases the mathematical statement needs the denominator to be nonzero, and the Lean theorem is true on a slightly larger set for a reason that carries no content.
 
@@ -514,6 +751,14 @@ Output of `lake env lean Axioms.lean`. `propext`, `Classical.choice` and `Quot.s
 'Ldf.biasCoefficient_pos_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Ldf.biasCoefficient_neg_iff_default' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Ldf.turning_point_forms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ldf.poissonMass_hasSum_variance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ldf.bias_second_moment_given_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ldf.bias_second_moment' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ldf.squared_difference_closed_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ldf.status_error_per_reported' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ldf.blendError_min' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ldf.blendError_no_covariance' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Ldf.book_factor_weight_credibility_form' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 ### What is not machine-checked
@@ -522,11 +767,13 @@ Output of `lake env lean Axioms.lean`. `propext`, `Classical.choice` and `Quot.s
 - **Step 2**: Theorem 2 in dollars; Theorem 2′.
 - **Step 3**: that the two expressions in (3.5) are the conditional expectations; linearity of expectation for "zero on average".
 - **Step 5**: Bayes' rule; the tower property in (b) and (c).
+- **Step 7**: the conditional mean and variance of the difference between the two estimates given the counts; the law of total variance; the status estimate's error (7.2), the cross term (7.3) and the book factor's error (7.4) as statements about sums of independent claim amounts; that A3 implies $\chi = 0$.
+- **Step 8**: that (8.1) is the blend's mean squared error; the moments of an account-year scaled by a severity relativity, hence (8.2) and (8.4).
 - **Throughout**: nothing about estimating the book quantities from triangles.
 
 The marking theorem for Poisson point processes in measure-theoretic generality was not formalized. Mathlib at this version defines the Poisson distribution on the natural numbers but has no Poisson point processes.
 
-## 10. Sources
+## 12. Sources
 
 Each was opened and the cited passage read for this document.
 
@@ -534,4 +781,5 @@ Each was opened and the cited passage read for this document.
 - Norberg, R. (1993). "Prediction of Outstanding Liabilities in Non-Life Insurance." *ASTIN Bulletin* 23(1), 95-115. <https://www.casact.org/library/astin/vol23no1/95.pdf>. Theorem 1, p. 101; Theorem 2, p. 104; section 5C, p. 106.
 - Mayerson, A. L. (1964). "A Bayesian View of Credibility." *PCAS* 51, 85-104. <https://www.casact.org/sites/default/files/database/proceed_proceed64_64085.pdf>. Gamma-Poisson posterior mean and its credibility form, pp. 100-101.
 - Brosius, E. (1993). "Loss Development Using Credibility." CAS study note, March 1993. <https://casact.org/sites/default/files/database/studynotes_brosius6.pdf>. Poisson-binomial example and general case, pp. 7-8.
+- Bühlmann, H. (1967). "Experience Rating and Credibility." *ASTIN Bulletin* 4(3), 199-207. <https://www.casact.org/library/astin/vol4no3/199.pdf>. Cited in step 8 for the form of the credibility factor only; opened for the literature review, where the pages used are recorded.
 - Mathlib, the Lean mathematical library, release `v4.36.0`. <https://github.com/leanprover-community/mathlib4>. Used here: the Poisson measure (`Mathlib/Probability/Distributions/Poisson/Basic.lean`), the gamma density (`Mathlib/Probability/Distributions/Gamma.lean`), the gamma integral `Real.integral_rpow_mul_exp_neg_mul_Ioi` and `Real.Gamma_add_one` (`Mathlib/Analysis/SpecialFunctions/Gamma/Basic.lean`), and `Nat.multinomial`.

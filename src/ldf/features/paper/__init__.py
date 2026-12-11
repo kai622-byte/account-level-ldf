@@ -1,6 +1,7 @@
 import argparse
 from pathlib import Path
 
+from ldf.features.paper.closed_form import write_closed_form
 from ldf.features.paper.drivers import (
     StoredResultsError,
     band_table,
@@ -8,7 +9,8 @@ from ldf.features.paper.drivers import (
     book_accounts,
     write_drivers,
 )
-from ldf.features.paper.figures import write_figures
+from ldf.features.paper.figures import INK, MUTED, RULE, STYLE, pyplot, save_figure, write_figures
+from ldf.features.paper.render import Column, latex_table, markdown_table, write_tables
 from ldf.features.paper.worked_account import (
     levels_table,
     worked_account,
@@ -17,15 +19,26 @@ from ldf.features.paper.worked_account import (
 )
 
 __all__ = [
+    "INK",
+    "MUTED",
+    "RULE",
+    "STYLE",
+    "Column",
     "StoredResultsError",
     "band_table",
     "bin_table",
     "book_accounts",
+    "latex_table",
     "levels_table",
     "main",
+    "markdown_table",
+    "pyplot",
+    "save_figure",
     "worked_account",
+    "write_closed_form",
     "write_drivers",
     "write_figures",
+    "write_tables",
     "write_worked_account",
     "years_table",
 ]
@@ -44,6 +57,9 @@ def main(argv=None) -> None:
     figures = commands.add_parser("figures")
     figures.add_argument("--results", type=Path, required=True)
     figures.add_argument("--out", type=Path, required=True)
+    closed = commands.add_parser("closed-form")
+    closed.add_argument("--results", type=Path, required=True)
+    closed.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "drivers":
         summary = write_drivers(args.results, args.out, workers=args.workers)
@@ -51,6 +67,12 @@ def main(argv=None) -> None:
             f"{summary['accounts']} accounts; stored results reproduced to "
             f"{summary['difference_from_stored']:.1e}; wrote {summary['tables']} and "
             f"{summary['figure']}"
+        )
+    elif args.command == "closed-form":
+        summary = write_closed_form(args.results, args.out)
+        print(
+            f"wrote {summary['tables']}; largest gap in standard errors "
+            + ", ".join(f"{run} {z:.1f}" for run, z in summary["largest"].items())
         )
     elif args.command == "worked-account":
         print("wrote", write_worked_account(args.examples, args.out)["tables"])
