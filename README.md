@@ -6,6 +6,7 @@ Developing one account's losses with loss development factors taken from a much 
 
 - [Literature review](docs/research/literature-review.md): what published actuarial work says, and the gap.
 - [Methodology](docs/research/methodology.md): the estimator, its assumptions and the proofs, with worked examples and the numerical checks.
+- [Proof of the adjustment](docs/research/adjustment-proof.md): the finding proved step by step in one document, with the parts checked in Lean 4 and the parts that rest on paper proofs listed separately.
 - [Simulation parameters](docs/research/simulation-parameters.md) and [findings](docs/research/simulation-findings.md): a claim-level simulation study, fixed in advance, that scores the adjustment against benchmarks and selects what the calculator applies.
 - [Calculator guide](docs/calculator-guide.md): a local page that takes a book's incurred, open-count and reported-count triangles and one account's history, and returns ultimate loss and ultimate count by year.
 
@@ -38,3 +39,16 @@ uv run ldf-study examples --out examples
 ```
 
 `results/` is ignored by git; the findings regenerate from it.
+
+## Lean check
+
+`lean/` is a Lean 4 project (Lake, with Mathlib) that checks the count identities and the algebra of the [proof](docs/research/adjustment-proof.md). It needs [elan](https://github.com/leanprover/elan), which installs the Lean version pinned in `lean/lean-toolchain` on first use.
+
+```bash
+cd lean
+lake exe cache get          # prebuilt Mathlib, about 9,000 files; skipping it compiles Mathlib from source
+lake build                  # checks every theorem
+lake env lean Axioms.lean   # prints the axioms each main theorem depends on
+```
+
+`lean/.lake/` (the downloaded dependencies and build output) is ignored by git.
