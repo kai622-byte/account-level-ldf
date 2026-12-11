@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 ldf-study = "ldf.features.study:main"
+ldf-paper = "ldf.features.paper:main"
 
 [dependency-groups]
 dev = [

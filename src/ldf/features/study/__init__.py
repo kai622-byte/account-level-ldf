@@ -4,8 +4,25 @@ from pathlib import Path
 
 from ldf.features.study.examples import MONEY_UNIT, example_observation, write_examples
 from ldf.features.study.pilot import pilot_precision, planned_books, run_pilot
-from ldf.features.study.runner import MASTER_SEED, MODES, RUN_ORDER, load, run
-from ldf.features.study.scoring import Statistic, cell_scores, primary_difference, with_errors
+from ldf.features.study.report import read_accounts
+from ldf.features.study.runner import (
+    MASTER_SEED,
+    MODES,
+    RUN_ORDER,
+    WITH_EXPOSURE,
+    WITHOUT_EXPOSURE,
+    book_seed,
+    load,
+    observe,
+    run,
+)
+from ldf.features.study.scoring import (
+    Statistic,
+    cell_scores,
+    primary_difference,
+    strata_table,
+    with_errors,
+)
 from ldf.features.study.selection import SelectionOutcome, select
 
 __all__ = [
@@ -15,17 +32,23 @@ __all__ = [
     "write_examples",
     "MODES",
     "RUN_ORDER",
+    "WITH_EXPOSURE",
+    "WITHOUT_EXPOSURE",
     "SelectionOutcome",
     "Statistic",
+    "book_seed",
     "cell_scores",
     "load",
     "main",
+    "observe",
     "pilot_precision",
     "planned_books",
     "primary_difference",
+    "read_accounts",
     "run",
     "run_pilot",
     "select",
+    "strata_table",
     "with_errors",
 ]
 
