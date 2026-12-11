@@ -1,0 +1,162 @@
+import io
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from ldf.features.calculator import (
+    Assumptions,
+    compute,
+    export_workbook,
+    read_account_csv,
+    read_book_csv,
+)
+
+APP = Path(__file__).resolve().parents[1] / "app.py"
+EXAMPLES = Path(__file__).resolve().parents[5] / "examples"
+
+
+def _example_inputs():
+    book = read_book_csv(
+        EXAMPLES / "book_incurred.csv",
+        EXAMPLES / "book_open_counts.csv",
+        EXAMPLES / "book_reported_counts.csv",
+        EXAMPLES / "book_exposure.csv",
+    )
+    return book, read_account_csv(EXAMPLES / "account_history.csv")
+
+
+def _page() -> AppTest:
+    at = AppTest.from_file(str(APP), default_timeout=60)
+    at.run()
+    return at
+
+
+def _results(at: AppTest) -> pd.DataFrame | None:
+    for frame in at.dataframe:
+        if {"ultimate loss", "book loss factor"} <= set(frame.value.columns):
+            return frame.value
+    return None
+
+
+def _number_input(at: AppTest, label: str):
+    return next(n for n in at.sidebar.number_input if n.label.startswith(label))
+
+
+def _assumption(at: AppTest, name: str) -> str:
+    for frame in at.dataframe:
+        if "Assumption" in frame.value.columns:
+            table = frame.value.set_index("Assumption")["Value"]
+            return next(v for k, v in table.items() if k.startswith(name))
+    raise AssertionError("no assumptions table")
+
+
+def test_example_files_show_the_results_of_the_computation_entry():
+    at = _page()
+    assert not at.exception
+    shown = _results(at)
+    expected = compute(*_example_inputs()).rows
+    np.testing.assert_allclose(shown["ultimate loss"], expected["ultimate loss"])
+    np.testing.assert_allclose(shown["ultimate count"], expected["ultimate count"])
+    np.testing.assert_allclose(shown["loss factor"], expected["loss factor"])
+    assert any("status" in m.value for m in at.markdown)
+    assert len(at.get("download_button")) == 1
+
+
+def test_uploaded_csv_files_give_the_same_results_as_the_examples():
+    at = _page()
+    at.radio[0].set_value("Three CSV files").run()
+    for name, file in (
+        ("book incurred", "book_incurred.csv"),
+        ("book open counts", "book_open_counts.csv"),
+        ("book reported counts", "book_reported_counts.csv"),
+        ("book exposure (optional)", "book_exposure.csv"),
+    ):
+        at.file_uploader(key=name).set_value((file, (EXAMPLES / file).read_bytes(), "text/csv"))
+    at.run()
+    at.radio[1].set_value("Upload CSV").run()
+    account = (EXAMPLES / "account_history.csv").read_bytes()
+    at.file_uploader(key="account csv").set_value(("account.csv", account, "text/csv")).run()
+    assert not at.exception
+    expected = compute(*_example_inputs()).rows
+    np.testing.assert_allclose(_results(at)["ultimate loss"], expected["ultimate loss"])
+
+
+def test_invalid_account_rows_show_the_blocking_message_and_no_results():
+    at = _page()
+    at.radio[1].set_value("Type rows").run()
+    text = (
+        (EXAMPLES / "account_history.csv")
+        .read_text()
+        .replace("2025,12,79385.27,5,3", "2025,12,79385.27,5,7")
+    )
+    at.text_area[0].input(text).run()
+    assert at.error and "accident year 2025 exceeds the reported count" in at.error[0].value
+    assert _results(at) is None
+
+
+def test_blank_book_cell_shows_the_blocking_message_naming_the_cell():
+    at = _page()
+    at.radio[0].set_value("Three CSV files").run()
+    incurred = pd.read_csv(EXAMPLES / "book_incurred.csv")
+    incurred.loc[3, "24"] = np.nan
+    broken = incurred.to_csv(index=False).encode()
+    uploads = {
+        "book incurred": ("incurred.csv", broken),
+        "book open counts": ("open.csv", (EXAMPLES / "book_open_counts.csv").read_bytes()),
+        "book reported counts": ("rep.csv", (EXAMPLES / "book_reported_counts.csv").read_bytes()),
+    }
+    for key, (name, content) in uploads.items():
+        at.file_uploader(key=key).set_value((name, content, "text/csv"))
+    at.run()
+    assert at.error and "accident year 2019, age 24 is blank" in at.error[0].value
+    assert _results(at) is None
+
+
+@pytest.mark.parametrize(
+    "label, value, assumption",
+    [
+        ("Late-report severity relativity", 1.3, "Late-report severity relativity"),
+        ("Closed-claim load", 0.05, "Closed-claim load"),
+        ("Credibility constant", 2.0, "Credibility constant"),
+    ],
+)
+def test_changing_an_assumption_changes_results_and_the_printed_assumptions(
+    label, value, assumption
+):
+    at = _page()
+    before = _results(at)["ultimate loss"].to_numpy()
+    _number_input(at, label).set_value(value).run()
+    after = _results(at)["ultimate loss"].to_numpy()
+    assert not np.allclose(before, after)
+    assert _assumption(at, assumption) == f"{value:g}"
+
+
+def test_exported_workbook_holds_inputs_calibration_results_and_warnings():
+    book, account = _example_inputs()
+    result = compute(book, account, Assumptions(late_relativity=1.2))
+    sheets = pd.read_excel(io.BytesIO(export_workbook(result, book, account)), sheet_name=None)
+    for name in (
+        "book incurred",
+        "book open counts",
+        "book reported counts",
+        "book exposure",
+        "account rows",
+        "calibration",
+        "results",
+        "warnings",
+        "assumptions",
+        "limitations",
+        "estimator",
+    ):
+        assert name in sheets
+    np.testing.assert_allclose(sheets["results"]["ultimate loss"], result.rows["ultimate loss"])
+    np.testing.assert_allclose(
+        sheets["calibration"]["development per open claim d"],
+        result.calibration["development per open claim d"],
+    )
+    assert sheets["warnings"]["warning"].tolist() == list(result.warnings)
+    np.testing.assert_allclose(sheets["account rows"]["reported incurred"], account.incurred)
+    assert "1.2" in sheets["assumptions"]["Value"].astype(str).tolist()

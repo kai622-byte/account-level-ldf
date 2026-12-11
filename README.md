@@ -2,7 +2,21 @@
 
 # LDf
 
-Account-level adjustment of book loss development factors by claim status: research notes, a claim-level simulation study and a local calculator.
+Developing one account's losses with loss development factors taken from a much larger book, adjusted for the account's own open and closed claims.
+
+- [Literature review](docs/research/literature-review.md): what published actuarial work says, and the gap.
+- [Methodology](docs/research/methodology.md): the estimator, its assumptions and the proofs, with worked examples and the numerical checks.
+- [Simulation parameters](docs/research/simulation-parameters.md) and [findings](docs/research/simulation-findings.md): a claim-level simulation study, fixed in advance, that scores the adjustment against benchmarks and selects what the calculator applies.
+- [Calculator guide](docs/calculator-guide.md): a local page that takes a book's incurred, open-count and reported-count triangles and one account's history, and returns ultimate loss and ultimate count by year.
+
+The repository holds simulated data only.
+
+## Calculator
+
+```bash
+uv sync
+uv run streamlit run src/ldf/features/calculator/app.py
+```
 
 ## Development
 
@@ -12,3 +26,15 @@ uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 ```
+
+The simulation study:
+
+```bash
+uv run ldf-study pilot --books 100 --out results/pilot
+uv run ldf-study run --runs all --books 1000 --out results/full
+uv run ldf-study report --results results/full --pilot results/pilot \
+    --out docs/research/simulation-findings.md --figures docs/research/figures
+uv run ldf-study examples --out examples
+```
+
+`results/` is ignored by git; the findings regenerate from it.
