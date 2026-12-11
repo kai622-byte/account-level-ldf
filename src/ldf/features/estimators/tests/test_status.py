@@ -198,7 +198,7 @@ def _ceiling_inputs(rows):
         open_development=np.array([0.5, 0.3, 0.1]),
         closed_development=np.array([0.02, 0.01, 0.0]),
         unreported_severity=np.array([1.2, 1.1, 1.0]),
-        reserve_band_edges=np.tile([0.0, 50.0, 200.0, np.inf], (3, 1)),
+        reserve_band_incurred=np.array([[40.0, 100.0, 300.0]] * 3),
         reserve_band_ultimate=np.array([[80.0, 300.0, 900.0]] * 3),
         expected_count=np.full(n, 10.0),
         account=AccountTruth(
@@ -209,7 +209,7 @@ def _ceiling_inputs(rows):
             unreported_severity=np.ones(n),
         ),
         open_claim_row=np.array([0, 0]),
-        open_claim_incurred=np.array([40.0, 250.0]),
+        open_claim_incurred=np.array([70.0, 400.0]),
     )
 
 
@@ -231,4 +231,7 @@ def test_ceiling_estimators_apply_true_parameters(calibration, make_rows):
     assert own.loss[0] == pytest.approx(400 + 120 * (0.4 * 2 + 1.0 * 10 * 0.1))
     case = estimate("oracle-case", calibration, account, claim_parameters=inputs)
     closed_and_unreported = 100 * (0.02 * 3 + 1.2 * 10 * 0.2)
-    assert case.loss[0] == pytest.approx(400 + (80 - 40) + (900 - 250) + closed_and_unreported)
+    interpolated = 80 + (70 - 40) * (300 - 80) / (100 - 40)
+    extended = 900 + (400 - 300) * (900 - 300) / (300 - 100)
+    open_part = interpolated - 70 + extended - 400
+    assert case.loss[0] == pytest.approx(400 + open_part + closed_and_unreported)

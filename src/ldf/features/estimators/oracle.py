@@ -22,7 +22,7 @@ class CeilingInputs:
     open_development: np.ndarray
     closed_development: np.ndarray
     unreported_severity: np.ndarray
-    reserve_band_edges: np.ndarray
+    reserve_band_incurred: np.ndarray
     reserve_band_ultimate: np.ndarray
     expected_count: np.ndarray
     account: AccountTruth
@@ -97,18 +97,34 @@ def oracle_status_account(context: Context) -> Estimate:
     )
 
 
+def expected_ultimate_by_incurred(
+    incurred: np.ndarray, band_incurred: np.ndarray, band_ultimate: np.ndarray
+) -> np.ndarray:
+    known = ~(np.isnan(band_incurred) | np.isnan(band_ultimate))
+    x, inverse = np.unique(band_incurred[known], return_inverse=True)
+    y = np.bincount(inverse, weights=band_ultimate[known]) / np.bincount(inverse)
+    if len(x) == 0:
+        return np.full(len(incurred), np.nan)
+    if len(x) == 1:
+        return incurred * y[0] / x[0] if x[0] > 0 else np.full(len(incurred), y[0])
+    inside = np.interp(incurred, x, y)
+    slope = (y[-1] - y[-2]) / (x[-1] - x[-2])
+    return np.where(incurred > x[-1], y[-1] + slope * (incurred - x[-1]), inside)
+
+
 def oracle_case(context: Context) -> Estimate:
     inputs = _inputs(context, "oracle-case")
     k = _age_index(inputs, context)
     rows = inputs.open_claim_row
     claim_k = k[rows]
-    edges = inputs.reserve_band_edges[claim_k]
-    band = np.clip(
-        (inputs.open_claim_incurred[:, None] >= edges[:, 1:-1]).sum(axis=1),
-        0,
-        inputs.reserve_band_ultimate.shape[1] - 1,
-    )
-    expected_ultimate = inputs.reserve_band_ultimate[claim_k, band]
+    expected_ultimate = np.empty(len(rows))
+    for age in np.unique(claim_k):
+        mine = claim_k == age
+        expected_ultimate[mine] = expected_ultimate_by_incurred(
+            inputs.open_claim_incurred[mine],
+            inputs.reserve_band_incurred[age],
+            inputs.reserve_band_ultimate[age],
+        )
     n_rows = len(context.incurred)
     open_ultimate = np.bincount(rows, weights=expected_ultimate, minlength=n_rows)
     open_incurred = np.bincount(rows, weights=inputs.open_claim_incurred, minlength=n_rows)

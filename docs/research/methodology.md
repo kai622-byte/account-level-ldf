@@ -169,7 +169,11 @@ $$
 \iff \rho\,\big[(f-1) - (d-c) fF o_\text{book}\big] < (f - 1) + (d - c) fF (1 - o_\text{book}).
 $$
 
-From (2) with $S/(fF)$ substituted, $d\,o_\text{book} + c(1 - o_\text{book}) + r(1-F)/F = (f-1)/(fF)$, so $(f-1) - (d - c) fF o_\text{book} = rf(1-F) + cfF$, which is positive whenever $r > 0$ and $F < 1$ or $c > 0$. Dividing gives the threshold. $\square$
+From (2) with $S/(fF)$ substituted, $d\,o_\text{book} + c(1 - o_\text{book}) + r(1-F)/F = (f-1)/(fF)$, so $(f-1) - (d - c) fF o_\text{book} = rf(1-F) + cfF$, which is positive whenever $r > 0$ and $F < 1$ or $c > 0$. Dividing gives the threshold. Using the same identity once more, $(f - 1) + (d - c) fF(1 - o_\text{book}) = f\,[dF + r(1-F)]$, so the threshold simplifies to
+
+$$
+\rho^* = \frac{dF + r(1 - F)}{r(1 - F) + cF}, \qquad \text{which is } 1 + \frac{dF}{1 - F} \text{ when } c = 0,\ r = 1. \qquad \square
+$$
 
 **Reading P3.** The book factor allots $(f-1)$ of development to every dollar of reported incurred. An open claim holds $s_O$ dollars and a closed claim $s_C$, so the book factor already gives an open claim $(f-1)(s_O - s_C)$ more development than a closed one. The true difference is $(d - c)S$. $\kappa$ is the part of the open-closed difference the book factor misses. When $\kappa > 0$ the book factor overstates an account with fewer open claims than the book's share and understates one with more. When open claims carry so much more incurred than closed ones that $\rho > \rho^*$, $\kappa < 0$ and the direction reverses: the book factor then understates a zero-open account. The first term's standard deviation falls only with $\sqrt{n}$, so it is negligible for the book and material for a ten-claim account. Theisen (1990, pp. 288-289) shows by example that book factors agree with other methods in aggregate while allocating IBNR very differently across risks; P3 states the condition and the direction.
 
@@ -447,7 +451,7 @@ $P$ being the book's share of development at age $j$ that comes from reported cl
 
 - **`oracle-status-book`.** Section 4 with the true book-wide $d^*$, $c^*$, $r^*$, $F^*$, the true expected severity $S^*$ and the true expected unreported count $M^* = \Lambda_a (1 - F^*)$, with $\Lambda_a$ the account-year's true expected count.
 - **`oracle-status-account`.** The same with the account's own true $d$, $c$, $r$, $F$ and $S$, measured on a grid of the account relativities and interpolated to the account.
-- **`oracle-case`.** Each open claim is developed to the true mean ultimate of open claims at its age in its case-incurred band, each closed claim by $c^* S^*$, and the unreported part is $r^* S^* M^*$. Its gap to `oracle-status-book` measures what a case outstanding triangle could add.
+- **`oracle-case`.** The open claims of the calibration run at each age are split into 50 bands of equal count by current incurred. Each open claim's expected ultimate is read off the line through the bands' (mean incurred, true mean ultimate) points, extended beyond the largest band along its last segment; each closed claim is developed by $c^* S^*$ and the unreported part is $r^* S^* M^*$. Reading the line, rather than giving every claim in a band the band's mean ultimate, keeps the widest band, the top one, from assigning one ultimate to claims whose incurred differs tenfold. Its gap to `oracle-status-book` measures what a case outstanding triangle could add.
 
 ## 11. Worked examples
 
