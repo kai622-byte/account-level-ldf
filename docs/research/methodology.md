@@ -237,6 +237,14 @@ Under A1, A2 and A4 with the true reporting pattern, each bracketed part has exp
 
 **Proof.** The estimator is linear in $I$, $O$, $C$ and $M$. For each accident year, $\sum_a \hat U_{aik} = I_{ik} + d S_i O_{ik} + c S_i C_{ik} + r S_i (N_i - n_{ik})$, the estimator applied to the book cell. Summing over the accident years of the column, the calibration equation (Section 7) says the total is $\sum_i U_i$. For the credibility rows, $\sum_a M_{aik} = (1 - F(j)) N_i \sum_a w_{ai} g_a$, and subtracting $N_i - n_{ik}$ and rearranging gives the bracket. $\square$
 
+**A chain-ladder identity.** With volume-weighted factors on a triangle observed to one valuation date, every age column satisfies
+
+$$
+\sum_i N_i = g(j_k) \sum_i n_{ik}, \qquad \sum_i U_i = f(j_k) \sum_i I_{ik},
+$$
+
+summing over the accident years observed at age $j_k$. By backward induction on $k$: at the last age the accident years observed there are fully developed and $N_i = t_N\, n_{iK} = g(j_K)\, n_{iK}$. If the identity holds at age $j_{k+1}$ over the accident years observed there, then adding the one accident year whose latest age is $j_k$, and using $\sum n_{i,k+1} = \phi_k \sum n_{ik}$ over the older years and $g(j_k) = \phi_k\, g(j_{k+1})$, gives it at $j_k$. The same argument holds for incurred. So the second part of $\Delta$, $\sum_i S_i (n_{ik} - F(j) N_i)$, is a severity-weighted sum of terms that add to zero: it vanishes when the $S_i$ are equal, and it can be non-zero only when both reporting and severity differ across accident years. The identity also means the calibration's total-development term is $\sum_i (U_i - I_{ik}) = (f(j_k) - 1) \sum_i I_{ik}$.
+
 The balance holds for each age column, not for each accident year. The difference by accident year along the latest diagonal, $I_{ik_i} + d S_i O_{ik_i} + c S_i C_{ik_i} + rS_i(N_i - n_{ik_i}) - U_i$, is shown as a diagnostic.
 
 ### P7. Squared error
