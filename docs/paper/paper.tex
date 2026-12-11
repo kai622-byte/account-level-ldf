@@ -1,0 +1,1279 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{newtxtext,newtxmath}
+\usepackage{xcolor}
+\usepackage{booktabs,array,graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{enumitem}
+\usepackage[authoryear,round]{natbib}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!45!black]{hyperref}
+\hypersetup{pdftitle={Applying Book Loss Development Factors to One Account: An Adjustment by Open and Reported Claim Counts}}
+\usepackage{microtype}
+\usepackage{flafter}
+\usepackage[section]{placeins}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{example}{Example}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\ob}{o_{\mathrm{book}}}
+\newcommand{\est}[1]{\texttt{#1}}
+\newcommand{\repo}{\url{https://github.com/kai622-byte/account-level-ldf}}
+\newcommand{\file}[1]{{\small\path{#1}}}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\setlength{\bibsep}{2pt}
+\renewcommand{\bibfont}{\small}
+\frenchspacing
+\emergencystretch=1.5em
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{5}
+
+\title{Applying Book Loss Development Factors to One Account:\\
+An Adjustment by Open and Reported Claim Counts}
+\author{[Author]}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent A book's age-to-ultimate loss development factor is an average over the book's mix of
+closed, open and unreported claims. Applied to one small account it loads the account with the
+book's average development whatever the account's own mix. This paper splits an account-year's
+remaining development into three parts priced from the book's reported incurred, open count and
+reported count triangles: development per open claim, calibrated so that each age column of the
+book returns its chain-ladder ultimates; a load per closed claim; and the cost of claims not yet
+reported, whose count comes from exposure with gamma-Poisson credibility or from the account's
+pooled reported counts. Under Poisson arrivals and identically distributed claim paths the
+estimator is the expected ultimate given the account's open and closed counts; the book factor is
+unbiased on average but biased given those counts, with a coefficient whose sign is
+characterized; and the open-ratio rule of thumb holds per dollar of incurred, not per claim. The
+count identities and the algebra of these results are checked in Lean~4; the statements about
+claim paths rest on paper proofs and one cited theorem. In a claim-level simulation with a
+selection rule fixed in advance, the estimator had about 36\% less mean squared error than the
+book factor on the selection half of the replicate books, for accounts of 2 to 25 expected claims
+a year, and in the baseline scenario it removed the book factor's bias across open-share strata.
+The selection is fragile. On the other
+half of the books the estimator's margin over a 75\% blend with the book factor was within one
+standard error of zero, and most of the gain over the book factor comes from developing per claim
+instead of per dollar. Every empirical result comes from simulated data. Code, proofs and data
+are at \repo.
+\end{abstract}
+
+\section{Introduction}
+
+An actuary who must develop one account's losses, for an experience-rated or loss-sensitive
+program or for a single large risk, usually holds two things: a few years of the account's own
+reported losses and claim counts, and loss development factors (LDFs) fitted on triangles that
+aggregate tens of accounts. The standard step is to multiply the account's reported incurred at
+age $j$ by the book's age-to-ultimate factor $f(j)$.
+
+The book factor is an average over the book's mix of claims at age $j$: some closed, some open,
+some not yet reported. One account's mix differs from the book's by chance, and the difference
+grows as the account gets smaller. An account with ten reported claims and none open at 12 months
+has nothing left to develop on its known claims, yet the book factor loads it with the book's
+average open-claim development. At the same reported incurred, an account with more open claims
+than the book's share gets too little. Practitioners know this and adjust informally.
+\citet{bradley2011} lists, among common mistakes, ``applying an incurred loss development factor
+to only the open case reserves or a few selected open claims.'' The rule that motivated this work
+scales the book factor's excess over one by the account's open share of reported claims relative
+to the book's, the \emph{open-ratio rule}:
+$1 + (f(j) - 1)\, o/\ob$.
+
+The questions are these. What should replace $f(j)$ for one account, using only what the actuary
+holds? Is the book factor biased for an account once its claim status is known, in which
+direction, and by how much? Is the open-ratio rule right? Where do the account's unreported
+claims come from? And does any of it help on data, and where does it fail?
+
+The contributions, stated as narrowly as the evidence allows:
+\begin{enumerate}[leftmargin=*]
+\item \emph{An estimator from three triangles.} The ultimate of an account-year is its reported
+incurred plus development per open claim, a load per closed claim and the cost of expected
+unreported claims, all in units of the book's ultimate severity for the accident year
+(Section~\ref{sec:model}). Development per open claim is calibrated so that each age column of
+the book reproduces its chain-ladder ultimates.
+\item \emph{Results under a marked Poisson model} (Section~\ref{sec:results}): the estimator is
+the conditional expectation given the account's counts, and given its incurred as well exactly
+when development within a status class does not depend on the current incurred; an expression
+for the bias of the book factor given the counts, and the condition under which its sign
+reverses; the open-ratio rule as the per-dollar special case, with a counterexample to the
+per-claim form; the credibility form of the unreported count; and three statements on what the
+three triangles do and do not identify.
+\item \emph{A partial machine check} (Section~\ref{sec:lean}). The count identities and the
+algebra are checked in Lean~4 against Mathlib. The statements about individual claim paths are
+not; the boundary is given result by result. The finding as a whole is proved on paper.
+\item \emph{A simulation study with the selection rule fixed before any scored run}
+(Sections~\ref{sec:design} and~\ref{sec:findings}), including the result that weakens the
+selection, the scenarios in which the adjustment hurts, and a decomposition of where the
+adjusted factor departs from the book factor (Section~\ref{sec:drivers}).
+\item \emph{A worked account and a local calculator} (Sections~\ref{sec:worked}
+and~\ref{sec:calculator}), with every table and figure regenerated by a command in a public
+repository (Section~\ref{sec:availability}).
+\end{enumerate}
+
+The ingredients are not new: marked Poisson claim processes, gamma-Poisson credibility and the
+chain ladder are standard. What the search of Section~\ref{sec:related} did not find is their
+assembly into an account-level adjustment by claim status, or a statement of when the book
+factor is biased for one account. Nothing in this paper was fitted to a real book; the
+limitations are collected in Section~\ref{sec:limitations}.
+
+\section{Related work and the gap}\label{sec:related}
+
+The project's literature review (\file{docs/research/literature-review.md} in the repository)
+records, for each source, what was read and the pages relied on. Forty sources bear on the gap.
+Eleven were read in full: \citet{theisen1990}, \citet{lindholm2022}, chapter~12 of
+\citet{friedland2010}, \citet{schnieper1991}, \citet{fisher1973}, \citet{schlemmer2013},
+\citet{murphy2006}, \citet{brosius1993}, \citet{hesselager1994}, \citet{buhlmann1967} and
+\citet{bradley2011}. Eighteen were read in part, three at abstract level only, five are listed
+but were not opened, and three could not be located (Benktander's 1976 note, Hachemeister's 1980
+congress paper, and the NCCI and ISO plan manuals). The search covered CAS publications
+(Proceedings, Forum and E-Forum, Discussion Papers, \emph{Variance}, study notes), the
+\emph{ASTIN Bulletin}, arXiv and open web search. It did not cover three reserving and
+credibility textbooks, rating bureau manuals, seminar presentations beyond two that could not be
+retrieved, IFoA working-party papers, or non-English journals. The statements below are limited
+to what was read.
+
+\paragraph{Book factors applied to one risk.}
+\citet{theisen1990} compares two individual-risk plans. One develops the risk's known losses,
+$\text{IBNR} = (f - 1) \times \text{known losses}$; the other develops expected losses,
+$\text{IBNR} = (1 - 1/f) \times \text{expected losses}$. He splits IBNR into development on
+reported claims and not-yet-reported claims and proposes the hybrid
+$(f-1)\,P\,I + (1 - 1/f)(1 - P)\,\text{EL}$, with $P$ the book's share of development that comes
+from known claims (his eqs.~8--11, pp.~286--287). The reported part scales with the risk's
+incurred; claim counts and status are not inputs. His 40-risk example shows the methods agreeing
+in aggregate while allocating IBNR very differently across risks, and he argues, without proof,
+that the aggregate assumptions ``will not be valid for an individual risk'' (p.~289). That is
+the closest published statement of the concern of this paper. The NCCI experience rating plan,
+as described by \citet[section~3.4]{evans2014}, avoids the question: it compares the risk's
+undeveloped losses with expected losses de-developed to the same maturity. The case outstanding
+development technique in \citet[ch.~12]{friedland2010} applies benchmark factors to one
+self-insurer's case outstanding with unreported claims folded in, under the assumption that
+``claims activity related to IBNR is related consistently to claims already reported'' (p.~265),
+which she notes ``does not hold true for many P\&C lines'' (p.~267).
+
+\paragraph{Known claims and unreported claims.}
+\citet{bornhuetter1972} apply the factor $1 - 1/f$ to expected losses. \citet{schnieper1991}
+separates new claims, driven by exposure, from changes on known claims, proportional to the
+amount reported so far, and adds one sentence (p.~114): ``If we knew whether individual claims
+are open or closed it might be preferable to replace the $X_{ij}$'s in (A2) by the corresponding
+total claims amount pertaining to open claims.'' This is the only located suggestion to drive
+development on known claims by open claims; it concerns a whole book, amounts and not counts,
+and is not developed. \citet{schlemmer2013} reserve in two steps and caution that late-reported
+claims ``might have different characteristics'' (pp.~13--14). \citet{murphy2006} condition each
+known large claim's simulated development on whether it is open or closed and take unreported
+large claims from exposure. \citet{verrall2010} forecast reported-but-not-settled and unreported
+claims separately from a paid and a reported-count triangle, using neither open counts nor case
+reserves, and \citet{martinezmiranda2012} run the chain ladder on counts and on payments to the
+same end.
+
+\paragraph{Reserving from open counts.}
+\citet{fisher1973} reserve known cases from open counts, disposal rates and average closing
+costs by age; \citet{adler1988} and the payments-per-claim-finalized model studied by
+\citet{taylor2016} follow the same line, and the \citet{tailfactor2013} reviews open-count
+methods for tails. \citet{lindholm2022} make expected payments linear in the open count and the
+reported count (their eqs.~4.4 and~5.8); the model is fitted to a whole book, uses payments and
+no incurred amounts, and says nothing about sub-portfolios. In \citeauthor{hesselager1994}'s
+(\citeyear{hesselager1994}) Markov model the reserve for reported claims is a sum over open
+claims of a state-dependent amount, and the reserve for unreported claims is independent of the
+reported history. \citet{korn2015}, \citet{richman2026} and \citet{bladt2025} work claim by
+claim with status as a covariate or as censoring. NCCI's excess loss factor procedure balances
+developed open-claim losses to an ``open-only LDF'' \citep[section~3.4]{corro2021}, the nearest
+published relative of the calibration used here; it is a claim-level device for excess ratio
+curves, weighted by loss and not by count. All of these are fitted to and applied to a whole
+book or to individual claims.
+
+\paragraph{Poisson structure and credibility.}
+The model of Section~\ref{sec:model} is \citeauthor{norberg1993}'s
+(\citeyear{norberg1993}) marked Poisson process with position-dependent marks, in which settled,
+reported-not-settled and unreported claims form independent Poisson processes (his Theorem~2).
+\citet{brosius1993} gives the count version: with Poisson claims and binomial reporting the
+expected outstanding count does not depend on the count reported, and under a negative binomial
+it rises linearly with it. \citet{robbin1986} mixes the pegged, development and Bornhuetter-Ferguson
+estimates of unreported counts by credibility. The gamma-Poisson credibility formula is from
+\citet{mayerson1964}, with \citet{buhlmann1967} and \citet{jewell1974} for its standing as a
+least-squares and an exact Bayes result. \citet{badescu2015} treat a random claim rate, under
+which reported and unreported counts share one hidden intensity and are therefore dependent. \citet{gisler2008} shrink one triangle's
+chain-ladder factors toward a collective's, which needs the account's own triangle and does not
+use claim status. \citet{charpentier2016} show that aggregation alone loses nothing for linear
+and Poisson regressions, so any gain from claim-level data has to come from covariates such as
+status.
+
+\paragraph{The gap.}
+Within what was searched, no source adjusts a book age-to-ultimate factor for one account using
+that account's open and closed claim counts; none takes the account's unreported claims from its
+exposure with credibility in place of its reported count; and none states or proves when
+applying the book factor to a small account is biased given the account's claim status.
+Individual-risk rating practice, as far as it is described in the sources read, develops either
+the risk's known losses or its expected losses. A source that applies status-conditioned book
+development to a sub-portfolio would overturn this statement, and the places not searched are
+where one would look first.
+
+\section{Model, estimator and calibration}\label{sec:model}
+
+\subsection{The book and the account}
+
+Accident years $i = 1, \dots, m$ are observed at ages $j_1 < \dots < j_m$ in months to one
+valuation date. The book supplies three cumulative triangles: reported incurred $I_{ik}$ (paid
+plus case outstanding), open claim counts $O_{ik}$, and reported claim counts $n_{ik}$, which
+include claims closed without payment. Closed counts are $C_{ik} = n_{ik} - O_{ik}$. Book
+exposure $E_i$ by accident year is optional. Volume-weighted all-year age-to-age factors on
+incurred with a tail factor give the age-to-ultimate factors $f(j_k)$; the same on reported
+counts gives $g(j_k)$ and the share of ultimate counts reported, $F(j_k) = 1/g(j_k)$. With $k_i$
+the latest age of accident year $i$,
+\[
+U_i = I_{i k_i}\, f(j_{k_i}), \qquad N_i = n_{i k_i}\, g(j_{k_i}), \qquad S_i = U_i / N_i ,
+\]
+are the chain-ladder ultimate loss, ultimate count and ultimate severity. Expressing development
+in units of $S_i$ carries severity trend between accident years without a separate input.
+
+One account supplies, for each of its accident years $y$ (one to ten, five typical), the age
+$j_y$, reported incurred $I_y$, reported count $n_y$, open count $O_y$ and optionally exposure
+$E_y$.
+
+\subsection{Claim-level quantities and assumptions}
+
+Fix an accident year and an age $j$. Every claim that will occur in the accident year is, at
+age $j$, open (reported and open), closed (reported and closed) or unreported. For one claim let
+$X$ be its ultimate, $I_{\mathrm{claim}}$ its reported incurred at age $j$ (zero if unreported)
+and $D = X - I_{\mathrm{claim}}$ its remaining development. Write $p_O, p_C, p_U$ for the
+probabilities of the three classes, $F = p_O + p_C$, $\ob = p_O/F$ for the expected open share
+of reported claims, $S = \E[X]$, and
+\begin{gather*}
+s_O = \E[I_{\mathrm{claim}} \mid \text{open}], \qquad
+s_C = \E[I_{\mathrm{claim}} \mid \text{closed}], \\
+d = \frac{\E[D \mid \text{open}]}{S}, \qquad
+c = \frac{\E[D \mid \text{closed}]}{S}, \qquad
+r = \frac{\E[X \mid \text{unreported}]}{S}.
+\end{gather*}
+For an account-year, $\Lambda$ is its expected ultimate claim count, $\bar n = \Lambda F$ its
+expected reported count, $O$, $C$ and $N^U$ its open, closed and unreported counts, $n = O + C$,
+$o = O/n$ its open share, $I$ its reported incurred and $U$ its ultimate loss. The book factor is
+the ratio of expectations $f = \E[U]/\E[I]$. All quantities depend on $j$.
+
+\begin{description}[leftmargin=2.2em,labelindent=0em,itemsep=2pt]
+\item[A1 (arrivals).] The claims of an account-year occur as a Poisson process in time, with
+intensity proportional to the account-year's exposure and the same shape within the year for
+every account. Different account-years are independent.
+\item[A2 (claim paths).] Each claim's path (report delay, status over time, incurred over time,
+ultimate) is drawn independently of all other claims and of the arrivals, from one distribution
+common to all accounts. It may depend on the occurrence time within the accident year.
+\item[A3 (no development signal in the current incurred).] Within the open class and within the
+closed class, $\E[D \mid \text{class}, I_{\mathrm{claim}}] = \E[D \mid \text{class}]$.
+\item[A4 (account frequency).] Each account has one frequency relativity $\Theta$, gamma
+distributed with mean 1 and variance $1/K$, the same in all its accident years and independent
+of the claim paths. Given $\Theta$, A1 holds with intensity scaled by $\Theta$.
+\end{description}
+Ultimates and incurred amounts are assumed to have finite means, with $\E[I] > 0$. A2 does the
+work: it makes an account's open claims exchangeable with the book's open claims of the same
+age. It excludes accounts that differ from the book in settlement speed, case-reserve adequacy,
+severity or the way counts are recorded, and calendar-year effects that move all open claims
+together. A3 excludes case reserves that track final size, which is the usual situation; the
+simulation's baseline violates it on purpose. Under A1 and A2 the book, a union of independent
+account-years, obeys the same model, so $p$, $F$, $S$, $s_O$, $s_C$, $d$, $c$, $r$ and $f$ are
+book quantities that apply to every account.
+
+\subsection{The estimator}
+
+For an account-year at age $j$ in accident year $i$,
+\begin{equation}\label{eq:estimator}
+\hat U = I + d(j)\, S_i\, O + c(j)\, S_i\, C + r(j)\, S_i\, M, \qquad \hat N = n + M ,
+\end{equation}
+where $M$ is the account-year's expected count of claims not yet reported. The four terms are
+the reported incurred, development on open claims, development on closed claims (reopenings) and
+claims not yet reported. The adjusted loss factor is $\hat U/I$ when $I > 0$; the primary
+outputs are the ultimates, because an account-year with no reported claim still has an expected
+ultimate. This estimator is called \est{status} below.
+
+\paragraph{Calibration.} $c(j)$ and $r(j)$ are stated assumptions (defaults 0 and 1). For each
+age $j = j_k$, summing over the accident years observed at that age,
+\begin{equation}\label{eq:calibration}
+d(j) = \frac{\sum_i \bigl[\, U_i - I_{ik} - c(j)\, S_i\, C_{ik} - r(j)\, S_i\, (N_i - n_{ik}) \bigr]}
+{\sum_i S_i\, O_{ik}} .
+\end{equation}
+This is the dollar balance of the column: with $N_i - n_{ik}$ as the unreported count of each
+book cell, the estimator applied to the column's cells returns $\sum_i U_i$. An age whose book
+open count is below a minimum (10 by default) takes $d$ pooled with earlier ages. $d$ is not
+floored: a negative value says the book's case reserves at that age are redundant on average
+given the assumed $c$ and $r$, and flooring would break the balance.
+
+\paragraph{Unreported counts.} With exposure, for an account with rows $y$ in accident years
+$i_y$,
+\begin{equation}\label{eq:credibility}
+\begin{gathered}
+M_y = g\, N^0_y\, \bigl(1 - F(j_y)\bigr), \qquad
+N^0_y = \frac{N_{i_y}}{E_{i_y}}\, E_y, \\
+g = Z\, \frac{\sum_y n_y}{A} + (1 - Z), \qquad
+A = \sum_y N^0_y F(j_y), \qquad Z = \frac{A}{A + K}.
+\end{gathered}
+\end{equation}
+Without exposure the account's years are pooled, which assumes level exposure across them and
+applies no credibility:
+\begin{equation}\label{eq:pooled}
+M_y = \bigl(1 - F(j_y)\bigr)\, \frac{\sum_y n_y}{\sum_y F(j_y)} .
+\end{equation}
+
+\section{Results}\label{sec:results}
+
+Proofs are given in outline. Full proofs are in the repository:
+\file{docs/research/methodology.md} (results P1 to P9, whose labels are given in parentheses
+below) and \file{docs/research/adjustment-proof.md} (Propositions~\ref{prop:thinning}
+to~\ref{prop:credibility}, step by step). The proofs treat the book quantities as known; what
+the triangles can recover of them is the subject of Section~\ref{sec:identification}.
+
+\subsection{The conditional expectation}
+
+\begin{proposition}[independent Poisson classes; P1]\label{prop:thinning}
+Under A1 and A2 with $\Lambda$ known, $O$, $C$ and $N^U$ are independent Poisson variables with
+means $\Lambda p_O$, $\Lambda p_C$ and $\Lambda p_U$. Given the three counts, the claims in each
+class are independent draws from that class's conditional law, and the classes are independent
+of one another. Given $n \ge 1$, $O$ is binomial with $n$ trials and probability $\ob$.
+\end{proposition}
+
+\begin{proof}[Outline]
+A Poisson process with finite mean measure is a Poisson number of independent points
+\citep[Proposition~3.8]{lastpenrose2017}, so by A1 and A2 the account-year has a Poisson number
+$N$ of claims, mean $\Lambda$, that are independent with one common law. Write
+$\pi(k; \lambda) = e^{-\lambda}\lambda^k/k!$. For integers $a, b, m \ge 0$,
+\begin{equation}\label{eq:thinning}
+\pi(a + b + m; \Lambda)\, \frac{(a + b + m)!}{a!\, b!\, m!}\, p_O^a\, p_C^b\, p_U^m
+= \pi(a; \Lambda p_O)\, \pi(b; \Lambda p_C)\, \pi(m; \Lambda p_U).
+\end{equation}
+The probability that $N = a + b + m$, that the claims carry a prescribed labelling by class, and
+that each lies in a prescribed set factorizes by independence; there are
+$(a+b+m)!/(a!\,b!\,m!)$ labellings, and summing them with \eqref{eq:thinning} gives the joint law
+of counts and claims as a product of three Poisson probabilities and the class laws. Agreement
+on product sets extends to all measurable sets. The general statement is the marking theorem
+(\citealp[Theorems~5.6 and~5.8]{lastpenrose2017}; \citealp[Theorem~2]{norberg1993}).
+\end{proof}
+
+\begin{proposition}[the estimator is the expected ultimate given the counts; P2]\label{prop:conditional}
+Under A1 and A2 with $\Lambda$ known,
+\begin{equation}\label{eq:conditional}
+\E[U - I \mid O, C] = d\,S\,O + c\,S\,C + r\,S\,M, \qquad M = \Lambda\,(1 - F).
+\end{equation}
+In particular $\E[N^U \mid O, C] = \Lambda(1 - F)$ does not depend on the reported counts. If
+$p_O, p_C > 0$, the same equality holds conditional on $(O, C, I)$ if and only if A3 holds, and
+then it also holds conditional on every reported claim's incurred.
+\end{proposition}
+
+\begin{proof}[Outline]
+Split $U - I$ into sums of $D$ over open claims, of $D$ over closed claims and of $X$ over
+unreported claims. By Proposition~\ref{prop:thinning} the first two have conditional means
+$dS\,O$ and $cS\,C$, and the third is independent of $(O, C)$ with mean $\Lambda p_U\, rS$. Given
+the counts the reported claims are independent, so conditioning on all their incurred values
+changes the mean of each $D$ only through that claim's own incurred, which A3 rules out; the
+tower property gives the statement for $I$. Conversely, on the event $\{O = 1, C = 0\}$, which
+has positive probability, $I$ is the single open claim's incurred, and the equality reads
+$\E[D \mid \text{open}, I_{\mathrm{claim}}] = dS$; the event $\{O = 0, C = 1\}$ gives the closed
+class.
+\end{proof}
+
+So $\hat U$ with the true parameters is always unbiased given the counts. Under A3 it is also the
+best predictor in mean square from the counts and the reported incurred. Without A3 it stays
+unbiased given the counts but an open claim with a large case reserve then carries information
+the count does not.
+
+\begin{corollary}\label{cor:intuitions}
+(a) With $O = 0$ and $c = 0$, $\hat U / I = 1 + r S M / I$: the factor is one plus the cost of
+claims not yet reported over reported incurred, and equals 1 only when nothing remains
+unreported. (b) At fixed $I$, $n$ and $M$, moving $k$ claims from closed to open raises $\hat U$
+by $(d - c)\, S\, k$.
+\end{corollary}
+
+\subsection{The bias of the book factor}
+
+\begin{proposition}[bias given the counts; P3]\label{prop:bias}
+Under A1 and A2 with $\Lambda$ known:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item $\E[fI - U] = 0$ for every account-year.
+\item For an account-year with $n = O + C > 0$,
+\begin{equation}\label{eq:bias}
+\frac{\E[fI - U \mid O, C]}{n}
+= \kappa\, \bigl(\ob - o\bigr) + r\,S\,\frac{1 - F}{F}\Bigl(1 - \frac{\bar n}{n}\Bigr),
+\qquad \kappa = (d - c)\,S - (f - 1)(s_O - s_C).
+\end{equation}
+\item Given $n \ge 1$, $o$ has mean $\ob$ and variance $\ob(1 - \ob)/n$, so the first term has mean
+zero and standard deviation $|\kappa| \sqrt{\ob (1 - \ob)/n}$ per reported claim.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}[Outline]
+(a) is the definition of $f$. For (b), Propositions~\ref{prop:thinning}
+and~\ref{prop:conditional} give $\E[I \mid O, C] = s_O O + s_C C$ and
+\begin{equation}\label{eq:biasdollars}
+\E[fI - U \mid O, C] = (f - 1)(s_O O + s_C C) - dSO - cSC - rSM .
+\end{equation}
+Averaging one claim's ultimate over its class gives
+$S = p_O(s_O + dS) + p_C(s_C + cS) + p_U\, rS$, and $f = S/(p_O s_O + p_C s_C)$, hence
+\begin{equation}\label{eq:balance}
+(f - 1)\bigl(\ob\, s_O + (1 - \ob)\, s_C\bigr)
+= \bigl(\ob\, d + (1 - \ob)\, c\bigr) S + r S\, \frac{1 - F}{F} .
+\end{equation}
+Divide \eqref{eq:biasdollars} by $n$, put $O = on$, $C = (1 - o)n$ and $M = \bar n (1-F)/F$, and
+subtract \eqref{eq:balance}. (c) is the binomial law of Proposition~\ref{prop:thinning}.
+\end{proof}
+
+The book factor allots $(f - 1)$ of development to every dollar of reported incurred. Moving one
+reported claim from closed to open raises the account's expected remaining development by
+$(d - c)S$ and raises what the book factor allots by $(f - 1)(s_O - s_C)$, because the open claim
+carries more incurred. $\kappa$ is the part the book factor misses. When $\kappa > 0$ the book
+factor overstates an account with a smaller open share than the book's and understates one with
+a larger share. The standard deviation falls only with $\sqrt{n}$: for a book with reported
+counts in the thousands the term is negligible, and for an account with ten reported claims it
+is not. The second term is the unreported part: applying $f$ to an account scales its unreported
+claims with its own reported count. Over the account-years with a reported claim that term has
+mean $rSM\,\Prob(n = 0)$ in dollars, which the account-years with no reported claim, where the
+book factor returns zero, offset exactly.
+
+For illustration, take the generic 12-month values $F = 0.85$, $\ob = 0.45$, $f = 1.60$, $c = 0$,
+$r = 1$. Then \eqref{eq:balance} gives $d = 0.588$. If open claims carry 2.5 times the incurred
+of closed claims, $s_C = 0.439\,S$, $s_O = 1.097\,S$ and $\kappa = 0.193\,S$. An account-year
+with its expected ten reported claims, none open, has expected ultimate $6.15\,S$; the book
+factor gives $7.02\,S$, too high by $0.87\,S$, or 14\%.
+
+\begin{proposition}[sign of the coefficient; P3(d)]\label{prop:sign}
+Under A1 and A2,
+\[
+\kappa = f\,\bigl[\, s_C\,\bigl(dF + r(1 - F)\bigr) - s_O\,\bigl(cF + r(1 - F)\bigr) \bigr].
+\]
+With $\rho = s_O/s_C$, $s_C > 0$ and $cF + r(1 - F) > 0$,
+\[
+\kappa < 0 \iff \rho > \rho^*, \qquad
+\rho^* = \frac{dF + r(1 - F)}{cF + r(1 - F)}, \qquad
+\rho^* = 1 + \frac{dF}{1 - F} \ \text{ at } c = 0,\ r = 1 .
+\]
+If $cF + r(1 - F) = 0$, then $\kappa = f\, s_C\, dF$ has the sign of $d$ and there is no
+reversal.
+\end{proposition}
+
+\begin{proof}[Outline]
+With $q = p_O d + p_C c + p_U r$, the two identities used for \eqref{eq:balance} give
+$f - 1 = fq$. Substituting $S = f(p_O s_O + p_C s_C)$ and $f - 1 = fq$ into $\kappa$ and
+collecting $s_O$ and $s_C$ gives the closed form.
+\end{proof}
+
+The sign reverses when open claims carry more extra incurred, relative to closed claims, than
+they have extra need: on the right of $\rho > \rho^*$ is an open claim's own development plus a
+per-reported-claim share of the unreported cost, over the same for a closed claim. The book
+factor then understates an account with no open claims. This takes large case incurred on open
+claims against small closed claims, for instance a book in which many claims close without
+payment. At the values of the illustration $\rho^* = 4.33$.
+
+\subsection{The open-ratio rule}
+
+\begin{proposition}[the rule holds per dollar; P4]\label{prop:openratio}
+Take an age at which nothing remains unreported ($F = 1$, $M = 0$) and $c = 0$. Then
+$(f - 1)\, I_{\mathrm{book}} = d\,S\,O_{\mathrm{book}}$ for the book's expected incurred and open
+count, and for an account-year with $I \ne 0$,
+\begin{equation}\label{eq:perdollar}
+\frac{\hat U}{I} - 1 = (f - 1)\, \frac{O/I}{O_{\mathrm{book}}/I_{\mathrm{book}}} .
+\end{equation}
+For an account-year with an open claim and $f \ne 1$, this equals the per-claim rule
+$(f - 1)\, o/\ob$ if and only if the account's reported incurred per reported claim equals the
+book's.
+\end{proposition}
+
+\begin{proof}[Outline]
+With $p_U = 0$ and $c = 0$, the identities behind \eqref{eq:balance} reduce to the stated
+balance. Then $\hat U/I - 1 = dSO/I$, and
+$\frac{O/I}{O_{\mathrm{book}}/I_{\mathrm{book}}}
+= \frac{o}{\ob} \cdot \frac{I_{\mathrm{book}}/n_{\mathrm{book}}}{I/n}$.
+\end{proof}
+
+Equation~\eqref{eq:perdollar} also holds with the book's observed column totals when $d$ comes
+from \eqref{eq:calibration}, which is then the balance itself. The per-claim rule fails in the
+cases it is meant for: by Proposition~\ref{prop:thinning} the expected incurred per reported
+claim of an account with open share $o$ is $o\,s_O + (1 - o)\,s_C$, which differs from the
+book's whenever $o \ne \ob$ and $s_O \ne s_C$.
+
+\begin{example}[two claims]\label{ex:twoclaims}
+Closed claims sit at 1. Open claims sit at 3 and develop to 4. Half the book's claims are open
+and nothing is unreported, so per pair of claims the book has incurred 4 and ultimate 5:
+$f = 5/4$ and $\ob = 1/2$. An account whose claims are all open has true factor $4/3$. Per
+dollar, the account has one open claim per 3 of incurred against the book's one per 4, and
+\eqref{eq:perdollar} gives $1 + \tfrac14 \cdot \tfrac{1/3}{1/4} = \tfrac43$. Per claim, the rule
+gives $1 + \tfrac14 \cdot \tfrac{1}{1/2} = \tfrac32$. It overstates because the account's
+incurred per claim, 3, exceeds the book's, 2.
+\end{example}
+
+\subsection{Unreported counts}
+
+\begin{proposition}[credibility for the unreported count; P5]\label{prop:credibility}
+Under A1, A2 and A4, for an account with prior expected counts $N^0_y$, reported shares
+$F_y = F(j_y)$ and reported counts $n_y$, with $A = \sum_y N^0_y F_y > 0$:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+\item Given the account's reported data, $\Theta$ is gamma with shape $K + \sum_y n_y$ and rate
+$K + A$, with mean $g = (K + \sum_y n_y)/(K + A) = Z \sum_y n_y / A + (1 - Z)$, $Z = A/(A + K)$.
+The split of the reported counts into open and closed carries no information about $\Theta$.
+\item $\E[N^U_y \mid \text{reported data}] = g\, N^0_y\, (1 - F_y)$, and
+\eqref{eq:conditional} holds for each year with $M_y = g\, N^0_y (1 - F_y)$.
+\item As $K \to \infty$, $M_y \to N^0_y(1 - F_y)$, the count from exposure alone. As $K \to 0$,
+$M_y \to N^0_y (1 - F_y) \sum_y n_y / A$; for a one-year account this is $n(1 - F)/F$, the
+chain-ladder count development.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}[Outline]
+Given $\Theta = \theta$, Proposition~\ref{prop:thinning} applies to each year with
+$\Lambda = \theta N^0_y$, and the joint probability of a year's open and closed counts is
+$\pi(n_y; \theta N^0_y F_y)$ times a binomial probability free of $\theta$. The likelihood is
+proportional to $\theta^{\sum n_y} e^{-\theta A}$, and the gamma prior is conjugate
+\citep[pp.~99--101]{mayerson1964}. Given $\Theta$ the unreported count is independent of the
+reported data with mean $\Theta N^0_y (1 - F_y)$; the tower property gives (b).
+\end{proof}
+
+Scaling the unreported count by the account's own reported count, as the book factor does, is
+the $K \to 0$ end applied one year at a time. It is right only if account frequencies are so
+dispersed that the account's own count deserves full weight. $K$ is the reciprocal of the
+squared coefficient of variation of account frequency around the book's; the default $K = 10$
+corresponds to about 32\%. With frequency known, reported and unreported counts are independent;
+under A4 they are positively correlated, $\Cov(n, N^U) = \Var(\Theta)\, \Lambda^2 F (1 - F)$.
+
+\subsection{Squared error}
+
+\begin{proposition}[P7]\label{prop:mse}
+Under A1, A2 and A3 with $\Lambda$ known, let $\hat U^*$ be the estimator with the true
+parameters. For any estimator $B$ computed from the account-year's $(I, O, C)$ and exposure, in
+particular $B = fI$,
+\[
+\E\bigl[(B - U)^2\bigr] = \E\bigl[(\hat U^* - U)^2\bigr] + \E\bigl[(B - \hat U^*)^2\bigr].
+\]
+\end{proposition}
+
+This is the orthogonality of the conditional expectation \citep[Theorem~4.1.15]{durrett2019}
+applied to Proposition~\ref{prop:conditional}. Without A3 the decomposition fails, and nothing
+orders the estimators; that case is left to the simulation.
+
+\subsection{What the three triangles identify}\label{sec:identification}
+
+\begin{proposition}[the calibration preserves the book; P6]\label{prop:preserve}
+Fix an age and calibrate $d$ by \eqref{eq:calibration} with any $c$ and $r$. If account rows
+partition every book cell of that column and each row's unreported count is an exposure share of
+the cell's, $M_{aik} = w_{ai}(N_i - n_{ik})$ with $\sum_a w_{ai} = 1$, then the row estimates sum
+to the column's chain-ladder ultimates, $\sum_i \sum_a \hat U_{aik} = \sum_i U_i$. With the
+credibility counts of \eqref{eq:credibility} the column total differs by
+\[
+\Delta = r \sum_i S_i \Bigl[ (1 - F)\, N_i \sum_a w_{ai}\,(g_a - 1) + \bigl(n_{ik} - F N_i\bigr) \Bigr],
+\]
+each part of which has expectation zero under A1, A2 and A4 with the true reporting pattern.
+\end{proposition}
+
+The proof is linearity of \eqref{eq:estimator} in $I$, $O$, $C$ and $M$. It rests on an identity
+of volume-weighted chain ladder: over the accident years observed at age $j_k$,
+$\sum_i U_i = f(j_k) \sum_i I_{ik}$ and $\sum_i N_i = g(j_k) \sum_i n_{ik}$. The balance holds
+for each age column, not for each accident year.
+
+\begin{proposition}[the column balance cannot separate $d$, $c$ and $r$; P8]\label{prop:identify}
+(a) For any $c(j)$ and $r(j)$ with a positive book open count at $j$, \eqref{eq:calibration}
+yields a $d(j)$ with which the estimator reproduces the column total. The column total therefore
+carries no information about $c$ and $r$ separately from $d$. (b) Separating the three requires
+the accident years of a column to differ in their mix of open, closed and unreported claims.
+Under A1 and A2, with every accident year's exposure proportional to $w$, the error of the
+separating combinations does not shrink as $w$ grows, while the error of the column total is of
+order $1/\sqrt{w}$.
+\end{proposition}
+
+For (b), the mixes of different accident years at one age differ only by chance, and both the
+regressor differences and the regression errors are of order $\sqrt{w}$; the least-squares
+estimate of the components orthogonal to the common mix converges to a non-degenerate limit.
+A larger book makes the balance more precise but not the split. The late-report relativity $r$
+and the closed-claim load $c$ are therefore assumptions that the three triangles cannot check.
+
+\begin{proposition}[where the calibrated $d$ goes; P9]\label{prop:misallocation}
+Under A1 and A2, as the book's exposure grows, calibration at assumed $c, r$ with true values
+$d^*, c^*, r^*$ and correct tails gives
+\[
+\hat d(j) \to d^* + (c^* - c)\, \frac{1 - \ob}{\ob} + (r^* - r)\, \frac{1 - F}{F\, \ob} .
+\]
+If the incurred tail is $\tau$ times the true tail, with $c = c^*$, $r = r^*$ and $\tau < 1$, the
+limit is below $d^*$ at every age.
+\end{proposition}
+
+So reopenings ($c^* > c = 0$) or late reports more severe than assumed ($r^* > r = 1$) make the
+calibrated $d$ too high. The column totals stay right by Proposition~\ref{prop:preserve}; the
+error falls on accounts whose open count is out of proportion to their closed and unreported
+counts.
+
+\section{Formal verification}\label{sec:lean}
+
+Part of each result in Propositions~\ref{prop:thinning} to~\ref{prop:credibility} is checked by
+the Lean~4 proof assistant against the Mathlib library \citep{mathlib}. The project is in
+\file{lean/} in the repository. Versions, pinned in the project: Lean 4.36.0, Lake 5.0.0 and
+Mathlib \texttt{v4.36.0}. \texttt{lake build} completes with no
+errors and no warnings; the sources contain no \texttt{sorry}, \texttt{admit}, \texttt{axiom}
+declaration or \texttt{native\_decide}. For the 35 theorems listed in
+Appendix~\ref{app:lean}, \texttt{lake env lean Axioms.lean} reports dependence on
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} only, the three standard
+axioms of Lean's logic that Mathlib uses throughout (two of the theorems use only
+\texttt{propext} and \texttt{Quot.sound}), and on no other axiom.
+
+Table~\ref{tab:lean} gives the boundary. The Lean check covers statements about numbers: the
+Poisson thinning identity, the conditional mean of the unreported count, the binomial law of the
+open count with the mean and variance of the open share, the algebra of the bias identity and of
+its sign, the open-ratio identity and its counterexample, and the gamma-Poisson posterior mean
+computed from the gamma integral with its credibility form and limits. It does not cover the
+statements about individual claim paths: that A1 and A2 give a Poisson number of independent
+claims, which is the cited Proposition~3.8 of \citet{lastpenrose2017}; that the claims in a
+class are independent draws from that class's law; and the conditional expectations of dollar
+amounts built on it. Those rest on the paper proofs. Mathlib at this version has the Poisson
+distribution on the natural numbers but no Poisson point processes, so the marking theorem would
+have to be built from nothing. Nothing about estimating the book quantities from triangles
+(Propositions~\ref{prop:mse} to~\ref{prop:misallocation}) is formalized; those results have
+paper proofs and the numerical checks of Section~\ref{sec:design}.
+
+\begin{table}[!htb]
+\centering\small
+\caption{What Lean~4 checked and what rests on the paper proofs. The Lean statements take the
+defining identities $f\,(p_O s_O + p_C s_C) = S$ and
+$S = p_O(s_O + dS) + p_C(s_C + cS) + p_U rS$ as hypotheses.}\label{tab:lean}
+\begin{tabular}{@{}p{0.13\textwidth}p{0.47\textwidth}p{0.33\textwidth}@{}}
+\toprule
+Result & Checked in Lean (number of theorems) & Paper proof only \\
+\midrule
+Prop.~\ref{prop:thinning} &
+Identity \eqref{eq:thinning}, also on Mathlib's Poisson measure and for any finite number of
+classes; the product of the Poisson probabilities of $a$ open and $b$ closed as a Poisson
+probability of $a + b$ times a binomial probability; mean and variance of the binomial share (8) &
+That \eqref{eq:thinning} is the joint law of the counts; independence; the conditional law of
+the claims in a class; the step from A1 and A2 (cited theorem) \\
+\addlinespace
+Prop.~\ref{prop:conditional} &
+Under the joint law \eqref{eq:thinning}, the mean of the unreported count given $a$ open and
+$b$ closed claims is $\Lambda p_U$ for every $a, b$, with convergence of both series (4) &
+Equation \eqref{eq:conditional} in dollars; the equivalence with A3 \\
+\addlinespace
+Cor.~\ref{cor:intuitions} &
+Both formulas (3) &
+That the formula is the conditional expectation \\
+\addlinespace
+Prop.~\ref{prop:bias} &
+Identity \eqref{eq:bias} from \eqref{eq:biasdollars}, with the two conditional expectations
+taken as definitions; the right side of \eqref{eq:biasdollars} is zero at the expected counts
+(2) &
+That the two expressions are the conditional expectations; linearity of expectation; the
+standard deviation in (c) \\
+\addlinespace
+Prop.~\ref{prop:sign} &
+The closed form, both sign equivalences, the default case and the equality of two forms of
+$\rho^*$ (5) &
+Nothing, given the hypotheses \\
+\addlinespace
+Prop.~\ref{prop:openratio}, Ex.~\ref{ex:twoclaims} &
+The balance, \eqref{eq:perdollar}, the equivalence for the per-claim rule, and the
+counterexample in exact rational arithmetic (5) &
+Nothing beyond Prop.~\ref{prop:conditional} \\
+\addlinespace
+Prop.~\ref{prop:credibility} &
+The posterior mean as a ratio of integrals with Mathlib's gamma density; the posterior mean of
+the unreported count; the credibility form; both limits and the one-year case (8) &
+Bayes' rule; the tower property; independence; the dollar formula \\
+\addlinespace
+Props.~\ref{prop:mse}--\ref{prop:misallocation} & None & All \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two conventions matter when reading the Lean statements. Division by zero returns zero in Lean,
+so every denominator is covered by a hypothesis or by the proof, with two harmless exceptions
+documented in the repository. An infinite sum that does not converge returns zero, so the
+convergence of the two series behind the conditional mean is proved separately. No statement was
+weakened to make it compile. Section~9 of \file{docs/research/adjustment-proof.md} tabulates the
+hypotheses each theorem carries and whether the mathematics needs them.
+
+\section{Simulation study: design}\label{sec:design}
+
+\paragraph{Simulator.} Every claim is simulated to final closure as an event log (report, case
+estimate revisions, payments, closure, reopening) and valued at annual dates. A book has ten
+accident years and 80 accounts in bands of 2, 5, 10, 25, 50, 100 and 250 expected claims per
+accident year, holding 25, 25, 10, 8, 6, 4 and 2 accounts: 1,675 expected claims a year. Account
+exposure is level across years. The book's three triangles and each account's five latest
+accident years, at ages 12 to 60 months, are all an estimator sees; truth is joined afterwards.
+Money is in units of the expected ultimate per claim, $S$.
+
+In the baseline scenario S0, 20\% of claims close without payment; paying claims are lognormal
+with coefficient of variation 3; report delays are a mixture of a fast and a slow lognormal and
+do not depend on size; settlement is slower for larger claims; and a claim of median size opens
+at 22\% of its ultimate, with larger claims reserved more adequately, so that development scales
+with current incurred and A3 fails. S0 was fitted to generic long-tail targets at 12, 24, 36, 48
+and 60 months: reported share $F$ of 0.85, 0.95, 0.98, 0.99 and 0.995; open share of 0.45, 0.30,
+0.18, 0.10 and 0.06; and factor $f$ of 1.60, 1.25, 1.12, 1.06 and 1.03. Measured on a book of
+about 335,000 claims it has $s_O/s_C = 2.40$ and $\kappa = 0.223\,S$ at 12 months, with $\kappa$
+positive at every age.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Scenarios. Each starts from S0 and changes what its row names. Qualifying runs enter
+the selection rule; stress runs and sensitivities are reported but carry no veto. CV is a
+coefficient of variation and log-sd the standard deviation of a logarithm.}\label{tab:scenarios}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Run & What differs from the baseline & Role \\
+\midrule
+S0 & Baseline: development scales with incurred & qualifying \\
+S14 & Half of the ultimate arrives at settlement, independent of incurred & qualifying \\
+S13 & Case reserves adequate at every age: no expected development & qualifying \\
+S1-low, -high & Account frequency relativity, CV 0.15, 0.6 & qualifying \\
+S2-low, -high & Account severity relativity, CV 0.25, 0.5 & qualifying \\
+S7-low, -high & Report delay rises with size: $r$ at 12 months 1.19, 1.41 & qualifying \\
+S8-low, -high & Paid claims reopen with probability 0.05, 0.15 & qualifying \\
+S3a-low, -high & Account settlement speed, log-sd 0.3, 0.6 & stress \\
+S3b-low, -high & Closure lag after development is complete, mean 0.25, 0.75 years & stress \\
+S11-low, -high & Account case-reserve deficiency, log-sd 0.25, 0.5 & stress \\
+S4 & Case reserves deficient book-wide & stress \\
+S5 & Case reserves redundant book-wide: negative development at every age & stress \\
+S6 & Reserves strengthen over calendar time & stress \\
+S12 & Settlement speeds up over calendar time & stress \\
+S9 & One account with 30\% of the book and a closure lag & stress \\
+S10 & Fast line: 94\% reported and 75\% of those closed by 12 months & stress \\
+S15 & Half of claims close without payment: $\kappa < 0$ at 12 months & stress \\
+S0-spread-low, -high & Claim size CV 1.65, 5.0 & sensitivity \\
+S0-exposure-error & Measured exposure with lognormal error, log-sd 0.2 & sensitivity \\
+T0 & Satisfies A1 to A3 exactly & theory \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Scenarios.} There are 27 scored runs (Table~\ref{tab:scenarios}). The eleven
+qualifying runs vary what the assumptions allow or what the parameters $c$, $r$ and $K$ are
+meant to absorb. The stress runs break A2 in the documented ways open counts go wrong: accounts
+that settle or close at a different speed, case-reserve adequacy that differs by account or
+shifts over time, and a book in which the sign of $\kappa$ reverses.
+
+\paragraph{Candidates and benchmarks.} Three candidates use only calculator inputs:
+\est{status}, equation \eqref{eq:estimator}; \est{status-severity}, which scales $d$, $c$ and
+$r$ by a credibility-weighted relativity of the account's incurred per reported claim to the
+book's; and \est{status-regression}, which fits $d$, $c$ and $r$ from the triangles' one-step
+changes in place of the column balance. The benchmarks without exposure are \est{book-factor},
+$fI$; \est{known-count}, which is \est{status} with the account's open count replaced by the
+book's open share of its reported count, so that its gap to \est{status} isolates the open-claim
+term; \est{open-ratio}, the rule per claim; \est{open-dollar}, the rule per dollar with all of
+the book's development spread over open claims; and blends that put weight 0.25, 0.5 and 0.75 on
+\est{status} and the rest on \est{book-factor}. With exposure the benchmarks add Theisen's
+hybrid, Bornhuetter-Ferguson, Benktander and Cape Cod. Three ceilings read claim-level truth and
+are never selected: \est{status} with the true book parameters, the same with the account's own
+parameters, and \est{oracle-case}, which also prices each open claim from its case incurred and
+so bounds what a case outstanding triangle could add. All estimators run at $c = 0$, $r = 1$,
+$K = 10$ and the scenario's true tail factors.
+
+\paragraph{Replicates and scoring.} Each run has 1,000 replicate books from one master seed.
+Books with an even index form the \emph{selection half}; books with an odd index form the
+\emph{reporting half}. Claim-level parameters and the two tuned settings come from a separate
+calibration run that shares no random stream with a scored book. A pilot of 100 baseline books
+measured the standard error of the smallest band's score difference between \est{status} and
+\est{known-count} at 0.0112, which scales to 0.0035 at 1,000 books, within the target of 0.005
+set beforehand. The error of an estimate is the estimate minus the realized ultimate, over the
+account's expected ultimate at book rates, on its five accident years combined. A \emph{cell} is
+one qualifying run at one band of 25 or fewer expected claims a year: 44 cells. A candidate's
+cell score is the log of its mean squared error over \est{book-factor}'s; the primary metric is
+the equal-weight mean of cell scores, with standard errors over replicate-book means. The slope
+metric is the least-squares slope of signed error on the account's \emph{open ratio}, its open
+count over the open count the book's open share implies for its reported counts, both summed
+over five years and grouped in eight strata.
+
+\paragraph{The rule fixed in advance.} The protocol was committed before the pilot and before
+any scored run; Section~\ref{sec:limitations} discloses what had been viewed during debugging by
+then. A candidate qualifies when (1) it uses only calculator inputs and passes the
+zero-open, more-open and no-reported acceptance examples; (2) its mean signed error in S0 over
+bands 2 to 25 is within 2\% of expected ultimate; (3) its primary metric is below every
+same-input benchmark's by more than three standard errors of the paired difference; and (4) the
+magnitude of its slope metric is smaller than \est{known-count}'s by more than three standard
+errors in S0 and not larger by more than three standard errors in any other qualifying run. The
+qualifier with the lowest primary metric wins; qualifiers within 0.02 of the best are tied and
+the tie is resolved in the order \est{status}, \est{status-severity}, \est{status-regression}.
+If no candidate qualifies, the benchmark with the lowest primary metric is applied. Selection
+reads only the selection half. A stress run in which the winner is worse than \est{book-factor}
+by more than three standard errors becomes a stated limitation.
+
+\paragraph{Checks of the theory.} Each result of Section~\ref{sec:results} is also checked
+numerically, independently of its proof, with a stated maximum standard error and a control that
+must fail (\file{docs/research/methodology.md}, appendix). Under T0 the three class counts are
+pairwise uncorrelated (0.009, $-0.008$, $-0.001$; standard error 0.005) with variance over mean
+of 0.998, 1.006 and 0.992. Under S0 the mean of $(fI - U)/n$ by open-share stratum is $-0.005$,
+$0.012$, $-0.016$, $-0.087$ and $-0.213$ in units of $S$ against the predictions $-0.011$,
+$0.013$, $-0.021$, $-0.082$ and $-0.223$ of \eqref{eq:bias}, the largest gap being 1.7 standard
+errors. Under reopenings and severe late reports the calibrated $d$ matches the limit of
+Proposition~\ref{prop:misallocation} within 0.014, where its gap to the true $d^*$ is 0.07 to
+0.40. Two of these checks were changed after first failing; Section~\ref{sec:limitations}
+says how.
+
+\section{Simulation study: results}\label{sec:findings}
+
+All numbers in this section are from \file{docs/research/simulation-findings.md}, which the
+study's report command regenerates. A score of $-0.36$ means about 30\% less mean squared error
+than the book factor.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Primary metric: mean over the 44 qualifying cells of the log of mean squared error
+relative to \est{book-factor}, with standard errors. Negative favours the estimator.}\label{tab:primary}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Selection half} & \multicolumn{2}{c}{Reporting half} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Estimator & Without exposure & With exposure & Without exposure & With exposure \\
+\midrule
+\est{status} & $-0.443$ (0.023) & $-0.444$ (0.023) & $-0.365$ (0.018) & $-0.366$ (0.018) \\
+\est{status-severity} & $-0.442$ (0.023) & $-0.443$ (0.023) & $-0.373$ (0.017) & $-0.373$ (0.017) \\
+\est{status-regression} & $-0.443$ (0.023) & $-0.444$ (0.023) & $-0.365$ (0.018) & $-0.366$ (0.018) \\
+\addlinespace
+\est{known-count} & $-0.416$ (0.023) & $-0.417$ (0.023) & $-0.337$ (0.018) & $-0.338$ (0.018) \\
+\est{open-ratio} & $+0.289$ (0.010) & $+0.289$ (0.010) & $+0.278$ (0.014) & $+0.278$ (0.014) \\
+\est{open-dollar} & $-0.432$ (0.023) & $-0.432$ (0.023) & $-0.353$ (0.018) & $-0.353$ (0.018) \\
+\est{blend-0.25} & $-0.171$ (0.005) & $-0.172$ (0.005) & $-0.162$ (0.004) & $-0.162$ (0.004) \\
+\est{blend-0.5} & $-0.316$ (0.010) & $-0.316$ (0.010) & $-0.288$ (0.008) & $-0.289$ (0.008) \\
+\est{blend-0.75} & $-0.413$ (0.017) & $-0.414$ (0.017) & $-0.360$ (0.013) & $-0.361$ (0.013) \\
+\addlinespace
+\est{theisen-hybrid} & & $-0.225$ (0.008) & & $-0.202$ (0.006) \\
+\est{bornhuetter-ferguson} & & $-0.374$ (0.024) & & $-0.297$ (0.018) \\
+\est{benktander} & & $-0.217$ (0.008) & & $-0.195$ (0.006) \\
+\est{cape-cod} & & $-0.193$ (0.018) & & $-0.156$ (0.011) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Selection.} On the selection half all three candidates qualified in both modes
+(Table~\ref{tab:primary}). \est{status} had a primary metric of $-0.443$ (0.023) without
+exposure and $-0.444$ (0.023) with it, about 36\% less mean squared error than the book factor
+on the qualifying cells. Its mean signed error in S0 was $+0.23\%$ (0.14\%); its margin over the
+closest benchmark, \est{blend-0.75}, was $-0.031$ (0.007); and its slope magnitude was below
+\est{known-count}'s by 0.089 (0.001). The three candidates were within the tie margin and the
+stated order selected \est{status}. The regression candidate equals \est{status} exactly here:
+its tuned minimum was ten accident years, which no step of a ten-year triangle has.
+
+\paragraph{The same rule on the reporting half.} The selection does not fully hold. On the
+reporting half \est{status} scores $-0.365$ (0.018) without exposure and $-0.366$ (0.018) with
+it against the book factor, but its margin over \est{blend-0.75} is $-0.004$ (0.007) and
+$-0.005$ (0.007), less than three standard errors. Applied to the reporting half, the rule would
+have qualified no candidate and fallen back to \est{blend-0.75}. The two halves' primary metrics
+differ by 0.079, with a combined standard error of 0.030: with heavy-tailed claims the standard
+errors understate the spread between independent halves. In the baseline's reporting half the
+five accounts with the largest \est{status} errors carry 46\% of its squared error (12\% on the
+selection half). Without them \est{status} has 6\% less mean squared error than \est{blend-0.75}
+there; with them, 20\% more. Whether to apply the adjustment in full or at 75\% is not settled by
+this study.
+
+\paragraph{Where the gain comes from.} \est{known-count}, which develops per reported claim at
+the book's open share and prices unreported claims separately but ignores the account's own open
+count, already scores $-0.337$ (0.018) on the reporting half without exposure, against $-0.365$
+for \est{status}. Most of the gain over the book factor therefore comes from developing per
+claim count and treating unreported claims separately. The open-claim term adds the rest and
+does what Proposition~\ref{prop:bias} says it should for the bias (next paragraph). The
+per-claim open-ratio rule is worse than the book factor ($+0.278$), as
+Proposition~\ref{prop:openratio} warns; the per-dollar form, \est{open-dollar}, is close to
+\est{status} ($-0.353$). Among the exposure-based benchmarks Bornhuetter-Ferguson is the closest
+($-0.297$).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/open-ratio-strata.pdf}
+\caption{Baseline scenario, reporting half, without exposure, accounts of 2 to 25 expected claims
+a year: mean signed error by open-ratio stratum. Each point is a stratum at its mean open ratio;
+the last stratum, 2 and above, holds 948 accounts and the others 1,918 to 8,655.}\label{fig:strata}
+\end{figure}
+
+\paragraph{Bias across open-share strata.} Figure~\ref{fig:strata} shows the baseline. The book
+factor overstates accounts with few open claims, by $+4.0\%$ of expected ultimate in the lowest
+stratum, and understates those with many, by $-9.6\%$ in the highest. \est{known-count} is
+steeper, $+7.2\%$ to $-13.1\%$: it removes the partial credit the book factor gives through the
+higher incurred of open claims. \est{status} lies between $-0.5\%$ and $+0.4\%$ in seven strata
+and at $-2.6\%$ in the highest. The slopes of error on the open ratio are $-5.7\%$ (0.5\%) per
+unit for \est{book-factor}, $-9.2\%$ (0.4\%) for \est{known-count} and $-0.2\%$ (0.4\%) for
+\est{status}. Across the qualifying runs the \est{status} slope stays between $-0.5\%$ and
+$+0.8\%$ except where the fixed $r = 1$ or $c = 0$ is wrong: $+2.1\%$ and $+4.5\%$ under severe
+late reports (S7-low, S7-high) and $+1.9\%$ under frequent reopening (S8-high), the
+over-correction that Proposition~\ref{prop:misallocation} predicts when the calibrated $d$
+absorbs the error.
+
+\begin{table}[!htb]
+\centering\small
+\caption{Baseline scenario, reporting half, without exposure: root mean squared error of the
+five-year ultimate in percent of expected ultimate, by band of expected claims a year, with
+standard errors. Mean signed errors are within 0.4\% in every cell.}\label{tab:bands}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Estimator & 2 & 5 & 10 & 25 & 50 & 100 & 250 \\
+\midrule
+\est{book-factor} & 51.2 (5.0) & 25.0 (1.3) & 22.1 (4.3) & 12.2 (0.5) & 9.1 (0.4) & 6.1 (0.2) & 4.0 (0.2) \\
+\est{known-count} & 47.9 (10.3) & 23.6 (2.3) & 19.5 (4.9) & 10.0 (0.4) & 7.1 (0.2) & 5.2 (0.2) & 3.6 (0.2) \\
+\est{open-dollar} & 47.5 (10.3) & 23.3 (2.2) & 19.5 (5.0) & 9.9 (0.4) & 7.1 (0.2) & 5.2 (0.2) & 3.5 (0.2) \\
+\est{blend-0.75} & 42.2 (5.3) & 22.4 (1.7) & 19.4 (5.0) & 9.8 (0.4) & 7.2 (0.3) & 5.1 (0.2) & 3.5 (0.2) \\
+\est{status} & 47.4 (10.3) & 23.2 (2.3) & 19.4 (5.0) & 9.9 (0.4) & 7.0 (0.2) & 5.1 (0.2) & 3.5 (0.2) \\
+\est{oracle-case} & 49.0 (12.1) & 23.1 (2.6) & 19.0 (5.1) & 9.5 (0.4) & 6.7 (0.2) & 4.8 (0.2) & 3.1 (0.2) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{By account size.} In the baseline \est{status} removes 14\%, 14\%, 23\% and 34\% of
+the book factor's mean squared error in bands 2, 5, 10 and 25 (Table~\ref{tab:bands}). In the
+smallest accounts most of the error is the randomness of claims yet to develop or be reported,
+which no estimator removes: the ceilings remove little more there. Across the 44 qualifying
+cells \est{oracle-case} removes on average 3.6 points more of the book factor's mean squared
+error than \est{status} with the true book parameters, most where accounts differ in severity.
+A fourth triangle of case outstanding would add a little.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.8\textwidth]{figures/scores-by-run.pdf}
+\caption{\est{status} against \est{book-factor} by run: reporting half, with exposure, accounts
+of 2 to 25 expected claims a year. Points are scores; bars are three standard errors either
+side.}\label{fig:scores}
+\end{figure}
+
+\begin{table}[!htb]
+\centering\small
+\caption{Stress runs and sensitivities: reporting half, with exposure, bands 2 to 25. Scores of
+\est{status} against \est{book-factor} and against \est{known-count} (negative favours
+\est{status}), slopes of error on the open ratio in percent of expected ultimate per unit, and
+the weight on \est{status} with the lowest error among 0, 0.25, 0.5, 0.75 and 1. Standard errors
+in parentheses.}\label{tab:stress}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Score of \est{status} against} & \multicolumn{2}{c}{Slope on open ratio, \%} & Best \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Run & \est{book-factor} & \est{known-count} & \est{book-factor} & \est{status} & weight \\
+\midrule
+S3a-low & $-0.474$ (0.047) & $-0.058$ (0.005) & $-7.2$ (0.4) & $-0.5$ (0.3) & 1 \\
+S3a-high & $-0.646$ (0.058) & $-0.148$ (0.009) & $-9.9$ (0.3) & $-0.3$ (0.2) & 1 \\
+S3b-low & $-0.370$ (0.035) & $-0.000$ (0.003) & $-3.4$ (0.4) & $+2.2$ (0.4) & 1 \\
+S3b-high & $-0.519$ (0.073) & $+0.033$ (0.004) & $-2.7$ (0.7) & $+4.9$ (0.4) & 1 \\
+S11-low & $-0.414$ (0.043) & $-0.033$ (0.003) & $-6.1$ (0.4) & $-0.4$ (0.4) & 1 \\
+S11-high & $-0.793$ (0.122) & $-0.032$ (0.003) & $-6.4$ (0.4) & $-0.6$ (0.3) & 1 \\
+S4 & $-0.648$ (0.074) & $-0.061$ (0.004) & $-8.8$ (0.4) & $+0.1$ (0.3) & 1 \\
+S5 & $+0.062$ (0.005) & $-0.015$ (0.002) & $+6.2$ (0.4) & $+0.5$ (0.4) & 0 \\
+S6 & $-0.689$ (0.065) & $-0.019$ (0.003) & $-2.3$ (0.4) & $+2.5$ (0.3) & 1 \\
+S12 & $-0.478$ (0.047) & $-0.081$ (0.006) & $-4.3$ (0.5) & $+1.8$ (0.4) & 1 \\
+S9 & $-0.386$ (0.039) & $-0.020$ (0.003) & $-6.9$ (0.4) & $-2.3$ (0.3) & 1 \\
+S10 & $-0.122$ (0.120) & $-0.029$ (0.005) & $-1.6$ (0.1) & $-0.0$ (0.1) & 0.75 \\
+S15 & $-0.853$ (0.125) & $-0.046$ (0.004) & $-3.5$ (0.5) & $+0.0$ (0.4) & 1 \\
+S0-spread-low & $-0.477$ (0.042) & $-0.086$ (0.005) & $-6.4$ (0.3) & $+0.0$ (0.2) & 1 \\
+S0-spread-high & $-0.514$ (0.096) & $-0.011$ (0.002) & $-4.0$ (0.6) & $+0.8$ (0.5) & 1 \\
+S0-exposure-error & $-0.526$ (0.072) & $-0.033$ (0.003) & $-4.8$ (0.5) & $+0.5$ (0.3) & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Stress runs.} Figure~\ref{fig:scores} and Table~\ref{tab:stress} give the runs
+outside the rule. Two are stated limitations. Under book-wide redundant case reserves (S5),
+where development is negative and proportional to case size, \est{status} is worse than the book
+factor by $+0.062$ (0.005). When accounts keep claims open after their development has finished
+(S3b), the open count overstates what is left to develop: at the high strength \est{status}
+still beats the book factor, $-0.519$ (0.073), but is worse than \est{known-count} by $+0.033$
+(0.004), so the open-claim term itself hurts, and its slope turns to $+4.9\%$. At the low
+strength it ties with \est{known-count}. Where accounts differ in whole settlement speed (S3a)
+or case-reserve adequacy (S11), where case reserves are deficient book-wide (S4), or where
+reserving or settlement drifts over calendar time (S6, S12), \est{status} beats both the book
+factor and \est{known-count}. In the fast line (S10)
+the score of $-0.122$ (0.120) is not distinguishable from zero: there is little development to
+allocate. In S15, where the sign of $\kappa$ reverses at 12 months, \est{status} is flat across
+open-ratio strata ($+0.0\%$) against $-3.5\%$ for the book factor.
+
+\paragraph{Exposure, credibility and the fixed assumptions.} Unreported claims are a small part
+of five accident years valued at 12 to 60 months, so the outcomes with and without exposure
+coincide, and across credibility constants of 1 to 100 the \est{status} score moves by at most
+0.012. Exposure matters more for ultimate counts. When account frequencies vary strongly
+(S1-high), the count from exposure alone has a root mean squared error of 3.6\% of the expected
+count in band 25, against 2.1\% for the credibility count at $K = 10$ and 2.1\% for the book
+count factor. The defaults $c = 0$ and $r = 1$ bias the calibrated $d$ as
+Proposition~\ref{prop:misallocation} predicts: under S7-high the calibrated $d$ at 12 months
+averages 0.748 against a claim-level value of 0.574 and a predicted limit of 0.742. Running at
+the true $c$ and $r$ nevertheless improves the five-year score by at most 0.0045 in the runs
+tested.
+
+\section{What drives the departure from the book factor}\label{sec:drivers}
+
+How far does an account's adjusted five-year LDF sit from the book's, and why? Write BF, KC and
+ST for an account's five-year estimates under \est{book-factor}, \est{known-count} and
+\est{status} without exposure. The departure splits exactly into three parts:
+\begin{align*}
+\text{ST} - \text{BF}
+={}& \sum_y \Bigl[ S_y\, n_y \Bigl( d_y\, o_{\mathrm{book},y} + r\, \frac{1 - F_y}{F_y} \Bigr)
+- (f_y - 1)\, I_y \Bigr] && \text{(incurred per claim)} \\
+&+ \sum_y S_y\, d_y\, \bigl( O_y - o_{\mathrm{book},y}\, n_y \bigr) && \text{(open share)} \\
+&+ \sum_y r\, S_y \Bigl( M_y - n_y\, \frac{1 - F_y}{F_y} \Bigr) && \text{(unreported)},
+\end{align*}
+with $c = 0$ and the sums over the account's accident years. The open-share part is $\text{ST} - \text{KC}$. The unreported part is the cost of
+the pooled count \eqref{eq:pooled} less that of the count the book factor implies, $n(1-F)/F$ a
+year. The incurred-per-claim part is the rest of $\text{KC} - \text{BF}$: development charged
+per reported claim at book rates less development charged per dollar of reported incurred. It is
+zero for an account whose incurred per reported claim is what the column balance implies and
+positive for one with less. Table~\ref{tab:driversband} applies the split to all 1,000 replicate
+books of the baseline, 80,000 accounts, each part as a percent of the account's book-factor
+estimate. The command rebuilds each account's five rows from the study's seeds, so that every
+part is exact by accident year, and stops unless the rebuilt estimates and realized ultimates
+agree with the study's stored results; they agree to a relative difference of
+$4.3 \times 10^{-16}$.
+
+\begin{table}[!htb]
+\centering\small
+\setlength{\tabcolsep}{3.2pt}
+\caption{Baseline scenario, without exposure, all 1,000 replicate books: parts of the departure
+of the adjusted from the book-factor estimate, five accident years combined, in percent of the
+book-factor estimate, by band of expected claims a year. A share is the covariance of the part
+with the total over the variance of the total. Six accounts with no reported incurred are left
+out of band 2.}\label{tab:driversband}
+\input{tables/drivers-by-band.tex}
+\end{table}
+
+The adjusted estimate is typically 10.8\% away from the book-factor estimate for an account of
+two expected claims a year, 5.6\% at ten and 1.3\% at 250. The incurred-per-claim part is as
+large as the total. The open-share part is about half as large in the smallest band and under a
+third from band 25 up, and the unreported part is small. In variance terms the
+incurred-per-claim part accounts for 86\% of the total in band 5 and 96\% in band 250. In band 2
+the ratio to the book-factor estimate is dominated by a few accounts with almost no reported
+incurred, and its shares are not informative; measured against the account's expected ultimate,
+which has no small denominators, the incurred-per-claim share is 96\% to 99\% in every band
+(\file{docs/paper/tables/drivers.md}).
+
+\begin{table}[!htb]
+\centering\small
+\caption{Baseline scenario, without exposure, bands 5, 10 and 25 pooled (43,000 accounts), by
+the account's reported incurred per reported claim relative to the book's in the same accident
+years and ages. The aggregate error is the summed estimate over the summed realized ultimate,
+less one, with a standard error over replicate books.}\label{tab:driversincurred}
+\input{tables/drivers-by-incurred.tex}
+\end{table}
+
+\begin{table}[!htb]
+\centering\small
+\caption{As Table~\ref{tab:driversincurred}, by the account's open ratio.}\label{tab:driversopen}
+\input{tables/drivers-by-open-ratio.tex}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/drivers.pdf}
+\caption{The two drivers of the adjusted factor, from Tables~\ref{tab:driversincurred}
+and~\ref{tab:driversopen}. Top: median five-year LDF of the book factor and of \est{status}.
+Bottom: aggregate error against realized ultimates.}\label{fig:drivers}
+\end{figure}
+
+Tables~\ref{tab:driversincurred} and~\ref{tab:driversopen} and Figure~\ref{fig:drivers} show the
+two drivers for accounts of 5 to 25 expected claims a year. An account whose incurred per
+reported claim is under half the book's has a median adjusted LDF of 1.430 against a book LDF of
+1.172; one above 2.5 times the book's has 1.057 against 1.130. The realized ultimates side with
+the adjustment in direction: the book factor understates the first group by 12.0\% and
+overstates the last by 14.7\%, because an account's reported incurred is low partly by chance
+and the book factor carries the chance through. But the adjustment overshoots at the low end:
+\est{status} overstates accounts under half the book's incurred per claim by 6.3\% (0.4\%) and
+those between a half and three quarters by 2.0\% (0.2\%). In the baseline, development scales
+with incurred, so a claim with low incurred carries less development than the per-claim average;
+this is the violation of A3 that the case-reserve ceiling measures. \est{known-count} shows
+nearly the same errors as \est{status} in Table~\ref{tab:driversincurred}, which confirms that
+this dimension is the per-claim development and not the open-claim term.
+
+Along the open ratio the roles reverse. The median adjusted LDF rises from 1.134 for accounts
+with under half the open claims the book's share implies to 1.268 for those with over one and a
+half times, while the book LDF stays between 1.147 and 1.172. The book factor's error runs from
+$+4.4\%$ to $-3.9\%$, \est{known-count}'s from $+7.5\%$ to $-5.9\%$, and \est{status} is within
+0.2\% in every group. The open-claim term is what removes this bias, and it is the smaller of
+the two movements.
+
+\section{A worked account}\label{sec:worked}
+
+Table~\ref{tab:workedyears} runs the calculator on the example book in the repository, a
+simulated book of 80 accounts in money units of a 25,000 mean severity, for an account with
+reported counts of 10, 6, 11, 13 and 15 and open counts of 2, 1, 0, 0 and 0 at 12 to 60 months,
+without exposure. Reported incurred is set to the amount typical of that mix: the baseline's
+mean incurred per open and per closed claim at each age, in units of severity, times the book's
+severity for the accident year.
+
+\begin{table}[!htb]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{The worked account at typical incurred. Money in thousands. The count factor's
+unreported count is $n(1 - F)/F$; the pooled count is \eqref{eq:pooled}.}\label{tab:workedyears}
+\input{tables/worked-account-years.tex}
+\end{table}
+
+\begin{table}[!htb]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\caption{The worked account with reported incurred at half, at and at double the typical amount,
+counts unchanged. Money in thousands.}\label{tab:workedlevels}
+\input{tables/worked-account-levels.tex}
+\end{table}
+
+The three accident years with no open claim get adjusted factors of 1.027, 1.010 and 1.004
+against the book's 1.113, 1.048 and 1.022: only their unreported claims develop
+(Corollary~\ref{cor:intuitions}). The 12-month year, with two of ten claims open against the
+book's 45\%, gets 1.499 against 1.575. The 24-month year goes slightly up, 1.255 against 1.251,
+despite one of six claims open against the book's 29\%. Six reported claims is low for this
+account, whose pooled ultimate count is 11.53 claims a year, so its pooled unreported count
+is 0.56 against 0.31 from the count factor, and that outweighs the lower open-claim development.
+Over five years the adjusted LDF is 1.107 against 1.148, and the ultimate is 3.6\% lower
+(\file{docs/paper/tables/worked-account.md}).
+
+Table~\ref{tab:workedlevels} repeats the calculation at half and at double the incurred. The
+adjusted development is 118.5 thousand in all three cases, because it follows counts, while the
+book factor's development is proportional to incurred: 81.8, 163.5 and 327.1 thousand. At half
+the typical incurred the adjusted five-year LDF is 1.215 and the ultimate 5.8\% above the book
+factor's; at double, 1.054 and 8.2\% below. This is the incurred-per-claim driver of
+Section~\ref{sec:drivers} on one account, and the place to remember its limitation: if the
+account's incurred is high because of one large open claim, the per-claim development
+understates that claim.
+
+\section{The calculator}\label{sec:calculator}
+
+The repository includes a calculator that runs as a local page. It takes the book's three
+triangles, optional book
+exposure and one to ten account rows, and returns ultimate loss and ultimate count by year, the
+adjusted factors beside the book's, and the split of each ultimate into reported, development on
+open claims, development on closed claims and not-yet-reported claims. It applies \est{status},
+with the credibility count when exposure is supplied for both book and account and the pooled
+count otherwise. The tail factors, $c$, $r$, $K$ and the minimum open-claim support are inputs.
+It shows $d$ and its support by age and the balance residuals, blocks inputs it cannot interpret
+(for example an open count above the reported count, or an $r$ that implies more unreported loss
+than the ultimate holds), warns on a negative $d$, on an account holding over 20\% of the book's
+reported claims and on a missing tail, and prints the limitations of
+Section~\ref{sec:limitations} with every result. Nothing is uploaded. The guide,
+\file{docs/calculator-guide.md}, gives the command that starts it.
+
+\section{Limitations and disclosures}\label{sec:limitations}
+
+\paragraph{Simulated data only.} Every empirical result in this paper comes from a simulated
+book with generic long-tail targets. The simulator was not fitted to any real book, and the
+estimator has not been tested on real data. The results say how the estimators behave on claims
+generated as described, and nothing more.
+
+\paragraph{The selection is fragile.} On the selection half \est{status} beat every benchmark
+under the rule fixed in advance. On the reporting half its margin over the 75\% blend with the
+book factor was $-0.004$ to $-0.005$ with a standard error of 0.007, and the same rule applied
+there would have qualified no candidate. A handful of accounts carry much of the squared error.
+Whether to apply the adjustment in full or at 75\% is unsettled.
+
+\paragraph{Where the gain comes from.} Most of the gain over the book factor comes from
+developing per claim count and treating unreported claims separately: \est{known-count} alone
+scores $-0.337$ against $-0.365$ for \est{status} on the reporting half. The open-share term
+adds the rest and removes the bias across open-share strata. The per-claim development has its
+own bias: in the baseline the adjusted estimate overstates accounts with low incurred per
+reported claim (Table~\ref{tab:driversincurred}).
+
+\paragraph{Conditions under which the adjustment is unreliable.} Three are stated with the
+calculator's output. (i) Book-wide redundant case reserves: \est{status} was worse than the book
+factor. (ii) Accounts that keep claims open after development has finished: the open count then
+overstates what is left to develop, and at the strong setting the adjustment did worse than
+developing at the book's open share. (iii) One large open claim dominating an account: where
+development scales with incurred, development per open claim understates that claim, and the
+book factor does better on such an account. Beyond these, the inputs cannot show a different
+claim department, settlement speed or reserving practice at the account, or a difference in how
+counts are recorded; the simulated versions of the first three did not make the adjustment worse
+than the book factor, but they are simulated.
+
+\paragraph{Assumptions the triangles cannot check.} The late-report relativity $r$ and the
+closed-claim load $c$ are assumptions that the three triangles cannot separate from $d$
+(Proposition~\ref{prop:identify}); a wrong value moves $d$ and misallocates across accounts
+(Proposition~\ref{prop:misallocation}). The proofs of Section~\ref{sec:results} treat the book
+parameters as known. A book of tens of accounts estimates them with error, which the theory does
+not treat and the simulation includes only as it arises in books of 1,675 expected claims a
+year. Without exposure the pooled count assumes the account's exposure is level across its
+years.
+
+\paragraph{Formal verification is partial.} The finding is proved on paper. Lean checked its
+count-level and algebraic parts, listed in Table~\ref{tab:lean}; it did not check the statements
+about claim paths or anything about estimation from triangles.
+
+\paragraph{Deviations from protocol.} Three are recorded in the repository and repeated here.
+First, two checks of the theory were changed after first failing
+(\file{docs/research/methodology.md}, appendix). The check of Proposition~\ref{prop:bias}
+originally used one sample, in which the highest open-share stratum was 3.1 standard errors from
+the prediction; it now pools the five samples examined while it was built. The control for the
+check of Proposition~\ref{prop:mse} replaces the realized ultimate by a conditional expectation
+given each reported claim's incurred, and its cap on the standard error was raised from 0.1 to
+0.25 after the control failed on a standard error of 0.104. Second, while the study pipeline was
+being debugged and before the protocol was committed, estimator errors were viewed on the first
+30 scored books of S0 and of S14, on 30 further S0 books for the ceilings only, and on 40 T0
+books from a separate seed (\file{docs/research/simulation-parameters.md}, protocol section);
+the repository records that nothing in the protocol was set or changed in response. Third, the
+case-reserve ceiling was redefined during that debugging, because its first form scored worse
+than the estimator it is meant to bound.
+
+\paragraph{Literature.} The gap statement of Section~\ref{sec:related} is limited to forty
+sources and the places searched. Reference entries reproduce the bibliographic details recorded
+in the project's literature review, which gives most authors by surname only; its register holds
+a link for every source.
+
+\paragraph{Use of AI assistance.} The derivations, the code, the Lean formalization and this
+manuscript were prepared with the assistance of AI coding agents (Anthropic's Claude) under the
+author's direction. The author is responsible for the content.
+
+\section{Code and data availability}\label{sec:availability}
+
+Code, proofs, the Lean project, the simulation protocol and findings, the example files and this
+paper's source are at \repo{} under the MIT license. The repository holds simulated data only.
+The study's raw results are not tracked; the commands below regenerate them from the master seed
+in about six minutes on nine worker processes.
+
+{\small
+\begin{verbatim}
+uv sync
+uv run ldf-study pilot --books 100 --out results/pilot
+uv run ldf-study run --runs all --books 1000 --out results/full
+uv run ldf-study report --results results/full --pilot results/pilot \
+    --out docs/research/simulation-findings.md --figures docs/research/figures
+uv run ldf-paper figures --results results/full --out docs/paper
+uv run ldf-paper drivers --results results/full --out docs/paper
+uv run ldf-paper worked-account --examples examples --out docs/paper
+cd lean && lake exe cache get && lake build && lake env lean Axioms.lean
+uv run pytest
+tectonic docs/paper/paper.tex
+\end{verbatim}
+}
+
+\noindent The \texttt{report} command writes the findings document from which
+Tables~\ref{tab:primary}, \ref{tab:bands} and~\ref{tab:stress} and the numbers of
+Section~\ref{sec:findings} are taken. The \texttt{figures} command draws
+Figures~\ref{fig:strata} and~\ref{fig:scores} from the same stored results and writes their data
+to \file{docs/paper/tables/figure-data.md}. The \texttt{drivers} command writes
+Tables~\ref{tab:driversband} to~\ref{tab:driversopen} and Figure~\ref{fig:drivers}; the
+\texttt{worked-account} command writes Tables~\ref{tab:workedyears}
+and~\ref{tab:workedlevels}. The test suite includes the numerical checks of the theory.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\section{Lean theorems}\label{app:lean}
+
+The 35 theorems whose axioms are reported, by source file in \file{lean/LdfProof/}, in the
+namespace \texttt{Ldf}.
+
+{\footnotesize\raggedright
+\begin{description}[leftmargin=1.2em,labelindent=0em,itemsep=3pt,font=\normalfont\ttfamily]
+\item[Thinning.lean] \texttt{poisson\_thinning}, \texttt{poisson\_thinning\_three},
+\texttt{poisson\_thinning\_three\_measure}, \texttt{multinomial\_three},
+\texttt{poissonMass\_eq\_poissonMeasure}, \texttt{splitJoint\_hasSum\_reported},
+\texttt{splitJoint\_hasSum\_unreported\_moment}, \texttt{unreported\_conditional\_mean},
+\texttt{unreported\_unconditional\_mean}, \texttt{open\_given\_reported\_binomial}.
+\item[OpenShare.lean] \texttt{binomial\_share\_mean}, \texttt{binomial\_share\_variance}.
+\item[BookFactorBias.lean] \texttt{book\_factor\_bias\_per\_claim},
+\texttt{book\_factor\_bias\_total\_at\_expected\_counts}, \texttt{book\_balance\_no\_unreported},
+\texttt{biasCoefficient\_closed\_form}, \texttt{biasCoefficient\_neg\_iff},
+\texttt{biasCoefficient\_pos\_iff}, \texttt{biasCoefficient\_neg\_iff\_default},
+\texttt{turning\_point\_forms}.
+\item[OpenRatio.lean] \texttt{statusEstimate\_no\_open}, \texttt{statusFactor\_no\_open},
+\texttt{statusEstimate\_open\_shift}, \texttt{open\_ratio\_rule\_per\_dollar},
+\texttt{perClaim\_eq\_perDollar\_iff}, \texttt{two\_claim\_counterexample},
+\texttt{two\_claim\_rules\_differ}.
+\item[Credibility.lean] \texttt{gamma\_poisson\_posterior\_mean},
+\texttt{unreported\_count\_posterior\_mean}, \texttt{posteriorRelativity\_credibility\_form},
+\texttt{posteriorRelativity\_tendsto\_one}, \texttt{posteriorRelativity\_tendsto\_own},
+\texttt{unreportedCount\_tendsto\_exposure}, \texttt{unreportedCount\_tendsto\_own},
+\texttt{own\_count\_single\_year}.
+\end{description}
+}
+
+\end{document}
