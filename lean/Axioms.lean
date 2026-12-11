@@ -1,0 +1,36 @@
+import LdfProof
+
+#print axioms Ldf.poisson_thinning
+#print axioms Ldf.poisson_thinning_three
+#print axioms Ldf.poisson_thinning_three_measure
+#print axioms Ldf.multinomial_three
+#print axioms Ldf.poissonMass_eq_poissonMeasure
+#print axioms Ldf.splitJoint_hasSum_reported
+#print axioms Ldf.splitJoint_hasSum_unreported_moment
+#print axioms Ldf.unreported_conditional_mean
+#print axioms Ldf.unreported_unconditional_mean
+#print axioms Ldf.open_given_reported_binomial
+#print axioms Ldf.binomial_share_mean
+#print axioms Ldf.binomial_share_variance
+#print axioms Ldf.book_factor_bias_per_claim
+#print axioms Ldf.book_factor_bias_total_at_expected_counts
+#print axioms Ldf.statusEstimate_no_open
+#print axioms Ldf.statusFactor_no_open
+#print axioms Ldf.statusEstimate_open_shift
+#print axioms Ldf.open_ratio_rule_per_dollar
+#print axioms Ldf.perClaim_eq_perDollar_iff
+#print axioms Ldf.two_claim_counterexample
+#print axioms Ldf.two_claim_rules_differ
+#print axioms Ldf.posteriorRelativity_credibility_form
+#print axioms Ldf.posteriorRelativity_tendsto_one
+#print axioms Ldf.posteriorRelativity_tendsto_own
+#print axioms Ldf.unreportedCount_tendsto_exposure
+#print axioms Ldf.unreportedCount_tendsto_own
+#print axioms Ldf.own_count_single_year
+#print axioms Ldf.gamma_poisson_posterior_mean
+#print axioms Ldf.unreported_count_posterior_mean
+#print axioms Ldf.biasCoefficient_closed_form
+#print axioms Ldf.biasCoefficient_neg_iff
+#print axioms Ldf.biasCoefficient_pos_iff
+#print axioms Ldf.biasCoefficient_neg_iff_default
+#print axioms Ldf.turning_point_forms

@@ -9,3 +9,4 @@ build/
 *.egg-info/
 results/
 .DS_Store
+.lake/
