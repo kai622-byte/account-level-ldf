@@ -2,17 +2,15 @@
 setlocal
 cd /d "%~dp0"
 title Account loss development calculator
+set "PATH=%USERPROFILE%\.local\bin;%LOCALAPPDATA%\Microsoft\WinGet\Links;%PATH%"
 
-set "PATH=%USERPROFILE%\.local\bin;%PATH%"
-where uv >nul 2>nul
-if errorlevel 1 (
+where uv >nul 2>nul || (
     echo First run: installing uv, the tool that sets up Python for the calculator.
-    powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex"
+    winget install --id astral-sh.uv --exact --scope user --accept-source-agreements --accept-package-agreements
 )
-where uv >nul 2>nul
-if errorlevel 1 (
+where uv >nul 2>nul || (
     echo.
-    echo uv could not be installed. Your IT policy may block downloads from astral.sh.
+    echo uv could not be installed. Ask IT to install "uv" by Astral, then run this again.
     pause
     exit /b 1
 )

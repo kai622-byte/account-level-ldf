@@ -1,13 +1,13 @@
 #!/bin/bash
 cd "$(dirname "$0")" || exit 1
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
-if ! command -v uv >/dev/null 2>&1; then
+if ! command -v uv >/dev/null 2>&1 && command -v brew >/dev/null 2>&1; then
     echo "First run: installing uv, the tool that sets up Python for the calculator."
-    curl -LsSf https://astral.sh/uv/install.sh | sh
+    brew install uv
 fi
 if ! command -v uv >/dev/null 2>&1; then
-    echo "uv could not be installed. Your IT policy may block downloads from astral.sh."
+    echo "uv is not installed. Install it from https://docs.astral.sh/uv/ or ask IT, then run this again."
     read -r -p "Press Return to close."
     exit 1
 fi
