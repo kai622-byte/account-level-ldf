@@ -157,13 +157,13 @@ def calibrate(
     for k in range(n_ages):
         if pooled[k]:
             warnings.append(
-                f"age {ages[k]} has {support[k]:g} book open claims; d pooled with ages "
+                f"age {ages[k]} has {support[k]:g} portfolio open claims; d pooled with ages "
                 f"{ages[start[k]]} to {ages[k]} ({pooled_support[k]:g} open claims)"
             )
         if support[k] == 0:
             warnings.append(
-                f"age {ages[k]} has no book open claims; its residual of {residual[k]:,.0f} "
-                "is unallocated"
+                f"age {ages[k]} has no portfolio open claims; its "
+                f"residual of {residual[k]:,.0f} is unallocated"
             )
         if open_development[k] < 0:
             warnings.append(

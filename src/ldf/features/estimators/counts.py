@@ -57,7 +57,8 @@ def _compute(context: Context) -> UnreportedCounts:
     fallbacks = ["unreported count pooled across the account's years (no exposure)"]
     if context.rows.exposure is not None:
         warnings.append(
-            "account exposure was given but the book has none; the pooled unreported count is used"
+            "account exposure was given but the portfolio "
+            "has none; the pooled unreported count is used"
         )
     pooled_share = context.group_sum(share)
     per_reported = pooled_reported / pooled_share

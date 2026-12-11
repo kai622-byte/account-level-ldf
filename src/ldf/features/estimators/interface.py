@@ -72,7 +72,8 @@ class Context:
         missing = origins[position] != row_origin
         if missing.any():
             raise EstimatorInputError(
-                f"accident year {row_origin[missing][0]} is not among the book's accident years"
+                f"accident year "
+                f"{row_origin[missing][0]} is not among the portfolio's accident years"
             )
         row_age = np.asarray(self.rows.age)
         k = np.clip(np.searchsorted(ages, row_age), 0, len(ages) - 1)
@@ -142,7 +143,7 @@ class Context:
         if self.rows.exposure is None:
             raise EstimatorInputError(f"{name} needs the account's exposure")
         if self.calibration.frequency is None:
-            raise EstimatorInputError(f"{name} needs the book's exposure")
+            raise EstimatorInputError(f"{name} needs the portfolio's exposure")
         return np.asarray(self.rows.exposure, dtype=float)
 
 

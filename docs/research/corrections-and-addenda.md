@@ -71,3 +71,7 @@ A scenario named R1 was added to the simulator's registry with the role `post-pr
 - Its replicate books use the study's seeding scheme with a run index of their own (101), so no R1 book shares a random stream with a scored book. Its results are stored apart from the study's, under `results/fitted/`.
 - It uses the same scoring code, the same estimators and settings, and tails from its own calibration book, as every scored run did.
 - The targets come from a triangle whose claim counts are not on the basis of its loss amounts ([real-book/reconciliation.md](real-book/reconciliation.md)); the simulator's are. The fit matches three curves, not a claim process.
+
+### Note 6. Portfolio and book
+
+The paper, the methodology, the proof, the literature review, the calculator and its guide now say portfolio where they said book. The protocol and the findings are not reworded. The protocol's SHA-256 is recorded in every run's manifest and has to keep matching the file, and the findings are what the report command writes, which was left as it stood; the report still reproduces the committed findings byte for byte. In those two documents, and in the notes above, book means portfolio, and the estimators `book-factor` and `oracle-status-book` are the ones the other documents show as `portfolio-factor` and `oracle-status-portfolio`. The code's identifiers, command names and file names also keep book. No number, rule or result changes.

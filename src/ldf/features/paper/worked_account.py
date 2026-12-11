@@ -55,13 +55,13 @@ def years_table(result: CalculatorResult) -> pd.DataFrame:
             "reported": rows["reported count"],
             "open": rows["open count"],
             "incurred": rows["reported incurred"],
-            "book_ldf": rows["book loss factor"],
+            "book_ldf": rows["portfolio loss factor"],
             "adjusted_ldf": rows["loss factor"],
-            "book_unreported": rows["reported count"] * (rows["book count factor"] - 1),
+            "book_unreported": rows["reported count"] * (rows["portfolio count factor"] - 1),
             "pooled_unreported": rows["not-yet-reported count"],
             "open_development": rows["development on open claims"],
             "unreported_cost": rows["not-yet-reported claims"],
-            "book_ultimate": rows["book-factor ultimate loss"],
+            "book_ultimate": rows["portfolio-factor ultimate loss"],
             "adjusted_ultimate": rows["ultimate loss"],
         }
     )
@@ -78,7 +78,7 @@ def years_table(result: CalculatorResult) -> pd.DataFrame:
 
 def pooled_ultimate_count(result: CalculatorResult) -> float:
     rows = result.rows
-    return float(rows["reported count"].sum() / (1 / rows["book count factor"]).sum())
+    return float(rows["reported count"].sum() / (1 / rows["portfolio count factor"]).sum())
 
 
 def levels_table(results: dict[str, CalculatorResult]) -> pd.DataFrame:
@@ -86,7 +86,7 @@ def levels_table(results: dict[str, CalculatorResult]) -> pd.DataFrame:
     for name, result in results.items():
         totals = result.totals
         reported = totals["reported incurred"]
-        book = totals["book-factor ultimate loss"]
+        book = totals["portfolio-factor ultimate loss"]
         adjusted = totals["ultimate loss"]
         row = {"level": name, "incurred": reported}
         row |= {
@@ -177,8 +177,8 @@ def write_worked_account(examples: Path, out: Path) -> dict:
         "",
         "The count factor's unreported count is n (1 - F) / F; the pooled count is the "
         "no-exposure rule, (1 - F) times the account's reported claims over its summed F. That "
-        f"ratio, the account's pooled ultimate count, is {pooled_ultimate_count(typical):.2f} "
-        "claims a year.",
+        f"ratio, the account's pooled ultimate count, is "
+        f"{pooled_ultimate_count(typical):.2f} claims a year.",
         "",
         sections["years"],
         "",

@@ -50,7 +50,7 @@ def exposure_from_frame(frame: pd.DataFrame, origins: np.ndarray) -> np.ndarray:
     by_year = dict(zip(years, values, strict=True))
     missing = [int(o) for o in origins if int(o) not in by_year]
     if missing:
-        raise InputError(f"book exposure has no value for accident year {missing[0]}")
+        raise InputError(f"portfolio exposure has no value for accident year {missing[0]}")
     return np.array([by_year[int(o)] for o in origins])
 
 
@@ -145,13 +145,13 @@ def check_account(book: BookTriangles, account: AccountRows) -> None:
     ):
         if int(year) not in origins:
             raise InputError(
-                f"account accident year {year} is not among the book's accident years, so no "
-                "book severity exists to scale by"
+                f"account accident year {year} is not among the portfolio's accident years, so no "
+                "portfolio severity exists to scale by"
             )
         if age < ages[0]:
             raise InputError(
-                f"account age {age} for accident year {year} is below the first triangle "
-                f"age {ages[0]}"
+                f"account age {age} for accident year "
+                f"{year} is below the first triangle age {ages[0]}"
             )
         if age <= ages[-1] and age not in ages:
             raise InputError(

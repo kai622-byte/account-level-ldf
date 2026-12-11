@@ -134,7 +134,7 @@ def test_negative_ultimate_is_floored_and_warned():
 def test_account_exposure_without_book_exposure_uses_the_pooled_count_and_warns():
     result = compute(_book(exposure=False), _account([3], [12], [100.0], [2], [1], [30.0]), LOOSE)
     assert result.mode == WITHOUT_EXPOSURE
-    assert any("book has none" in w for w in result.warnings)
+    assert any("portfolio has none" in w for w in result.warnings)
 
 
 def test_no_exposure_and_no_reported_claims_gives_zero_unreported_and_warns():

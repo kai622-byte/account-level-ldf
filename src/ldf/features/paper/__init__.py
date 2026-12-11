@@ -10,14 +10,7 @@ from ldf.features.paper.drivers import (
     write_drivers,
 )
 from ldf.features.paper.figures import INK, MUTED, RULE, STYLE, pyplot, save_figure, write_figures
-from ldf.features.paper.render import (
-    Column,
-    estimator_gloss,
-    estimator_label,
-    latex_table,
-    markdown_table,
-    write_tables,
-)
+from ldf.features.paper.render import Column, latex_table, markdown_table, write_tables
 from ldf.features.paper.worked_account import (
     AGES as WORKED_AGES,
 )
@@ -54,8 +47,6 @@ __all__ = [
     "band_table",
     "bin_table",
     "book_accounts",
-    "estimator_gloss",
-    "estimator_label",
     "latex_table",
     "level_columns",
     "levels_table",

@@ -1,4 +1,4 @@
-# Literature review: adjusting a book loss development factor for one account
+# Literature review: adjusting a portfolio loss development factor for one account
 
 Checked against primary sources in December 2026. This review records what the published work says, where it says it, and how far each statement was checked. It ends with the gap this project fills and what that statement rests on.
 
@@ -12,9 +12,9 @@ Notation, used throughout:
 | `n` | account's reported claim count at age `j` |
 | `O`, `C = n - O` | account's open and closed claim counts at age `j` |
 | `I` | account's reported incurred at age `j` |
-| `F(j)` | book share of ultimate claim counts reported by age `j` |
-| `S` | book ultimate severity for the accident year |
-| `f(j)` | book age-to-ultimate factor on reported incurred |
+| `F(j)` | portfolio share of ultimate claim counts reported by age `j` |
+| `S` | portfolio ultimate severity for the accident year |
+| `f(j)` | portfolio age-to-ultimate factor on reported incurred |
 | `d(j)`, `c(j)` | development per open claim and per closed claim, in units of `S` |
 | `r(j)` | relative severity of claims reported after age `j`, in units of `S` |
 | `M` | account's expected unreported count, from exposure with gamma-Poisson credibility |
@@ -23,13 +23,13 @@ The project's estimator is
 
 `ultimate = I + d(j) S O + c(j) S C + r(j) S M`,
 
-with `d`, `c` and `r` calibrated so that each age column of the book's reported incurred, open count and reported count triangles balances against chain-ladder ultimates. The book factor instead gives `ultimate = f(j) I`.
+with `d`, `c` and `r` calibrated so that each age column of the portfolio's reported incurred, open count and reported count triangles balances against chain-ladder ultimates. The portfolio factor instead gives `ultimate = f(j) I`.
 
 Planning stated the gap in three parts. This review tests each one:
 
-1. Theisen (1990) applies book factors to an individual risk and splits development into reported-claim (IBNER) and not-yet-reported (IBNYR) parts, but drives the reported part by the risk's known losses, not its open claims.
-2. Lindholm and Zakrisson (2022) make expected future payments linear in the open claim count, but for a whole book and for payments, not incurred.
-3. No located source adjusts a book factor by an account's open-claim share, and none proves when the book factor is biased for a small account.
+1. Theisen (1990) applies portfolio factors to an individual risk and splits development into reported-claim (IBNER) and not-yet-reported (IBNYR) parts, but drives the reported part by the risk's known losses, not its open claims.
+2. Lindholm and Zakrisson (2022) make expected future payments linear in the open claim count, but for a whole portfolio and for payments, not incurred.
+3. No located source adjusts a portfolio factor by an account's open-claim share, and none proves when the portfolio factor is biased for a small account.
 
 ## 2. How the review was done
 
@@ -44,13 +44,13 @@ Planning stated the gap in three parts. This review tests each one:
 - Most CAS and ASTIN PDFs carry an OCR text layer. That includes Theisen (1990), Norberg (1993) and Schnieper (1991), which planning had treated as image-only scans. Quotations and equation numbers were checked against that text. Where the OCR mangles a formula, the pointer names the equation number and the formula is restated from the surrounding text.
 - Printed page numbers are used where the source has them. Where it does not (core-reader HTML, some author versions), the pointer is an equation or section number, or a PDF page number marked "PDF p.".
 
-## 3. Book factors applied to one risk
+## 3. Portfolio factors applied to one risk
 
 **Theisen (1990), "Individual Risk Loss Development."** CAS Discussion Paper Program, pp. 281-316. https://www.casact.org/sites/default/files/database/dpp_dpp90_90dpp281.pdf. *Read in full* during planning. In this review, eqs 7-12 (pp. 284-287), eqs 16-18 (p. 294) and Tables 3-4 (pp. 288-289) were re-read, and the whole text layer was searched.
 
 - Theisen compares two ISO individual-risk plans. The known-loss method gives `IBNR = (LDFk - 1) KL` (eq 2, p. 283). The expected-loss method gives `IBNR = LDFe EL` with `LDFe = (LDFk - 1)/LDFk` (eqs 3 and 5, p. 283).
-- He splits IBNR into IBNER plus IBNYR (eq 7, p. 284). `Pk(t)` is the book share of development that comes from known claims (eq 8, p. 286). The hybrid is `IBNR = (LDFk - 1) Pk KL + LDFe (1 - Pk) EL` (eqs 9-11, pp. 286-287).
-- `Pk` comes from book triangles grouped by report-date interval: `Pk(t) = (LDFk(0.t,*/t) - 1)/(LDFk(0.*,*/t) - 1)` (eq 18, p. 294). Table 2 (p. 286) tabulates 0.610, 0.709 and 0.787 at 21, 33 and 45 months for premises and operations.
+- He splits IBNR into IBNER plus IBNYR (eq 7, p. 284). `Pk(t)` is the portfolio share of development that comes from known claims (eq 8, p. 286). The hybrid is `IBNR = (LDFk - 1) Pk KL + LDFe (1 - Pk) EL` (eqs 9-11, pp. 286-287).
+- `Pk` comes from portfolio triangles grouped by report-date interval: `Pk(t) = (LDFk(0.t,*/t) - 1)/(LDFk(0.*,*/t) - 1)` (eq 18, p. 294). Table 2 (p. 286) tabulates 0.610, 0.709 and 0.787 at 21, 33 and 45 months for premises and operations.
 - In project notation the reported-claim part is `(f(j) - 1) Pk(j) I` and the unreported part is `(1 - 1/f(j))(1 - Pk(j)) EL`. The reported-claim part scales with the account's incurred, not with its open and closed counts.
 - The words open, closed and outstanding do not occur anywhere in the text layer. Claim counts are never an input.
 - Theisen notes that `Pk` "will be influenced by claim reserving practices" (p. 286).
@@ -69,14 +69,14 @@ Planning stated the gap in three parts. This review tests each one:
 
 - Approach 2 applies industry-benchmark reported and paid factors to a single self-insurer's case outstanding. The case outstanding factor is `(reported CDF - 1) x paid CDF / (paid CDF - reported CDF) + 1` (p. 269).
 - This review checked the algebra. With reported CDF `R` and paid CDF `P`, the factor equals `R(P - 1)/(P - R)`, the ratio of total unpaid to case outstanding when ultimate equals `P` times paid and `R` times reported.
-- So a book factor is applied to one entity through its outstanding dollars, with IBNYR folded in. An entity with no case outstanding gets no IBNR at all.
+- So a portfolio factor is applied to one entity through its outstanding dollars, with IBNYR folded in. An entity with no case outstanding gets no IBNR at all.
 - Friedland states the key assumption: "claims activity related to IBNR is related consistently to claims already reported" (p. 265). She says this "does not hold true for many P&C lines" (p. 267). She adds that the derived factors are "highly leveraged" for immature years and that large claims in the case outstanding distort results (p. 269).
 
 **Bradley (2011), "Common Mistakes Using Loss Development Factors."** SIGMA Actuarial Consulting Group. https://www.sigmaactuary.com/2011/07/06/common-mistakes-using-loss-development-factors/. *Read in full* (short article).
 
-- Bradley names as a common mistake "applying an incurred loss development factor to only the open case reserves or a few selected open claims." Book incurred factors "have already been inherently lowered by the lack of development on closed claims."
+- Bradley names as a common mistake "applying an incurred loss development factor to only the open case reserves or a few selected open claims." Portfolio incurred factors "have already been inherently lowered by the lack of development on closed claims."
 - She also says "claims that are still open after many months often tend to be the more severe claims, with development much higher and often later than the average claim."
-- This is practitioner evidence that actuaries do adjust for open claims informally, and that the naive way (book incurred factor applied to open claims only) is wrong. The project's `d(j)` is calibrated per open claim against the book, which is not the naive version. The warning about severity among long-open claims is a failure mode (section 9).
+- This is practitioner evidence that actuaries do adjust for open claims informally, and that the naive way (portfolio incurred factor applied to open claims only) is wrong. The project's `d(j)` is calibrated per open claim against the portfolio, which is not the naive version. The warning about severity among long-open claims is a failure mode (section 9).
 
 **CAS Seminar on Reinsurance 2017, session C-24 decks.** "Size of Loss Trend Matters" (https://www.casact.org/sites/default/files/presentation/reinsure_2017_presentations_c-24_1.pdf) and Amstislavskiy, "Trend in Excess Layers" (…c-24_2.pdf). *Not read*: both URLs now redirect to the CAS home page, and the Wayback Machine holds no copy.
 
@@ -96,7 +96,7 @@ Planning stated the gap in three parts. This review tests each one:
 - This is more than "development on known claims only", as the map has it. It is a count-driven method.
 - Each report year's case count is frozen at year end (p. 191). The reserve for known cases follows from the open count, disposal rates by age of claim, and average closing cost by age of claim (pp. 197-200).
 - Average closing cost rises with time to settlement: "claims settled three years after the year in which they were reported are substantially different from the claims settled, say, in the first year" (p. 193).
-- The test is applied to a whole line or to subdivisions that are "a unique reserving problem" (p. 190). It is a book-level method.
+- The test is applied to a whole line or to subdivisions that are "a unique reserving problem" (p. 190). It is a portfolio-level method.
 
 **Schnieper (1991), "Separating True IBNR and IBNER Claims."** ASTIN Bulletin 21(1), pp. 111-127. https://www.casact.org/library/astin/vol21no1/111.pdf. *Read in full*. The map had this as abstract only.
 
@@ -104,7 +104,7 @@ Planning stated the gap in three parts. This review tests each one:
 - Assumption (A1): `E[N_ij | H] = E_i lambda_j`. New-claim amounts are driven by exposure `E_i`, not by past history.
 - Assumption (A2): `E[D_ij | H] = X_{i,j-1} delta_j`. IBNER is proportional to the previous reported amount (p. 114).
 - The reserve is "a component for IBNER claims and a component for IBNR claims the former depending on the claims observed so far and the latter on the exposure" (eq 2.2.6, p. 117). It nests chain ladder and Bornhuetter-Ferguson (eq 2.2.9, p. 118).
-- On p. 114 Schnieper adds: "If we knew whether individual claims are open or closed it might be preferable to replace the X_ij's in (A2) by the corresponding total claims amount pertaining to open claims." This is the only located published suggestion to drive IBNER by open claims. It is a book-level remark, on amounts not counts, and he does not develop it.
+- On p. 114 Schnieper adds: "If we knew whether individual claims are open or closed it might be preferable to replace the X_ij's in (A2) by the corresponding total claims amount pertaining to open claims." This is the only located published suggestion to drive IBNER by open claims. It is a portfolio-level remark, on amounts not counts, and he does not develop it.
 - The claim-number version uses Poisson new claims and binomial drop-outs (assumptions A1'' and A2'', p. 121).
 - Assumption (A3), independence across accident years, can fail when "a new claims manager arriving on the scene may have an impact across claims cohorts" (p. 115).
 
@@ -135,7 +135,7 @@ Planning stated the gap in three parts. This review tests each one:
 
 ## 5. Development conditioned on open or closed counts
 
-Every item in this section is a book-level or claim-level reserving method. None takes book parameters and applies them to a sub-portfolio.
+Every item in this section is a portfolio-level or claim-level reserving method. None takes portfolio parameters and applies them to a sub-portfolio.
 
 **Adler and Kline (1988), "Evaluating Bodily Injury Liabilities Using a Claims Closure Model."** CAS Discussion Paper Program 1988. https://casact.org/sites/default/files/database/dpp_dpp88_88dpp001.pdf. *Read in part*: abstract, assumptions, practical considerations and data caveats.
 
@@ -180,7 +180,7 @@ Every item in this section is a book-level or claim-level reserving method. None
 - For IBNER the paid probability is conditioned on each open claim's time open by Bayes' formula (3.1). Pure IBNR uses the unconditional distribution (pp. 9-10).
 - "More severe claims tend to be reported and settled later" (p. 11).
 - In his simulation, which is built on accounts, the gain over triangle methods grows as the number of accounts per year falls (pp. 23-24).
-- The model is fitted at claim level on a whole book.
+- The model is fitted at claim level on a whole portfolio.
 
 **NCCI excess loss factors: Corro and Tseng (2021), "NCCI's 2014 Excess Loss Factors."** Variance 14(1). https://variancejournal.org/article/27660-ncci-s-2014-excess-loss-factors.pdf. *Read in part*: sections 1-3 and the appendix B overview.
 
@@ -213,7 +213,7 @@ Every item in this section is a book-level or claim-level reserving method. None
 - Settled, reported-not-settled, incurred-not-reported and covered-not-incurred claims are defined by (4.1)-(4.4) (p. 102). Theorem 2 (p. 104) proves the four "component processes ... are independent" and Poisson, with intensity `w(t)` times the probability that the mark falls in the category (eq 4.13).
 - The not-reported liability "is independent of" the reported information, so it is assessed from its marginal distribution (section 5C, p. 106).
 - With a random intensity `w(t) Theta(t)`, reported claims carry information on the unreported ones. The best linear predictor is then an integral against the reported-claim counting process (eqs 6.4-6.7, pp. 107-108).
-- Theorem 3 (p. 111) gives superposition. A book made of classes is again marked Poisson, and its mark distribution is the intensity-weighted mixture of the class mark distributions (eqs 7.4-7.5). Read with the project's lens, this says the book factor reflects the book's mix.
+- Theorem 3 (p. 111) gives superposition. A portfolio made of classes is again marked Poisson, and its mark distribution is the intensity-weighted mixture of the class mark distributions (eqs 7.4-7.5). Read with the project's lens, this says the portfolio factor reflects the portfolio's mix.
 
 **Badescu, Lin and Tang (2015), "A Marked Cox Model for IBNR Claims: Model and Theory."** arXiv 1512.06273v1. https://arxiv.org/pdf/1512.06273. *Read in part*: sections 1-4 and the statements in section 6.
 
@@ -306,16 +306,16 @@ Each row names what goes wrong, which part of the project's estimator it threate
 
 | Failure mode | Effect on the open/closed adjustment | Assumption it breaks | Where documented |
 |---|---|---|---|
-| Change in settlement (closure) speed | Open counts move without any change in what remains to be paid. A faster-closing account shows fewer open claims at age `j` that are, on average, larger. | The account's open claims carry the book's development per open claim, `d(j)` | Berquist and Sherman (1977): settlement-rate adjustment pp. 133-134; conclusions p. 143. Friedland ch. 13, p. 288. Fisher and Lange (1973): speed-up in disposal rates, p. 197. Taylor and Xu (2016): pp. 75, 102. Hesselager (1994): settlement rate tied to calendar time, Example 2, p. 185 |
-| Change or difference in case-reserve adequacy | Incurred per open claim shifts. Calibrated `d(j)` and `c(j)` inherit the book's past adequacy, and an account handled by a different office or adjuster may differ. | `d(j)` and `c(j)` are common to the account and the book, and stable over the calibration years | Berquist and Sherman (1977): case reserve per open claim against paid per closed claim, p. 132. Friedland ch. 13, pp. 285-287. Theisen (1990): `Pk` "influenced by claim reserving practices", p. 286. Murphy and McLennan (2006), p. 215 |
+| Change in settlement (closure) speed | Open counts move without any change in what remains to be paid. A faster-closing account shows fewer open claims at age `j` that are, on average, larger. | The account's open claims carry the portfolio's development per open claim, `d(j)` | Berquist and Sherman (1977): settlement-rate adjustment pp. 133-134; conclusions p. 143. Friedland ch. 13, p. 288. Fisher and Lange (1973): speed-up in disposal rates, p. 197. Taylor and Xu (2016): pp. 75, 102. Hesselager (1994): settlement rate tied to calendar time, Example 2, p. 185 |
+| Change or difference in case-reserve adequacy | Incurred per open claim shifts. Calibrated `d(j)` and `c(j)` inherit the portfolio's past adequacy, and an account handled by a different office or adjuster may differ. | `d(j)` and `c(j)` are common to the account and the portfolio, and stable over the calibration years | Berquist and Sherman (1977): case reserve per open claim against paid per closed claim, p. 132. Friedland ch. 13, pp. 285-287. Theisen (1990): `Pk` "influenced by claim reserving practices", p. 286. Murphy and McLennan (2006), p. 215 |
 | Selection: claims open at later ages are the more severe ones | Development per open claim rises with age and with time open. An account whose few open claims are atypical (one large claim, or only small ones) departs from `d(j)`. | One `d(j)` per age, not dependent on the size or duration of the open claim | Adler and Kline (1988): abstract. Fisher and Lange (1973): p. 193. Taylor and Xu (2016): p. 86. Korn (2015): p. 11. Corro and Tseng (2021): section 3.2. Tail Factor Working Party (2013): section 7.1, p. 64. Bradley (2011) |
 | Reopened claims | Closed claims develop. Counting closed as reported minus open turns a reopening into a negative closure. | `c(j)` captures all development on closed claims, and the open count is a clean status count | Fisher and Lange (1973): p. 202. Adler and Kline (1988): PDF p. 14. Lindholm and Zakrisson (2022): eq 4.5. Taylor and Xu (2016): p. 80. Murphy and McLennan (2006): p. 208. Corro and Tseng (2021): section 3.4. Richman and Wüthrich (2026): p. 11 |
-| Definition of "closed" and quality of count data | Closing rules (for example a property-damage claim held open until the related bodily-injury claim closes), claim-file thresholds for small claims, and reinsurance all change what a count means. | The book's and the account's counts are recorded the same way | Berquist and Sherman (1977): use exposures in place of counts when counts are questionable, p. 128; small-claim file rules, p. 131; closing-guideline questions, p. 180. Taylor and Xu (2016): pp. 76, 118. Korn (2015): closed without payment, pp. 8-9 |
+| Definition of "closed" and quality of count data | Closing rules (for example a property-damage claim held open until the related bodily-injury claim closes), claim-file thresholds for small claims, and reinsurance all change what a count means. | The portfolio's and the account's counts are recorded the same way | Berquist and Sherman (1977): use exposures in place of counts when counts are questionable, p. 128; small-claim file rules, p. 131; closing-guideline questions, p. 180. Taylor and Xu (2016): pp. 76, 118. Korn (2015): closed without payment, pp. 8-9 |
 | Random claim rate | Reported and unreported counts become dependent, so the account's reported count does carry information on `M`. | `M` taken from exposure alone. The gamma-Poisson credibility step is the published remedy | Norberg (1993): section 6, pp. 106-109. Badescu, Lin and Tang (2015): Corollary 4.1, p. 11. Brosius (1993): pp. 9, 14. Robbin (1986): p. 138 |
-| Severity depends on report lag | Late reports are not average claims. | `r(j)` is a book quantity, the same for the account | Murphy and McLennan (2006): p. 212. Schlemmer and Tarkowski (2013): pp. 13-14. Korn (2015): p. 11. Norberg (1993): section 8, where large claims are reported more promptly in the example |
-| Account severity or mix differs from the book's | `S` and `d(j)` are book averages, and the book's mark distribution is a mixture over classes. | `S` (book severity for the accident year) applies to the account | Norberg (1993): Theorem 3, p. 111. Berquist and Sherman (1977): subdivide by size of risk, p. 129; review large risks separately, p. 177. Bornhuetter and Ferguson (1972): p. 188 |
+| Severity depends on report lag | Late reports are not average claims. | `r(j)` is a portfolio quantity, the same for the account | Murphy and McLennan (2006): p. 212. Schlemmer and Tarkowski (2013): pp. 13-14. Korn (2015): p. 11. Norberg (1993): section 8, where large claims are reported more promptly in the example |
+| Account severity or mix differs from the portfolio's | `S` and `d(j)` are portfolio averages, and the portfolio's mark distribution is a mixture over classes. | `S` (portfolio severity for the accident year) applies to the account | Norberg (1993): Theorem 3, p. 111. Berquist and Sherman (1977): subdivide by size of risk, p. 129; review large risks separately, p. 177. Bornhuetter and Ferguson (1972): p. 188 |
 | Calendar-year shocks to all open claims | Law changes, court rulings and claims-department changes move every open claim together. | Claims develop independently; calibration columns are stable | Mack (1993): p. 215. Schnieper (1991): p. 115. Murphy and McLennan (2006): p. 215. Schlemmer and Tarkowski (2013): p. 2 |
-| Counts add little when closure rates are stable | If the account's closure pattern matches the book's, the adjustment cannot help. Taylor and Xu test variation over time within one book, not between an account and the book. | none (limits the expected gain) | Taylor and Xu (2016): section 7, p. 102 |
+| Counts add little when closure rates are stable | If the account's closure pattern matches the portfolio's, the adjustment cannot help. Taylor and Xu test variation over time within one portfolio, not between an account and the portfolio. | none (limits the expected gain) | Taylor and Xu (2016): section 7, p. 102 |
 
 Berquist and Sherman's case adjustment is itself an open-count calculation: adjusted reported equals adjusted average case outstanding times open count, plus paid (Friedland ch. 13, p. 286). Their paid adjustment restates closed counts at selected disposal rates (Friedland p. 288).
 
@@ -323,15 +323,15 @@ Berquist and Sherman's case adjustment is itself an open-count calculation: adju
 
 All three planning claims hold, with two qualifications.
 
-1. **Theisen.** Confirmed. The reported-claim part is `(f(j) - 1) Pk(j) I`, driven by the risk's known losses, with a book-level `Pk`. Claim counts and status do not appear (eqs 8-11, pp. 286-287; whole text searched).
-2. **Lindholm and Zakrisson.** Confirmed. Payments are linear in open and reported counts (eqs 4.4 and 5.8). The model is fitted to a whole book, uses no incurred amounts, takes unreported claims from the reported-count triangle, and says nothing about sub-portfolios.
+1. **Theisen.** Confirmed. The reported-claim part is `(f(j) - 1) Pk(j) I`, driven by the risk's known losses, with a portfolio-level `Pk`. Claim counts and status do not appear (eqs 8-11, pp. 286-287; whole text searched).
+2. **Lindholm and Zakrisson.** Confirmed. Payments are linear in open and reported counts (eqs 4.4 and 5.8). The model is fitted to a whole portfolio, uses no incurred amounts, takes unreported claims from the reported-count triangle, and says nothing about sub-portfolios.
 3. **No account-level open-claim adjustment and no bias proof.** Confirmed within what was searched, with two qualifications:
-   - The idea that development on known claims should be driven by open claims is published at book or claim level. Schnieper (1991, p. 114) suggests it in one sentence for IBNER amounts. Fisher and Lange (1973), Adler and Kline (1988), the Payments Per Claim Finalized model (Taylor and Xu 2016) and Lindholm and Zakrisson (2022) reserve from open counts for a whole book. NCCI converts all-claims factors to an "open-only LDF" by balancing, for claim-level excess ratio curves (Corro and Tseng 2021, section 3.4). A practitioner note (Bradley 2011) warns against the naive version, and two seminar decks that may describe an "open claim multiplier" could not be read.
-   - Theisen (1990, pp. 288-289) shows by example that book factors agree in aggregate but misallocate IBNR across risks, and asserts the aggregate assumptions "will not be valid for an individual risk". He gives no proof and no condition.
+   - The idea that development on known claims should be driven by open claims is published at portfolio or claim level. Schnieper (1991, p. 114) suggests it in one sentence for IBNER amounts. Fisher and Lange (1973), Adler and Kline (1988), the Payments Per Claim Finalized model (Taylor and Xu 2016) and Lindholm and Zakrisson (2022) reserve from open counts for a whole portfolio. NCCI converts all-claims factors to an "open-only LDF" by balancing, for claim-level excess ratio curves (Corro and Tseng 2021, section 3.4). A practitioner note (Bradley 2011) warns against the naive version, and two seminar decks that may describe an "open claim multiplier" could not be read.
+   - Theisen (1990, pp. 288-289) shows by example that portfolio factors agree in aggregate but misallocate IBNR across risks, and asserts the aggregate assumptions "will not be valid for an individual risk". He gives no proof and no condition.
 
-The gap, stated as this review finds it: no located source adjusts a book age-to-ultimate factor for one account using that account's open and closed claim counts. None takes the account's unreported claims from its exposure with credibility rather than from its reported count. None states or proves when applying the book factor to a small account is biased given the account's claim status. Individual-risk rating practice (the ISO plans via Theisen, the NCCI plan via Evans 2014) develops either the risk's known losses or its expected losses, never its open claims. Every method that conditions on open counts is fitted to and applied to a whole book, or works claim by claim.
+The gap, stated as this review finds it: no located source adjusts a portfolio age-to-ultimate factor for one account using that account's open and closed claim counts. None takes the account's unreported claims from its exposure with credibility rather than from its reported count. None states or proves when applying the portfolio factor to a small account is biased given the account's claim status. Individual-risk rating practice (the ISO plans via Theisen, the NCCI plan via Evans 2014) develops either the risk's known losses or its expected losses, never its open claims. Every method that conditions on open counts is fitted to and applied to a whole portfolio, or works claim by claim.
 
-What the statement rests on. Forty sources bear on the gap: applying book factors to one risk, development on known claims only, the split between reported and unreported development, conditioning on open or closed counts, and credibility between one risk and a collective.
+What the statement rests on. Forty sources bear on the gap: applying portfolio factors to one risk, development on known claims only, the split between reported and unreported development, conditioning on open or closed counts, and credibility between one risk and a collective.
 
 | Status | Count | Sources |
 |---|---|---|
@@ -341,7 +341,7 @@ What the statement rests on. Forty sources bear on the gap: applying book factor
 | Not read | 5 | Liu and Verrall; Wahl, Lindholm and Verrall; Okine, Frees and Shi; Bettonville et al.; the two seminar decks |
 | Not located | 3 | Benktander (1976); Hachemeister (1980); the NCCI and ISO plan manuals |
 
-The statement would be overturned by a source that applies status-conditioned book development to a sub-portfolio. The likeliest places not searched:
+The statement would be overturned by a source that applies status-conditioned portfolio development to a sub-portfolio. The likeliest places not searched:
 
 - textbooks not opened: Taylor (2000), "Loss Reserving: An Actuarial Perspective"; Wüthrich and Merz (2008); Bühlmann and Gisler (2005)
 - rating bureau manuals (ISO, NCCI)
@@ -425,7 +425,7 @@ Entries in the order of the sections above. Sources that bear on the gap are mar
 | ✱ Benktander (1976), "An Approach to Credibility in Calculating IBNR for Casualty Excess Reinsurance," *The Actuarial Review*, April 1976, p. 7 (citation from Mack 2000's reference list) | none | not located | Method known through Mack (2000), pp. 333-335, and Friedland pp. 160-161 |
 | ✱ Hachemeister (1980), "A Stochastic Model for Loss Reserving," Transactions of the 21st International Congress of Actuaries, vol. 1, pp. 185-194 (citation from Hesselager 1994's reference list) | none | not located | Content known through Hesselager (1994), pp. 183-186 |
 | ✱ NCCI Experience Rating Plan Manual; ISO rating plan manuals | proprietary | not located (no open copy) | Known through Evans (2014) and Theisen (1990) |
-| Kingman (1993), *Poisson Processes*; Bühlmann and Gisler (2005), *A Course in Credibility Theory* | books | not read (no open copy; Last and Penrose, Mayerson, Bühlmann and Jewell used instead) | none |
+| Kingman (1993), *Poisson Processes*; Bühlmann and Gisler (2005), *A Course in Credibility Theory* | portfolios | not read (no open copy; Last and Penrose, Mayerson, Bühlmann and Jewell used instead) | none |
 
 ## 13. Citation corrections
 

@@ -62,7 +62,7 @@ Five accident years at 12 to 60 months, level exposure: best weight on the statu
 
 ## Closed form against the stored study results, S0
 
-Five-year totals of the study's stored S0 results (all 1,000 portfolios), `portfolio-factor` (`book-factor` in the code) against `oracle-status-book`, squared errors over the account's expected ultimate, times 10,000. The closed form uses the true parameters; the stored portfolio factor uses each portfolio's own chain-ladder factors, so the stored values include the error of estimating the portfolio factor, which the closed form does not treat.
+Five-year totals of the study's stored S0 results (all 1,000 portfolios), `portfolio-factor` (`book-factor` in the code) against `oracle-status-portfolio` (`oracle-status-book` in the code), squared errors over the account's expected ultimate, times 10,000. The closed form uses the true parameters; the stored portfolio factor uses each portfolio's own chain-ladder factors, so the stored values include the error of estimating the portfolio factor, which the closed form does not treat.
 
 | Band | Squared difference: Closed form | Squared difference: Stored | Status MSE: Closed form | Status MSE: Stored | Portfolio-factor MSE: Closed form | Portfolio-factor MSE: Stored | Gain, %: Closed form | Gain, %: Stored |
 |---|---|---|---|---|---|---|---|---|

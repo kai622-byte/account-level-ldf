@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ldf.features.paper.render import Column, estimator_gloss, estimator_label, markdown_table
+from ldf.features.paper.render import Column, markdown_table
 from ldf.features.simulator import CELL_BANDS, SCENARIOS
 from ldf.features.study import (
     RUN_ORDER,
@@ -13,6 +13,7 @@ from ldf.features.study import (
     read_accounts,
     strata_table,
 )
+from ldf.shared import estimator_gloss, estimator_label
 
 BASELINE_RUN = "S0"
 BASELINE = "book-factor"
@@ -252,8 +253,8 @@ def write_figures(results: Path, out: Path) -> dict:
         "",
         "## Scores by run",
         "",
-        f"Log of mean squared error of `{SELECTED}` over that of {estimator_gloss(BASELINE)}, "
-        "reporting half, with "
+        f"Log of mean squared error of `{SELECTED}` over that of "
+        f"{estimator_gloss(BASELINE)}, reporting half, with "
         "exposure, bands 2 to 25, with its standard error.",
         "",
         markdown_table(

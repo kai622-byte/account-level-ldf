@@ -4,10 +4,11 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ldf.features.paper.render import Column, estimator_gloss, write_tables
+from ldf.features.paper.render import Column, write_tables
 from ldf.features.simulator import SCENARIOS, simulate_book
 from ldf.features.snapshots import snapshot
 from ldf.features.study import WITHOUT_EXPOSURE, read_accounts
+from ldf.shared import estimator_gloss
 
 THEORY_RUN = "T0"
 BASELINE_RUN = "S0"
@@ -548,8 +549,8 @@ def write_closed_form(results: Path, out: Path) -> dict:
         f"- Test accounts: {account_years:,} account-years of {CLAIMS_PER_YEAR:g} expected "
         "claims at each age, both estimators with the true parameters and the true expected "
         "unreported count. Amounts are in units of S squared.",
-        "- T0 satisfies A1 to A3. S0 satisfies A1 and A2 and breaks A3: development scales "
-        "with current incurred.",
+        "- T0 satisfies A1 to A3. S0 satisfies A1 and A2 and breaks "
+        "A3: development scales with current incurred.",
         "- Claim sizes are heavy-tailed, so means of squared errors are skewed and their "
         "standard errors are themselves noisy.",
         "",
@@ -579,8 +580,8 @@ def write_closed_form(results: Path, out: Path) -> dict:
         "",
         sections["terms"],
         "",
-        "Five accident years at 12 to 60 months, level exposure: best weight on the status "
-        "estimate "
+        "Five accident years at 12 to 60 months, level "
+        "exposure: best weight on the status estimate "
         + "; ".join(
             f"{run} {s['weight']:.3f} ({s['weight_se']:.3f})" for run, s in summaries.items()
         )
@@ -594,10 +595,11 @@ def write_closed_form(results: Path, out: Path) -> dict:
         "## Closed form against the stored study results, S0",
         "",
         "Five-year totals of the study's stored S0 results (all 1,000 portfolios), "
-        f"{estimator_gloss(BOOK_FACTOR)} against `{ORACLE}`, squared errors over the account's "
+        f"{estimator_gloss(BOOK_FACTOR)} against "
+        f"{estimator_gloss(ORACLE)}, squared errors over the account's "
         "expected ultimate, times 10,000. The closed form uses the true parameters; the stored "
-        "portfolio factor uses each portfolio's own chain-ladder factors, so the stored values "
-        "include the error of "
+        "portfolio factor uses each portfolio's own chain-ladder "
+        "factors, so the stored values include the error of "
         "estimating the portfolio factor, which the closed form does not treat.",
         "",
         sections["stored"],
@@ -608,8 +610,8 @@ def write_closed_form(results: Path, out: Path) -> dict:
         "five-year total, by band. Closed form: (8.4) with the S0 class moments, the true "
         "parameters and the scenario's account severity coefficient of variation (S0 has "
         "none). Stored: the least-squares weight between the stored `portfolio-factor` and "
-        "`status` estimates, both with each portfolio's estimated parameters, all 1,000 "
-        "portfolios, "
+        "`status` estimates, both with each "
+        "portfolio's estimated parameters, all 1,000 portfolios, "
         f"with a standard error from {BOOTSTRAPS} resamples of whole portfolios.",
         "",
         sections["weights"],

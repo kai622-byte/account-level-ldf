@@ -1,13 +1,6 @@
 import pandas as pd
 
-from ldf.features.paper.render import (
-    Column,
-    estimator_gloss,
-    estimator_label,
-    latex_table,
-    markdown_table,
-    write_tables,
-)
+from ldf.features.paper.render import Column, latex_table, markdown_table, write_tables
 
 FRAME = pd.DataFrame(
     {
@@ -49,13 +42,3 @@ def test_write_tables_saves_the_latex_and_returns_the_markdown(tmp_path):
     markdown = write_tables(tmp_path / "tables", "example", FRAME, COLUMNS)
     assert markdown == markdown_table(FRAME, COLUMNS)
     assert (tmp_path / "tables" / "example.tex").read_text() == latex_table(FRAME, COLUMNS)
-
-
-def test_estimator_label_renames_only_the_code_name_that_says_book():
-    assert estimator_label("book-factor") == "portfolio-factor"
-    assert estimator_label("known-count") == "known-count"
-
-
-def test_estimator_gloss_gives_the_code_name_beside_a_changed_label():
-    assert estimator_gloss("book-factor") == "`portfolio-factor` (`book-factor` in the code)"
-    assert estimator_gloss("status") == "`status`"

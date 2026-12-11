@@ -14,12 +14,12 @@ def _triangle(triangle) -> pd.DataFrame:
 
 def export_workbook(result: CalculatorResult, book: BookTriangles, account: AccountRows) -> bytes:
     sheets = {
-        "book incurred": _triangle(book.incurred),
-        "book open counts": _triangle(book.open_counts),
-        "book reported counts": _triangle(book.reported_counts),
+        "portfolio incurred": _triangle(book.incurred),
+        "portfolio open counts": _triangle(book.open_counts),
+        "portfolio reported counts": _triangle(book.reported_counts),
     }
     if book.exposure is not None:
-        sheets["book exposure"] = pd.DataFrame(
+        sheets["portfolio exposure"] = pd.DataFrame(
             {"accident year": book.origins, "exposure": book.exposure}
         )
     sheets["account rows"] = pd.DataFrame(

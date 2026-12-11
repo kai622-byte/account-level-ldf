@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from scipy import optimize
 
-from ldf.features.paper import Column, estimator_gloss, estimator_label, write_tables
+from ldf.features.paper import Column, write_tables
 from ldf.features.realbook.books import PRIMARY, Fitted, fit, load
 from ldf.features.simulator import (
     CELL_BANDS,
@@ -25,6 +25,7 @@ from ldf.features.study import (
     read_accounts,
     slope,
 )
+from ldf.shared import estimator_gloss, estimator_label
 
 BASE = "S0"
 FITTED = "R1"
@@ -430,7 +431,7 @@ def write_fitted_report(results: Path, study: Path, data: Path, out: Path) -> di
         f"payment is set to the triangle's, {targets.without_payment_share:.3f} (closed "
         "without loss payment over reported, accident years at 120 months). The portfolio keeps "
         "the study's 80 accounts and 1,675 expected claims a year, so it matches the real "
-        "book's patterns and not its size.",
+        "portfolio's patterns and not its size.",
         "",
         "**What it is not.** The fit matches three portfolio-level curves. It does not show that "
         "real claims behave as the simulator's claims do: many claim processes give the same "
@@ -470,8 +471,8 @@ def write_fitted_report(results: Path, study: Path, data: Path, out: Path) -> di
         "mean over the four bands of the log of mean squared error relative to "
         f"{estimator_gloss(BASELINE)}, standard errors over portfolios. S0 is recomputed from "
         "the study's stored results by the same code. Even and odd portfolios are the study's "
-        "selection and reporting halves; for R1 the split has no role and shows the spread between "
-        "independent halves.",
+        "selection and reporting halves; for R1 the split has no role "
+        "and shows the spread between independent halves.",
         "",
         sections["scores"],
         "",

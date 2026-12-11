@@ -10,9 +10,10 @@ import pandas as pd
 from ldf.features.development import calibrate
 from ldf.features.estimators import EstimatorSettings, estimate_many
 from ldf.features.paper.figures import drivers_figure
-from ldf.features.paper.render import Column, estimator_gloss, estimator_label, write_tables
+from ldf.features.paper.render import Column, write_tables
 from ldf.features.simulator import SCENARIOS
 from ldf.features.study import WITHOUT_EXPOSURE, book_seed, observe, read_accounts
+from ldf.shared import estimator_gloss, estimator_label
 
 RUN = "S0"
 BOOK_FACTOR = "book-factor"
@@ -106,7 +107,7 @@ def difference_from_stored(accounts: pd.DataFrame, stored: pd.DataFrame) -> floa
     if not mine.index.equals(theirs.index):
         raise StoredResultsError(
             f"the stored {RUN} results hold {len(theirs)} accounts and the recomputation "
-            f"{len(mine)}; they do not cover the same books"
+            f"{len(mine)}; they do not cover the same portfolios"
         )
     theirs = theirs[mine.columns]
     scale = np.maximum(1.0, theirs.abs().to_numpy())
@@ -298,8 +299,8 @@ def write_drivers(results: Path, out: Path, workers: int | None = None) -> dict:
         "`status`: total = ST - BF; open share = ST - KC; unreported = the sum over years of "
         "r S (M - n (1 - F) / F), the not-yet-reported cost of `status` less the portfolio count "
         "factor's unreported count at the same severity; incurred per claim = KC - BF - "
-        "unreported, which is the sum over years of S n (d o_port + r (1 - F) / F) - (f - 1) I "
-        "when c = 0.",
+        "unreported, which is the sum over years of S n (d "
+        "o_port + r (1 - F) / F) - (f - 1) I when c = 0.",
         f"- {excluded}",
         "",
         "## By size band, relative to the portfolio-factor estimate",
@@ -312,8 +313,8 @@ def write_drivers(results: Path, out: Path, workers: int | None = None) -> dict:
         "A share is the covariance of the part with the total over the variance of the total; "
         "the three shares sum to 100%. A few accounts with almost no reported incurred can "
         "carry most of the variance of a ratio to the portfolio-factor estimate, as in the "
-        "smallest band, where the shares are then not informative; the next table has no such "
-        "denominators.",
+        "smallest band, where the shares are then not "
+        "informative; the next table has no such denominators.",
         "",
         "## By size band, relative to the expected ultimate",
         "",

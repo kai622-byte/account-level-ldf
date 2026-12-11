@@ -33,7 +33,7 @@ def test_account_exposure_without_book_exposure_falls_back_to_pooled_and_warns(t
     cal = calibrate(three_by_three_book(), minimum_support=1)
     result = unreported_counts(cal, two_rows, EstimatorSettings())
     assert result.count[1] == pytest.approx(0.2 * 7 / 1.8)
-    assert any("book" in w and "exposure" in w for w in result.warnings)
+    assert any("portfolio" in w and "exposure" in w for w in result.warnings)
 
 
 def test_no_exposure_and_no_reported_claims_gives_zero_unreported_and_warns(calibration, make_rows):

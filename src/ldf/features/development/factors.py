@@ -57,14 +57,14 @@ def validate_book(book: BookTriangles) -> None:
     if book.exposure is not None:
         if len(book.exposure) != n_origins:
             raise BookInputError(
-                f"book exposure has {len(book.exposure)} values for {n_origins} accident years"
+                f"portfolio exposure has {len(book.exposure)} values for {n_origins} accident years"
             )
         exposure = np.asarray(book.exposure, dtype=float)
         bad = ~(np.isfinite(exposure) & (exposure > 0))
         if bad.any():
             raise BookInputError(
-                f"book exposure for accident year {book.origins[np.argmax(bad)]} must be a "
-                "positive number"
+                f"portfolio exposure for accident year "
+                f"{book.origins[np.argmax(bad)]} must be a positive number"
             )
 
 

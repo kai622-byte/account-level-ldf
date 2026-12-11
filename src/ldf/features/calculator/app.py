@@ -25,9 +25,9 @@ RESULT_COLUMNS = [
     "ultimate loss",
     "ultimate count",
     "loss factor",
-    "book loss factor",
+    "portfolio loss factor",
     "count factor",
-    "book count factor",
+    "portfolio count factor",
 ]
 SPLIT_COLUMNS = [
     "accident year",
@@ -41,7 +41,7 @@ SPLIT_COLUMNS = [
 
 def _book():
     source = st.radio(
-        "Book triangles", ["Example files", "One workbook", "Three CSV files"], horizontal=True
+        "Portfolio triangles", ["Example files", "One workbook", "Three CSV files"], horizontal=True
     )
     if source == "Example files":
         return read_book_csv(
@@ -56,17 +56,17 @@ def _book():
             type=["xlsx"],
         )
         if workbook is None:
-            st.info("Upload the book workbook to continue.")
+            st.info("Upload the portfolio workbook to continue.")
             st.stop()
         return read_book_workbook(workbook)
     columns = st.columns(4)
     names = ("incurred", "open counts", "reported counts", "exposure (optional)")
     files = [
-        column.file_uploader(f"Book {name}", type=["csv"], key=f"book {name}")
+        column.file_uploader(f"Portfolio {name}", type=["csv"], key=f"portfolio {name}")
         for column, name in zip(columns, names, strict=True)
     ]
     if any(f is None for f in files[:3]):
-        st.info("Upload the three book triangles to continue.")
+        st.info("Upload the three portfolio triangles to continue.")
         st.stop()
     return read_book_csv(*files)
 
@@ -130,13 +130,13 @@ def _assumptions() -> Assumptions:
             step=1.0,
         )
         minimum_support = st.number_input(
-            "Minimum book open claims per age",
+            "Minimum portfolio open claims per age",
             value=default.minimum_support,
             min_value=0.0,
             step=1.0,
         )
         policy_year = st.checkbox("Account rows are policy years", value=default.policy_year)
-        book_basis = st.text_input("Book loss basis (limit, deductible)")
+        book_basis = st.text_input("Portfolio loss basis (limit, deductible)")
         account_basis = st.text_input("Account loss basis (limit, deductible)")
     return Assumptions(
         tail_incurred=tail_incurred,
@@ -163,7 +163,7 @@ def main() -> None:
         st.error(f"Cannot compute: {error}")
         st.stop()
 
-    st.subheader("Book development")
+    st.subheader("Portfolio development")
     st.dataframe(result.calibration, hide_index=True)
     st.caption("Latest diagonal: the column balance holds by age, not by accident year.")
     st.dataframe(result.diagonal, hide_index=True)
@@ -185,7 +185,9 @@ def main() -> None:
     columns[2].metric(
         "Loss factor (total ultimate / total reported)", f"{totals['loss factor']:.3f}"
     )
-    columns[3].metric("Book-factor ultimate loss", f"{totals['book-factor ultimate loss']:,.0f}")
+    columns[3].metric(
+        "Portfolio-factor ultimate loss", f"{totals['portfolio-factor ultimate loss']:,.0f}"
+    )
     st.markdown("How each ultimate splits:")
     st.dataframe(result.rows[SPLIT_COLUMNS], hide_index=True)
 
@@ -194,7 +196,9 @@ def main() -> None:
     st.markdown("Assumptions in force:")
     st.dataframe(result.assumptions, hide_index=True)
     if result.mode != WITH_EXPOSURE:
-        st.caption("Supply exposure for the book and the account to use the credibility count.")
+        st.caption(
+            "Supply exposure for the portfolio and the account to use the credibility count."
+        )
     st.markdown("When the adjustment is unreliable (from the simulation study):")
     st.markdown("\n".join(f"- {item}" for item in result.limitations))
     st.download_button(

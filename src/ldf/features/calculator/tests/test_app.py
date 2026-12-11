@@ -36,7 +36,7 @@ def _page() -> AppTest:
 
 def _results(at: AppTest) -> pd.DataFrame | None:
     for frame in at.dataframe:
-        if {"ultimate loss", "book loss factor"} <= set(frame.value.columns):
+        if {"ultimate loss", "portfolio loss factor"} <= set(frame.value.columns):
             return frame.value
     return None
 
@@ -69,10 +69,10 @@ def test_uploaded_csv_files_give_the_same_results_as_the_examples():
     at = _page()
     at.radio[0].set_value("Three CSV files").run()
     for name, file in (
-        ("book incurred", "book_incurred.csv"),
-        ("book open counts", "book_open_counts.csv"),
-        ("book reported counts", "book_reported_counts.csv"),
-        ("book exposure (optional)", "book_exposure.csv"),
+        ("portfolio incurred", "book_incurred.csv"),
+        ("portfolio open counts", "book_open_counts.csv"),
+        ("portfolio reported counts", "book_reported_counts.csv"),
+        ("portfolio exposure (optional)", "book_exposure.csv"),
     ):
         at.file_uploader(key=name).set_value((file, (EXAMPLES / file).read_bytes(), "text/csv"))
     at.run()
@@ -104,9 +104,12 @@ def test_blank_book_cell_shows_the_blocking_message_naming_the_cell():
     incurred.loc[3, "24"] = np.nan
     broken = incurred.to_csv(index=False).encode()
     uploads = {
-        "book incurred": ("incurred.csv", broken),
-        "book open counts": ("open.csv", (EXAMPLES / "book_open_counts.csv").read_bytes()),
-        "book reported counts": ("rep.csv", (EXAMPLES / "book_reported_counts.csv").read_bytes()),
+        "portfolio incurred": ("incurred.csv", broken),
+        "portfolio open counts": ("open.csv", (EXAMPLES / "book_open_counts.csv").read_bytes()),
+        "portfolio reported counts": (
+            "rep.csv",
+            (EXAMPLES / "book_reported_counts.csv").read_bytes(),
+        ),
     }
     for key, (name, content) in uploads.items():
         at.file_uploader(key=key).set_value((name, content, "text/csv"))
@@ -139,10 +142,10 @@ def test_exported_workbook_holds_inputs_calibration_results_and_warnings():
     result = compute(book, account, Assumptions(late_relativity=1.2))
     sheets = pd.read_excel(io.BytesIO(export_workbook(result, book, account)), sheet_name=None)
     for name in (
-        "book incurred",
-        "book open counts",
-        "book reported counts",
-        "book exposure",
+        "portfolio incurred",
+        "portfolio open counts",
+        "portfolio reported counts",
+        "portfolio exposure",
         "account rows",
         "calibration",
         "results",

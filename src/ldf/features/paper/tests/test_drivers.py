@@ -192,7 +192,7 @@ def test_stored_results_must_match_the_recomputation(first_book):
     shifted = first_book.assign(**{STATUS: first_book[STATUS] * (1 + 1e-6)})
     with pytest.raises(StoredResultsError, match="differ from their recomputation"):
         difference_from_stored(first_book, _stored(shifted))
-    with pytest.raises(StoredResultsError, match="do not cover the same books"):
+    with pytest.raises(StoredResultsError, match="do not cover the same portfolios"):
         difference_from_stored(first_book, _stored(first_book.iloc[1:]))
 
 

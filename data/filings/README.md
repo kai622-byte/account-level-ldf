@@ -13,7 +13,7 @@ This directory holds triangles reproduced from statutory annual statements that 
 | `raw/` | The PDFs, at the paths the manifest gives | no (git-ignored) |
 | `extracted/schedule_p_triangles.csv` | Parts 2H, 3H, 4H and 5H (sections 1A, 2A, 3A), one row per cell, every statement, Prior row included | yes |
 | `extracted/schedule_p_columns.csv` | Part 1H, all 36 columns, and columns 11 and 12 of Parts 2H and 3H | yes |
-| `stitched/` | Book triangles by carrier and year-end in the calculator's layout, Prior row dropped | yes |
+| `stitched/` | Portfolio triangles by carrier and year-end in the calculator's layout, Prior row dropped | yes |
 
 `stitched/<carrier>_<year>_incurred.csv` is case-incurred, Part 2H less Part 4H. `..._open_counts.csv` is Part 5H section 2A and `..._reported_counts.csv` section 3A. A `<year>` earlier than the latest is the triangle of that one statement, used for the backtest.
 

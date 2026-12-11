@@ -96,7 +96,7 @@ def test_the_pooled_ultimate_count_is_reported_claims_over_summed_reported_share
     pooled = pooled_ultimate_count(results["typical"])
     assert pooled == pytest.approx(11.53, abs=5e-3)
     np.testing.assert_allclose(
-        rows["not-yet-reported count"], (1 - 1 / rows["book count factor"]) * pooled
+        rows["not-yet-reported count"], (1 - 1 / rows["portfolio count factor"]) * pooled
     )
 
 
