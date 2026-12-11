@@ -40,6 +40,9 @@ def validate_book(book: BookTriangles) -> None:
         ("reported counts", book.reported_counts),
     )
     _check_labels(named)
+    for kind, labels in (("accident years", book.origins), ("ages", book.ages)):
+        if np.any(np.diff(np.asarray(labels)) <= 0):
+            raise BookInputError(f"{kind} must increase along the triangle without repeats")
     n_origins, n_ages = book.incurred.values.shape
     if n_ages > n_origins:
         raise BookInputError(

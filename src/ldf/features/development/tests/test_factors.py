@@ -102,3 +102,20 @@ def test_last_factor_above_threshold_with_unit_tail_warns_that_a_tail_is_needed(
     assert any("tail" in w for w in fit_development(_book_with_last_incurred(808.0)).warnings)
     assert not fit_development(_book_with_last_incurred(800.0)).warnings
     assert not fit_development(_book_with_last_incurred(808.0), tail_incurred=1.02).warnings
+
+
+def test_accident_years_or_ages_out_of_order_are_rejected():
+    book = three_by_three_book()
+
+    def reordered(origins, ages):
+        return BookTriangles(
+            *(
+                Triangle(origins, ages, t.values)
+                for t in (book.incurred, book.open_counts, book.reported_counts)
+            )
+        )
+
+    with pytest.raises(BookInputError, match="accident years must increase"):
+        fit_development(reordered(np.array([3, 2, 1]), book.ages))
+    with pytest.raises(BookInputError, match="ages must increase"):
+        fit_development(reordered(book.origins, np.array([12, 36, 24])))
