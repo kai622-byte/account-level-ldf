@@ -29,6 +29,7 @@ class ClaimParameters:
     count_tail: float
     reserve_band_edges: np.ndarray
     reserve_band_ultimate: np.ndarray
+    reserve_band_incurred: np.ndarray
 
 
 @dataclass(frozen=True)
@@ -47,14 +48,15 @@ def _ratio(numerator: np.ndarray, denominator: np.ndarray) -> np.ndarray:
 
 def _reserve_bands(
     open_incurred: np.ndarray, open_ultimate: np.ndarray, n_bands: int
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     if len(open_incurred) == 0:
-        return np.full(n_bands - 1, np.nan), np.full(n_bands, np.nan)
+        return np.full(n_bands - 1, np.nan), np.full(n_bands, np.nan), np.full(n_bands, np.nan)
     edges = np.quantile(open_incurred, np.arange(1, n_bands) / n_bands)
     band = np.searchsorted(edges, open_incurred, side="right")
-    totals = np.bincount(band, weights=open_ultimate, minlength=n_bands)
     counts = np.bincount(band, minlength=n_bands)
-    return edges, _ratio(totals, counts)
+    ultimate = np.bincount(band, weights=open_ultimate, minlength=n_bands)
+    incurred = np.bincount(band, weights=open_incurred, minlength=n_bands)
+    return edges, _ratio(ultimate, counts), _ratio(incurred, counts)
 
 
 def measure_claim_parameters(
@@ -126,9 +128,10 @@ def _measure(
     for g, group in enumerate(groups):
         edges = np.full((n_ages, reserve_bands - 1), np.nan)
         band_ultimate = np.full((n_ages, reserve_bands), np.nan)
+        band_incurred = np.full((n_ages, reserve_bands), np.nan)
         for a in range(n_ages):
             rows = open_cells[g * n_ages + a]
-            edges[a], band_ultimate[a] = _reserve_bands(
+            edges[a], band_ultimate[a], band_incurred[a] = _reserve_bands(
                 incurred[rows] / severity[g], ultimate[rows] / severity[g], reserve_bands
             )
         results[int(group)] = ClaimParameters(
@@ -149,6 +152,7 @@ def _measure(
             count_tail=float(_ratio(claim_count[g], n_reported[g, -1])),
             reserve_band_edges=edges,
             reserve_band_ultimate=band_ultimate,
+            reserve_band_incurred=band_incurred,
         )
     return results
 

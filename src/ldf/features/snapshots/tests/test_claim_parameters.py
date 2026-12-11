@@ -72,6 +72,9 @@ def test_parameters_on_the_hand_built_log_equal_hand_computed_values():
     np.testing.assert_allclose(
         p.reserve_band_ultimate, [[NAN, 20 / s], [0.0, 14.75 / s], [NAN, NAN]]
     )
+    np.testing.assert_allclose(
+        p.reserve_band_incurred, [[NAN, 10 / s], [5 / s, 12 / s], [NAN, NAN]]
+    )
 
 
 def test_account_parameters_use_each_accounts_own_claims_and_severity():
