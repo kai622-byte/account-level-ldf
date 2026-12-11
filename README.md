@@ -9,6 +9,7 @@ Developing one account's losses with loss development factors taken from a much 
 - [Proof of the adjustment](docs/research/adjustment-proof.md): the finding proved step by step in one document, with the parts checked in Lean 4 and the parts that rest on paper proofs listed separately.
 - [Simulation parameters](docs/research/simulation-parameters.md) and [findings](docs/research/simulation-findings.md): a claim-level simulation study, fixed in advance, that scores the adjustment against benchmarks and selects what the calculator applies. Two corrections to these documents and what was added after the study are in [corrections and addenda](docs/research/corrections-and-addenda.md).
 - [Real portfolios](docs/research/real-book/calibration.md): the method's portfolio-level quantities on other liability occurrence triangles from public statutory statements, with the [reconciliation](docs/research/real-book/reconciliation.md) of the extracted data, a [backtest](docs/research/real-book/backtest.md), the [worked account](docs/research/real-book/worked-account.md) and a [simulated scenario fitted to the real portfolio](docs/research/real-book/fitted-scenario.md). The data and their basis are described in [data/filings](data/filings/README.md).
+- [Getting started](docs/getting-started.md): step-by-step instructions to install and run the calculator on Windows or Mac without a terminal, load your own data and read the results.
 - [Calculator guide](docs/calculator-guide.md): a local page that takes a portfolio's incurred, open-count and reported-count triangles and one account's history, and returns ultimate loss and ultimate count by year.
 - [Paper](docs/paper/paper.pdf): the project written up as a research paper ([source](docs/paper/paper.tex)), with its generated tables in [docs/paper/tables](docs/paper/tables).
 
@@ -17,6 +18,8 @@ The paper and the notes say portfolio. The code's names say book for the same th
 Everything under `examples/` and `results/` is simulated. `data/filings/` holds triangles reproduced from public statutory filings; they are not covered by the MIT license (see [data/filings](data/filings/README.md)).
 
 ## Calculator
+
+New users: follow [Getting started](docs/getting-started.md). From a terminal:
 
 ```bash
 uv sync

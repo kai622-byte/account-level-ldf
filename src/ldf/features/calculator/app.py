@@ -14,6 +14,7 @@ from ldf.features.calculator import (
     read_book_csv,
     read_book_workbook,
 )
+from ldf.features.calculator.display import styled
 
 EXAMPLES = Path(__file__).resolve().parents[4] / "examples"
 RESULT_COLUMNS = [
@@ -164,9 +165,9 @@ def main() -> None:
         st.stop()
 
     st.subheader("Portfolio development")
-    st.dataframe(result.calibration, hide_index=True)
+    st.dataframe(styled(result.calibration), hide_index=True)
     st.caption("Latest diagonal: the column balance holds by age, not by accident year.")
-    st.dataframe(result.diagonal, hide_index=True)
+    st.dataframe(styled(result.diagonal), hide_index=True)
 
     st.subheader("Account results")
     st.markdown(
@@ -177,7 +178,7 @@ def main() -> None:
             else "No open-claim adjustment qualified in the simulation study for this mode."
         )
     )
-    st.dataframe(result.rows[RESULT_COLUMNS], hide_index=True)
+    st.dataframe(styled(result.rows[RESULT_COLUMNS]), hide_index=True)
     totals = result.totals
     columns = st.columns(4)
     columns[0].metric("Ultimate loss", f"{totals['ultimate loss']:,.0f}")
@@ -189,7 +190,7 @@ def main() -> None:
         "Portfolio-factor ultimate loss", f"{totals['portfolio-factor ultimate loss']:,.0f}"
     )
     st.markdown("How each ultimate splits:")
-    st.dataframe(result.rows[SPLIT_COLUMNS], hide_index=True)
+    st.dataframe(styled(result.rows[SPLIT_COLUMNS]), hide_index=True)
 
     for warning in result.warnings:
         st.warning(warning)
