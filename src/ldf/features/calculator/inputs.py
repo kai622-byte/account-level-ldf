@@ -46,7 +46,8 @@ def triangle_from_frame(frame: pd.DataFrame, name: str) -> Triangle:
 def exposure_from_frame(frame: pd.DataFrame, origins: np.ndarray) -> np.ndarray:
     frame = frame.dropna(how="all")
     years = [int(_number(v, "exposure accident year")) for v in frame.iloc[:, 0]]
-    by_year = dict(zip(years, pd.to_numeric(frame.iloc[:, 1]).to_numpy(dtype=float), strict=True))
+    values = pd.to_numeric(frame.iloc[:, 1], errors="coerce").to_numpy(dtype=float)
+    by_year = dict(zip(years, values, strict=True))
     missing = [int(o) for o in origins if int(o) not in by_year]
     if missing:
         raise InputError(f"book exposure has no value for accident year {missing[0]}")
@@ -112,6 +113,11 @@ def account_from_frame(frame: pd.DataFrame) -> AccountRows:
             row = int(np.flatnonzero(series.isna().to_numpy())[0]) + 1
             raise InputError(f"account row {row} has a blank or non-numeric {column!r}")
         values[key] = series.to_numpy(dtype=float)
+    for key in ("origin", "age"):
+        fractional = values[key] != np.round(values[key])
+        if fractional.any():
+            row = int(np.flatnonzero(fractional)[0]) + 1
+            raise InputError(f"account row {row} has a {picked[key]!r} that is not a whole number")
     origin = values["origin"].astype(int)
     duplicated = pd.Series(origin).duplicated()
     if duplicated.any():

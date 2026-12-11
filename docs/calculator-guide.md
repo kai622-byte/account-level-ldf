@@ -86,6 +86,9 @@ The example files are a simulated book of 80 accounts and one simulated account 
 | Blank inside the observed region | Blocked, naming the cell; a zero is data |
 | Open count negative or above reported, book or account | Blocked, naming the cell |
 | Account year absent from the book | Blocked: no severity exists to scale by |
+| Account accident year or age with a fraction | Blocked, naming the row |
+| Book exposure blank, zero or negative for an accident year | Blocked, naming the accident year |
+| Reported counts implying more than all claims reported by an age (a count age-to-age factor or count tail below 1) | Blocked, naming the age |
 | Account age below the first triangle age or between ages | Blocked |
 | $(1 - F(j))\,r(j)$ above 1, or rising with age | Blocked: more unreported loss than the ultimate holds |
 | Account age above the last triangle age | Last-age values and the tail, with a warning |

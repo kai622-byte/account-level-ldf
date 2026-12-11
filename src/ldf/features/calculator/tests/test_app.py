@@ -160,3 +160,13 @@ def test_exported_workbook_holds_inputs_calibration_results_and_warnings():
     assert sheets["warnings"]["warning"].tolist() == list(result.warnings)
     np.testing.assert_allclose(sheets["account rows"]["reported incurred"], account.incurred)
     assert "1.2" in sheets["assumptions"]["Value"].astype(str).tolist()
+
+
+def test_page_says_when_no_open_claim_adjustment_qualified(monkeypatch):
+    import importlib
+
+    module = importlib.import_module("ldf.features.calculator.compute")
+    monkeypatch.setitem(module.SELECTED_ESTIMATOR, "with exposure", "book-factor")
+    monkeypatch.setitem(module.ADJUSTMENT_QUALIFIED, "with exposure", False)
+    at = _page()
+    assert any("No open-claim adjustment qualified" in m.value for m in at.markdown)

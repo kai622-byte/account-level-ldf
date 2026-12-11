@@ -429,7 +429,7 @@ It differs from `status` only through the account's open share, so the gap betwe
 
 **`open-dollar`** (the user's rule per dollar). All of the book's development at the age spread per open claim in units of severity: $\hat U = I + d_0(j)\, S\, O$ with $d_0(j) = \sum_i (U_i - I_{ik}) / \sum_i S_i O_{ik}$, the balance with $c = r = 0$ and no unreported term. $\hat N = n/F$. By P4 its factor is $1 + (f - 1)\,(SO/I)/(\sum_i S_i O_{ik} / \sum_i I_{ik})$ when the column is one accident year.
 
-**`blend`.** $w\,\hat U_\text{status} + (1 - w)\, f I$ for $w \in \{0.25, 0.5, 0.75\}$, and the same weights on the counts.
+**`blend`.** $\max\{0,\; w\,(I + D_\text{status}) + (1 - w)\, f I\}$ for $w \in \{0.25, 0.5, 0.75\}$, where $D_\text{status} = dSO + cSC + rSM$ is the status development before its floor at zero, and the same weights on the counts. This differs from blending the floored status estimate only when the status estimate is negative, which needs negative development per open claim.
 
 The following need exposure. The account-year's expected ultimate at book rates is $\text{EL}_y = E_y\, U_{i_y}/E_{i_y}$ and its expected count $\text{EN}_y = E_y\, N_{i_y}/E_{i_y}$.
 

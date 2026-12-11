@@ -129,3 +129,20 @@ def test_selection_reads_only_the_selection_half():
     a, b = _select(table), _select(scrambled)
     assert a.applied == b.applied
     assert a.checks["status"].primary == b.checks["status"].primary
+
+
+def test_without_a_qualifier_the_lowest_benchmark_applies_even_when_not_significant():
+    spec = {name: (0.0, 0.9, 0.3) for name in BASE}
+    spec["book-factor"] = (0.0, 0.6, 0.3)
+    for name in ("status", "status-severity", "status-regression"):
+        spec[name] = (0.08, 0.2, 0.0)
+    spec["known-count"] = (0.0, 0.58, 0.3)
+    outcome = _select(_synthetic(spec))
+    best = outcome.benchmark_primary["known-count"]
+    assert best.value < 0 and not best.value < -3 * best.se
+    assert min(outcome.benchmark_primary, key=lambda n: outcome.benchmark_primary[n].value) == (
+        "known-count"
+    )
+    assert outcome.applied == "known-count"
+    assert not outcome.adjustment_qualified
+    assert not outcome.beats_book_factor

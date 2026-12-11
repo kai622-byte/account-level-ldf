@@ -120,6 +120,4 @@ def select(
     applied = min(benchmark_primary, key=lambda name: benchmark_primary[name].value)
     best = benchmark_primary[applied]
     beats = applied != BASELINE and best.value < -SIGNIFICANCE * best.se
-    if not beats:
-        applied = BASELINE
     return SelectionOutcome(mode, checks, benchmark_primary, [], [], applied, False, beats)

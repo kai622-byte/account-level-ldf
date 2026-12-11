@@ -52,6 +52,13 @@ def _per_age(value, n_ages: int, name: str) -> np.ndarray:
 
 
 def _check_late_relativity(late: np.ndarray, reported_share: np.ndarray, ages) -> None:
+    overshoot = np.flatnonzero(reported_share > 1.0 + 1e-12)
+    if overshoot.size:
+        k = overshoot[0]
+        raise BookInputError(
+            f"the reported counts imply {reported_share[k]:.1%} of ultimate claims reported by age "
+            f"{ages[k]}: a reported-count age-to-age factor below 1 or a count tail below 1"
+        )
     share = (1.0 - reported_share) * late
     for k, value in enumerate(share):
         if value > 1.0:

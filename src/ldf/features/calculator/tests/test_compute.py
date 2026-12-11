@@ -185,3 +185,27 @@ def test_every_result_carries_the_estimator_and_the_stated_limitations():
     result = compute(_book(), _account([3], [12], [100.0], [1], [1]), LOOSE)
     assert result.estimator == "status"
     assert any("redundant case reserves" in item for item in result.limitations)
+
+
+def test_benchmark_in_force_says_no_open_claim_adjustment_qualified(monkeypatch):
+    import importlib
+
+    from ldf.features.calculator import export_workbook
+
+    module = importlib.import_module("ldf.features.calculator.compute")
+    monkeypatch.setitem(module.SELECTED_ESTIMATOR, WITHOUT_EXPOSURE, "book-factor")
+    monkeypatch.setitem(module.ADJUSTMENT_QUALIFIED, WITHOUT_EXPOSURE, False)
+    book, account = _book(), _account([3], [12], [400.0], [8.0], [2.0])
+    result = compute(book, account, LOOSE)
+    assert result.estimator == "book-factor"
+    assert not result.adjustment_qualified
+    assert result.rows["ultimate loss"].iloc[0] == pytest.approx(2.0 * 400.0)
+    import io
+
+    import pandas as pd
+
+    sheet = pd.read_excel(
+        io.BytesIO(export_workbook(result, book, account)), sheet_name="estimator"
+    )
+    row = sheet.set_index("item").loc["open-claim adjustment qualified", "value"]
+    assert not bool(row)

@@ -105,3 +105,14 @@ def test_tail_factor_raises_d_at_every_age():
     assert np.all(tailed.open_development > plain.open_development)
     estimates, ultimates = _column_estimates(tailed, 2)
     assert estimates.sum() == pytest.approx(ultimates.sum())
+
+
+def test_reported_counts_implying_more_than_all_claims_reported_name_the_counts():
+    book = three_by_three_book()
+    reported = book.reported_counts.values.copy()
+    reported[0, 2] = 9.0
+    falling = BookTriangles(
+        book.incurred, book.open_counts, Triangle(book.origins, book.ages, reported)
+    )
+    with pytest.raises(BookInputError, match="reported counts"):
+        calibrate(falling, minimum_support=1)

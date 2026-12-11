@@ -143,3 +143,18 @@ def test_account_exposure_column_is_optional():
     with_exposure = account_from_frame(_account(exposure=[40.0, 30.0]))
     assert without.exposure is None
     np.testing.assert_array_equal(with_exposure.exposure, [40.0, 30.0])
+
+
+@pytest.mark.parametrize("value", [np.nan, 0.0, -100.0])
+def test_book_exposure_that_is_blank_zero_or_negative_blocks_naming_the_year(value):
+    incurred, open_counts, reported = _book_frames()
+    exposure = pd.DataFrame({"accident_year": [1, 2, 3], "exposure": [100.0, 110.0, value]})
+    with pytest.raises(InputError, match="book exposure for accident year 3"):
+        read_book_csv(_csv(incurred), _csv(open_counts), _csv(reported), _csv(exposure))
+
+
+def test_account_age_or_year_with_a_fraction_is_rejected():
+    with pytest.raises(InputError, match="whole number"):
+        account_from_frame(_account(age=[24.9, 12]))
+    with pytest.raises(InputError, match="whole number"):
+        account_from_frame(_account(accident_year=[2.5, 3]))
