@@ -34,6 +34,15 @@ theorem book_excess_balance
     (f - 1) * (pO * sO + pC * sC) = (pO * d + pC * c + pU * r) * S := by
   linear_combination hf + hS
 
+/-- At an age with nothing unreported and no closed-claim development, the book factor
+balances the book's open development: expected ultimate `f * E[I]` is expected incurred
+plus `d * S` per expected open claim (the hypothesis of the open-ratio rule, step 4). -/
+theorem book_balance_no_unreported {lam : ℝ}
+    (hS : S = pO * (sO + d * S) + pC * (sC + 0 * S) + 0 * (r * S))
+    (hf : f * (pO * sO + pC * sC) = S) :
+    f * (lam * (pO * sO + pC * sC)) = lam * (pO * sO + pC * sC) + d * S * (lam * pO) := by
+  linear_combination lam * hf + lam * hS
+
 /-- **Bias of the book factor per reported claim (step 3b).** `hS` is the law of total
 expectation for the ultimate severity over the three statuses and `hf` defines the book
 factor as expected ultimate over expected reported incurred. Then for an account-year with

@@ -14,6 +14,7 @@ import LdfProof
 #print axioms Ldf.binomial_share_variance
 #print axioms Ldf.book_factor_bias_per_claim
 #print axioms Ldf.book_factor_bias_total_at_expected_counts
+#print axioms Ldf.book_balance_no_unreported
 #print axioms Ldf.statusEstimate_no_open
 #print axioms Ldf.statusFactor_no_open
 #print axioms Ldf.statusEstimate_open_shift
