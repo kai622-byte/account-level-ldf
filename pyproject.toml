@@ -3,6 +3,8 @@ name = "ldf"
 version = "0.1.0"
 description = "Account-level adjustment of book loss development factors by claim status"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.15"
 dependencies = [
     "numpy>=2.5",

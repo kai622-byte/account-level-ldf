@@ -52,3 +52,7 @@ lake env lean Axioms.lean   # prints the axioms each main theorem depends on
 ```
 
 `lean/.lake/` (the downloaded dependencies and build output) is ignored by git.
+
+## License
+
+MIT, see [LICENSE](LICENSE). This is research code. Its results come from simulated data and are not actuarial advice for any real book.
