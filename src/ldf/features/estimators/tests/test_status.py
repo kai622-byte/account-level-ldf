@@ -184,3 +184,51 @@ def test_status_regression_falls_back_to_the_balance_when_too_few_years():
     params = fit_regression(cal, minimum_years=6)
     assert params.first_balance_age == 0
     np.testing.assert_allclose(params.open_development, cal.open_development)
+
+
+def _ceiling_inputs(rows):
+    from ldf.features.estimators import AccountTruth, CeilingInputs
+
+    n = len(rows.incurred)
+    ages = np.array([12, 24, 36])
+    return CeilingInputs(
+        ages=ages,
+        severity=100.0,
+        reported_share=np.array([0.8, 0.95, 1.0]),
+        open_development=np.array([0.5, 0.3, 0.1]),
+        closed_development=np.array([0.02, 0.01, 0.0]),
+        unreported_severity=np.array([1.2, 1.1, 1.0]),
+        reserve_band_edges=np.tile([0.0, 50.0, 200.0, np.inf], (3, 1)),
+        reserve_band_ultimate=np.array([[80.0, 300.0, 900.0]] * 3),
+        expected_count=np.full(n, 10.0),
+        account=AccountTruth(
+            severity=np.full(n, 120.0),
+            reported_share=np.full(n, 0.9),
+            open_development=np.full(n, 0.4),
+            closed_development=np.zeros(n),
+            unreported_severity=np.ones(n),
+        ),
+        open_claim_row=np.array([0, 0]),
+        open_claim_incurred=np.array([40.0, 250.0]),
+    )
+
+
+def test_ceiling_estimators_refuse_to_run_without_claim_level_parameters(calibration, make_rows):
+    from ldf.features.estimators import EstimatorInputError
+
+    account = make_rows(origin=[3], age=[12], incurred=[400.0], reported=[5.0], open=[2.0])
+    for name in ("oracle-status-book", "oracle-status-account", "oracle-case"):
+        with pytest.raises(EstimatorInputError, match="claim-level"):
+            estimate(name, calibration, account)
+
+
+def test_ceiling_estimators_apply_true_parameters(calibration, make_rows):
+    account = make_rows(origin=[3], age=[12], incurred=[400.0], reported=[5.0], open=[2.0])
+    inputs = _ceiling_inputs(account)
+    book = estimate("oracle-status-book", calibration, account, claim_parameters=inputs)
+    assert book.loss[0] == pytest.approx(400 + 100 * (0.5 * 2 + 0.02 * 3 + 1.2 * 10 * 0.2))
+    own = estimate("oracle-status-account", calibration, account, claim_parameters=inputs)
+    assert own.loss[0] == pytest.approx(400 + 120 * (0.4 * 2 + 1.0 * 10 * 0.1))
+    case = estimate("oracle-case", calibration, account, claim_parameters=inputs)
+    closed_and_unreported = 100 * (0.02 * 3 + 1.2 * 10 * 0.2)
+    assert case.loss[0] == pytest.approx(400 + (80 - 40) + (900 - 250) + closed_and_unreported)

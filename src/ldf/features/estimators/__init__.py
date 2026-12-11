@@ -17,6 +17,13 @@ from ldf.features.estimators.interface import (
     EstimatorSettings,
     EstimatorSpec,
 )
+from ldf.features.estimators.oracle import (
+    AccountTruth,
+    CeilingInputs,
+    oracle_case,
+    oracle_status_account,
+    oracle_status_book,
+)
 from ldf.features.estimators.status import (
     RegressionParameters,
     fit_regression,
@@ -42,6 +49,11 @@ _SPECS = [
     EstimatorSpec("bornhuetter-ferguson", "benchmark", bornhuetter_ferguson, needs_exposure=True),
     EstimatorSpec("benktander", "benchmark", benktander, needs_exposure=True),
     EstimatorSpec("cape-cod", "benchmark", cape_cod, needs_exposure=True),
+    EstimatorSpec("oracle-status-book", "ceiling", oracle_status_book, needs_claim_parameters=True),
+    EstimatorSpec(
+        "oracle-status-account", "ceiling", oracle_status_account, needs_claim_parameters=True
+    ),
+    EstimatorSpec("oracle-case", "ceiling", oracle_case, needs_claim_parameters=True),
 ]
 
 ESTIMATORS: dict[str, EstimatorSpec] = {spec.name: spec for spec in _SPECS}
@@ -69,7 +81,9 @@ def estimate(
 
 
 __all__ = [
+    "AccountTruth",
     "BLEND_WEIGHTS",
+    "CeilingInputs",
     "ESTIMATORS",
     "Estimate",
     "EstimatorInputError",
