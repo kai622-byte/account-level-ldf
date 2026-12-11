@@ -4,6 +4,7 @@ import pytest
 from scipy import stats
 
 from ldf.features.simulator import (
+    POST_PROTOCOL,
     SCENARIOS,
     AccountRelativities,
     default_expected_claims,
@@ -18,7 +19,7 @@ S0_FACTOR = np.array([1.60, 1.25, 1.12, 1.06, 1.03])
 
 
 def test_registry_holds_the_scored_runs_with_their_roles():
-    scored = [s for s in SCENARIOS.values() if s.role != "theory"]
+    scored = [s for s in SCENARIOS.values() if s.role not in ("theory", POST_PROTOCOL)]
     qualifying = {s.family for s in scored if s.role == "qualifying"}
     two_strength = {"S1", "S2", "S7", "S8", "S3a", "S3b", "S11"}
 
@@ -28,6 +29,7 @@ def test_registry_holds_the_scored_runs_with_their_roles():
         assert {s.strength for s in scored if s.family == family} == {"low", "high"}
     assert sum(s.role == "sensitivity" for s in scored) == 3
     assert [s.name for s in SCENARIOS.values() if s.role == "theory"] == ["T0"]
+    assert [s.name for s in SCENARIOS.values() if s.role == POST_PROTOCOL] == ["R1"]
     assert sum(default_expected_claims(SCENARIOS["S0"])) == 1675
 
 

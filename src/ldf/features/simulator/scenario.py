@@ -4,6 +4,22 @@ import numpy as np
 from scipy import stats
 
 CELL_BANDS = (2.0, 5.0, 10.0, 25.0)
+POST_PROTOCOL = "post-protocol"
+REAL_BOOK_FIT = {
+    "report_slow_share": 0.5704701850304498,
+    "report_slow_median": 1.4417306110955057,
+    "report_slow_sigma": 0.9749580127188997,
+    "settlement_fast_share": 0.6285016352558221,
+    "settlement_fast_size_weight": 0.6901098221147536,
+    "settlement_median": 3.3186364722366664,
+    "settlement_sigma": 0.39345785287297863,
+    "without_payment_settlement_median": 0.09052853480260366,
+    "without_payment_settlement_sigma": 1.0193257492298953,
+    "initial_adequacy": 0.0010008339946605876,
+    "adequacy_power": 5.2744100770402005,
+    "adequacy_size_slope": 1.2581684937087108,
+    "without_payment_share": 0.5780672759090025,
+}
 
 
 @dataclass(frozen=True)
@@ -246,6 +262,7 @@ def _registry() -> dict[str, Scenario]:
             minor_revision_sd=0.0,
             additive_share=0.5,
         ),
+        variant("R1", POST_PROTOCOL, **REAL_BOOK_FIT),
     ]
     return {scenario.name: scenario for scenario in runs}
 

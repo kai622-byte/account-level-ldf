@@ -12,26 +12,47 @@ from ldf.features.paper.drivers import (
 from ldf.features.paper.figures import INK, MUTED, RULE, STYLE, pyplot, save_figure, write_figures
 from ldf.features.paper.render import Column, latex_table, markdown_table, write_tables
 from ldf.features.paper.worked_account import (
+    AGES as WORKED_AGES,
+)
+from ldf.features.paper.worked_account import (
+    LEVELS,
+    OPEN,
+    REPORTED,
+    TYPICAL,
+    YEARS,
+    account_rows,
+    level_columns,
     levels_table,
+    pooled_ultimate_count,
     worked_account,
     write_worked_account,
+    year_columns,
     years_table,
 )
 
 __all__ = [
     "INK",
+    "LEVELS",
     "MUTED",
+    "OPEN",
+    "REPORTED",
     "RULE",
     "STYLE",
+    "TYPICAL",
+    "WORKED_AGES",
+    "YEARS",
     "Column",
     "StoredResultsError",
+    "account_rows",
     "band_table",
     "bin_table",
     "book_accounts",
     "latex_table",
+    "level_columns",
     "levels_table",
     "main",
     "markdown_table",
+    "pooled_ultimate_count",
     "pyplot",
     "save_figure",
     "worked_account",
@@ -40,6 +61,7 @@ __all__ = [
     "write_figures",
     "write_tables",
     "write_worked_account",
+    "year_columns",
     "years_table",
 ]
 

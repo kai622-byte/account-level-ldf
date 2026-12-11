@@ -104,31 +104,39 @@ def levels_table(results: dict[str, CalculatorResult]) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-YEAR_COLUMNS = [
-    Column("year", "Year"),
-    Column("age", "Age"),
-    Column("reported", "Reported", 0),
-    Column("open", "Open", 0),
-    Column("incurred", "Incurred", 1, 1e-3),
-    Column("book_ldf", "Book", 3, group="LDF"),
-    Column("adjusted_ldf", "Adjusted", 3, group="LDF"),
-    Column("book_unreported", "Count factor", 2, group="Unreported count"),
-    Column("pooled_unreported", "Pooled", 2, group="Unreported count"),
-    Column("open_development", "Open claims", 1, 1e-3, group="Adjusted development"),
-    Column("unreported_cost", "Unreported", 1, 1e-3, group="Adjusted development"),
-    Column("book_ultimate", "Book", 1, 1e-3, group="Ultimate"),
-    Column("adjusted_ultimate", "Adjusted", 1, 1e-3, group="Ultimate"),
-]
-LEVEL_COLUMNS = [
-    Column("level", "Level"),
-    Column("incurred", "Incurred", 1, 1e-3),
-    *[Column(f"ldf_{age}", str(age), 3, group="Adjusted LDF by age") for age in AGES],
-    Column("book_ldf", "Book", 3, group="Five-year LDF"),
-    Column("adjusted_ldf", "Adjusted", 3, group="Five-year LDF"),
-    Column("book_development", "Book", 1, 1e-3, group="Development"),
-    Column("adjusted_development", "Adjusted", 1, 1e-3, group="Development"),
-    Column("difference", "Ultimate against book, %", 1, 100, True),
-]
+def year_columns(money_scale: float = 1e-3) -> list[Column]:
+    return [
+        Column("year", "Year"),
+        Column("age", "Age"),
+        Column("reported", "Reported", 0),
+        Column("open", "Open", 0),
+        Column("incurred", "Incurred", 1, money_scale),
+        Column("book_ldf", "Book", 3, group="LDF"),
+        Column("adjusted_ldf", "Adjusted", 3, group="LDF"),
+        Column("book_unreported", "Count factor", 2, group="Unreported count"),
+        Column("pooled_unreported", "Pooled", 2, group="Unreported count"),
+        Column("open_development", "Open claims", 1, money_scale, group="Adjusted development"),
+        Column("unreported_cost", "Unreported", 1, money_scale, group="Adjusted development"),
+        Column("book_ultimate", "Book", 1, money_scale, group="Ultimate"),
+        Column("adjusted_ultimate", "Adjusted", 1, money_scale, group="Ultimate"),
+    ]
+
+
+def level_columns(money_scale: float = 1e-3) -> list[Column]:
+    return [
+        Column("level", "Level"),
+        Column("incurred", "Incurred", 1, money_scale),
+        *[Column(f"ldf_{age}", str(age), 3, group="Adjusted LDF by age") for age in AGES],
+        Column("book_ldf", "Book", 3, group="Five-year LDF"),
+        Column("adjusted_ldf", "Adjusted", 3, group="Five-year LDF"),
+        Column("book_development", "Book", 1, money_scale, group="Development"),
+        Column("adjusted_development", "Adjusted", 1, money_scale, group="Development"),
+        Column("difference", "Ultimate against book, %", 1, 100, True),
+    ]
+
+
+YEAR_COLUMNS = year_columns()
+LEVEL_COLUMNS = level_columns()
 
 
 def write_worked_account(examples: Path, out: Path) -> dict:

@@ -19,6 +19,7 @@ dependencies = [
 ldf-study = "ldf.features.study:main"
 ldf-paper = "ldf.features.paper:main"
 ldf-filings = "ldf.features.filings:main"
+ldf-realbook = "ldf.features.realbook:main"
 
 [dependency-groups]
 dev = [

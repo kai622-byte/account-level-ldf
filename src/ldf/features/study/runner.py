@@ -62,6 +62,8 @@ RUN_ORDER = (
     "S0-spread-high",
     "S0-exposure-error",
 )
+POST_PROTOCOL_RUNS = ("R1",)
+POST_PROTOCOL_INDEX = 101
 WITHOUT_EXPOSURE = "without exposure"
 WITH_EXPOSURE = "with exposure"
 MODES = (WITHOUT_EXPOSURE, WITH_EXPOSURE)
@@ -97,6 +99,8 @@ def benchmarks(mode: str) -> tuple[str, ...]:
 
 
 def run_index(name: str) -> int:
+    if name in POST_PROTOCOL_RUNS:
+        return POST_PROTOCOL_INDEX + POST_PROTOCOL_RUNS.index(name)
     return RUN_ORDER.index(name) + 1
 
 

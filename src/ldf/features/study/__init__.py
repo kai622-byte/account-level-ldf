@@ -8,6 +8,7 @@ from ldf.features.study.report import read_accounts
 from ldf.features.study.runner import (
     MASTER_SEED,
     MODES,
+    POST_PROTOCOL_RUNS,
     RUN_ORDER,
     WITH_EXPOSURE,
     WITHOUT_EXPOSURE,
@@ -19,7 +20,9 @@ from ldf.features.study.runner import (
 from ldf.features.study.scoring import (
     Statistic,
     cell_scores,
+    mean_signed_error,
     primary_difference,
+    slope,
     strata_table,
     with_errors,
 )
@@ -31,6 +34,7 @@ __all__ = [
     "example_observation",
     "write_examples",
     "MODES",
+    "POST_PROTOCOL_RUNS",
     "RUN_ORDER",
     "WITH_EXPOSURE",
     "WITHOUT_EXPOSURE",
@@ -40,6 +44,7 @@ __all__ = [
     "cell_scores",
     "load",
     "main",
+    "mean_signed_error",
     "observe",
     "pilot_precision",
     "planned_books",
@@ -48,6 +53,7 @@ __all__ = [
     "run",
     "run_pilot",
     "select",
+    "slope",
     "strata_table",
     "with_errors",
 ]
