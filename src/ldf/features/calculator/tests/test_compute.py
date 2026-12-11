@@ -1,0 +1,187 @@
+import numpy as np
+import pytest
+
+from ldf.features.calculator import (
+    WITH_EXPOSURE,
+    WITHOUT_EXPOSURE,
+    Assumptions,
+    InputError,
+    compute,
+)
+from ldf.shared import AccountRows, BookTriangles, Triangle
+from ldf.shared.worked_examples import three_by_three_book
+
+LOOSE = Assumptions(minimum_support=1)
+
+
+def _book(exposure=True) -> BookTriangles:
+    book = three_by_three_book()
+    return BookTriangles(
+        book.incurred,
+        book.open_counts,
+        book.reported_counts,
+        np.array([100.0, 100.0, 100.0]) if exposure else None,
+    )
+
+
+def _account(origin, age, incurred, reported, open_, exposure=None) -> AccountRows:
+    n = len(origin)
+    return AccountRows(
+        account=np.zeros(n, dtype=int),
+        origin=np.asarray(origin),
+        age=np.asarray(age),
+        incurred=np.asarray(incurred, dtype=float),
+        reported=np.asarray(reported, dtype=float),
+        open=np.asarray(open_, dtype=float),
+        exposure=None if exposure is None else np.asarray(exposure, dtype=float),
+    )
+
+
+@pytest.mark.parametrize("exposure", [None, [125.0]])
+def test_zero_open_claims_through_the_entry(exposure):
+    result = compute(_book(), _account([3], [12], [1000.0], [10.0], [0.0], exposure), LOOSE)
+    row = result.rows.iloc[0]
+    assert row["development on open claims"] == 0.0
+    assert row["loss factor"] == pytest.approx(1 + row["not-yet-reported claims"] / 1000.0)
+
+
+@pytest.mark.parametrize("exposure", [None, [125.0]])
+def test_more_open_claims_raise_the_ultimate_through_the_entry(exposure):
+    low = compute(_book(), _account([3], [12], [400.0], [8.0], [2.0], exposure), LOOSE)
+    high = compute(_book(), _account([3], [12], [400.0], [8.0], [6.0], exposure), LOOSE)
+    gap = high.rows["ultimate loss"].iloc[0] - low.rows["ultimate loss"].iloc[0]
+    assert gap == pytest.approx(4 * 0.75 * 110.0)
+    assert high.rows["loss factor"].iloc[0] > low.rows["loss factor"].iloc[0]
+
+
+def test_no_reported_claims_with_exposure_gives_ultimates_and_no_factors():
+    result = compute(_book(), _account([3], [12], [0.0], [0.0], [0.0], [20.0]), LOOSE)
+    row = result.rows.iloc[0]
+    assert row["ultimate loss"] > 0 and row["ultimate count"] > 0
+    assert np.isnan(row["loss factor"]) and np.isnan(row["count factor"])
+
+
+def test_supplying_exposure_switches_mode_and_names_the_estimator():
+    rows = dict(origin=[2, 3], age=[24, 12], incurred=[300.0, 200.0], reported=[4, 3], open_=[1, 2])
+    without = compute(_book(), _account(**rows), LOOSE)
+    with_exposure = compute(_book(), _account(**rows, exposure=[40.0, 30.0]), LOOSE)
+    assert (without.mode, with_exposure.mode) == (WITHOUT_EXPOSURE, WITH_EXPOSURE)
+    assert without.estimator == with_exposure.estimator == "status"
+    assert without.adjustment_qualified and with_exposure.adjustment_qualified
+    assert not np.allclose(without.rows["ultimate count"], with_exposure.rows["ultimate count"])
+    assert "Credibility constant" in " ".join(with_exposure.assumptions["Assumption"])
+
+
+def test_total_factor_is_total_ultimate_over_total_reported_and_components_add_up():
+    result = compute(
+        _book(), _account([2, 3], [24, 12], [300.0, 200.0], [4, 3], [1, 2], [40.0, 30.0]), LOOSE
+    )
+    rows, totals = result.rows, result.totals
+    assert totals["loss factor"] == pytest.approx(rows["ultimate loss"].sum() / 500.0)
+    assert totals["loss factor"] != pytest.approx(rows["loss factor"].mean())
+    parts = rows[
+        [
+            "reported",
+            "development on open claims",
+            "development on closed claims",
+            "not-yet-reported claims",
+        ]
+    ].sum(axis=1)
+    np.testing.assert_allclose(parts, rows["ultimate loss"])
+
+
+def test_late_relativity_implying_too_much_unreported_loss_blocks():
+    with pytest.raises(InputError, match="more than the ultimate holds"):
+        compute(
+            _book(),
+            _account([3], [12], [100.0], [2], [1]),
+            Assumptions(minimum_support=1, late_relativity=6.0),
+        )
+
+
+def test_account_age_above_the_last_triangle_age_warns():
+    result = compute(_book(), _account([1], [48], [900.0], [10], [0]), LOOSE)
+    assert any("above the last triangle age" in w for w in result.warnings)
+
+
+def test_thin_book_open_counts_pool_and_warn():
+    result = compute(_book(), _account([3], [12], [100.0], [2], [1]))
+    assert result.calibration["pooled"].tolist() == [False, True, True]
+    assert any("pooled" in w for w in result.warnings)
+
+
+def test_negative_development_is_kept_and_warned_with_the_late_relativity():
+    result = compute(
+        _book(),
+        _account([3], [12], [100.0], [2], [1]),
+        Assumptions(minimum_support=1, late_relativity=4.0),
+    )
+    assert result.calibration["development per open claim d"].iloc[0] < 0
+    assert any("negative" in w and "relativity 4" in w for w in result.warnings)
+
+
+def test_negative_ultimate_is_floored_and_warned():
+    result = compute(
+        _book(),
+        _account([2], [24], [50.0], [1], [1]),
+        Assumptions(minimum_support=1, closed_load=2.0),
+    )
+    assert result.rows["ultimate loss"].iloc[0] == 0.0
+    assert result.rows["floored at zero"].iloc[0]
+    assert any("floored at zero" in w for w in result.warnings)
+
+
+def test_account_exposure_without_book_exposure_uses_the_pooled_count_and_warns():
+    result = compute(_book(exposure=False), _account([3], [12], [100.0], [2], [1], [30.0]), LOOSE)
+    assert result.mode == WITHOUT_EXPOSURE
+    assert any("book has none" in w for w in result.warnings)
+
+
+def test_no_exposure_and_no_reported_claims_gives_zero_unreported_and_warns():
+    result = compute(_book(), _account([2, 3], [24, 12], [0.0, 0.0], [0, 0], [0, 0]), LOOSE)
+    assert result.rows["not-yet-reported count"].tolist() == [0.0, 0.0]
+    assert any("no reported claims" in w for w in result.warnings)
+
+
+def test_account_over_a_fifth_of_the_book_warns():
+    result = compute(_book(), _account([3], [12], [300.0], [3], [1]), LOOSE)
+    assert any("38%" in w and "partly the account's own" in w for w in result.warnings)
+    small = compute(_book(), _account([3], [12], [100.0], [1], [1]), LOOSE)
+    assert not any("own experience" in w for w in small.warnings)
+
+
+def test_large_last_factor_with_unit_tail_warns():
+    result = compute(_book(), _account([3], [12], [100.0], [1], [1]), LOOSE)
+    assert any("tail factor is probably needed" in w for w in result.warnings)
+    tailed = compute(
+        _book(),
+        _account([3], [12], [100.0], [1], [1]),
+        Assumptions(minimum_support=1, tail_incurred=1.1),
+    )
+    assert not any("tail factor is probably needed" in w for w in tailed.warnings)
+
+
+def test_policy_year_account_is_read_as_accident_year_and_warned():
+    result = compute(
+        _book(),
+        _account([3], [12], [100.0], [1], [1]),
+        Assumptions(minimum_support=1, policy_year=True),
+    )
+    assert any("policy-year" in w for w in result.warnings)
+
+
+def test_mismatched_book_triangles_block_through_the_entry():
+    book = three_by_three_book()
+    shifted = BookTriangles(
+        book.incurred,
+        Triangle(np.array([1, 2, 4]), book.ages, book.open_counts.values),
+        book.reported_counts,
+    )
+    with pytest.raises(InputError, match="accident year 4"):
+        compute(shifted, _account([3], [12], [100.0], [1], [1]), LOOSE)
+
+
+def test_every_result_carries_the_estimator_and_the_stated_limitations():
+    result = compute(_book(), _account([3], [12], [100.0], [1], [1]), LOOSE)
+    assert result.estimator == "status"
+    assert any("redundant case reserves" in item for item in result.limitations)

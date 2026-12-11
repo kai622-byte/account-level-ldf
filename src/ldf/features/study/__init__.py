@@ -2,6 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
+from ldf.features.study.examples import MONEY_UNIT, example_observation, write_examples
 from ldf.features.study.pilot import pilot_precision, planned_books, run_pilot
 from ldf.features.study.runner import MASTER_SEED, MODES, RUN_ORDER, load, run
 from ldf.features.study.scoring import Statistic, cell_scores, primary_difference, with_errors
@@ -9,6 +10,9 @@ from ldf.features.study.selection import SelectionOutcome, select
 
 __all__ = [
     "MASTER_SEED",
+    "MONEY_UNIT",
+    "example_observation",
+    "write_examples",
     "MODES",
     "RUN_ORDER",
     "SelectionOutcome",
@@ -39,6 +43,8 @@ def main(argv=None) -> None:
     runs.add_argument("--out", type=Path, required=True)
     runs.add_argument("--workers", type=int)
     runs.add_argument("--seed", type=int, default=MASTER_SEED)
+    examples = commands.add_parser("examples")
+    examples.add_argument("--out", type=Path, required=True)
     report = commands.add_parser("report")
     report.add_argument("--results", type=Path, required=True)
     report.add_argument("--pilot", type=Path, required=True)
@@ -47,6 +53,8 @@ def main(argv=None) -> None:
     args = parser.parse_args(argv)
     if args.command == "pilot":
         print(json.dumps(run_pilot(args.out, args.books, workers=args.workers), indent=2))
+    elif args.command == "examples":
+        print("example account", write_examples(args.out))
     elif args.command == "run":
         names = RUN_ORDER if args.runs == "all" else tuple(args.runs.split(","))
         for name in names:
