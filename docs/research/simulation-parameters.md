@@ -495,7 +495,7 @@ The incurred tail is total ultimate over total incurred at 120 months; the count
 
 ## Scoring and selection protocol
 
-Fixed before the pilot and before any scored run. While the study pipeline was being debugged, before this section was committed, estimator errors were viewed on 30 S0 books, 30 S14 books and 40 T0 books drawn outside the scored seed streams; nothing in this section was set or changed in response. Nothing in this section may change after results are seen; a reason to change it is reported instead.
+Fixed before the pilot and before any scored run. While the study pipeline was being debugged, before this section was committed, estimator errors were viewed on the first 30 scored books of S0 and of S14 (books 0 to 29, with untuned settings), on 30 further S0 books (books 1000 to 1029, ceilings only) and on 40 T0 books from a separate seed; nothing in this section was set or changed in response. Nothing in this section may change after results are seen; a reason to change it is reported instead.
 
 ### Runs, seeds and replicates
 
