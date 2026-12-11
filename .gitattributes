@@ -1,2 +1,3 @@
 *.bat text eol=crlf
+Start[[:space:]]calculator[[:space:]](Windows).txt text eol=crlf
 *.command text eol=lf
