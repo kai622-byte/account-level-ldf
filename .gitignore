@@ -10,3 +10,4 @@ build/
 results/
 .DS_Store
 .lake/
+data/filings/raw/

@@ -1,0 +1,9 @@
+carrier,statement_year,line,case_discount,ibnr_discount,note,page
+travelers,2022,Other liability - occurrence,2172514,31772341,32,39
+travelers,2023,Other liability - occurrence,2041355,31248240,32,39
+travelers,2024,Other liability - occurrence,1901727,29344090,32,40
+travelers,2025,Other liability - occurrence,2035099,28540861,32,41
+st_paul,2022,Other liability - occurrence,2137168,31255410,32,39
+st_paul,2025,Other liability - occurrence,2001988,28076506,32,40
+travelers_casualty_surety,2025,Other liability - occurrence,1644231,23059204,32,36
+standard_fire,2025,Other liability - occurrence,390868,5481657,32,36

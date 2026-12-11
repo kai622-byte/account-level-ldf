@@ -18,6 +18,7 @@ dependencies = [
 [project.scripts]
 ldf-study = "ldf.features.study:main"
 ldf-paper = "ldf.features.paper:main"
+ldf-filings = "ldf.features.filings:main"
 
 [dependency-groups]
 dev = [
@@ -25,6 +26,8 @@ dev = [
     "hypothesis>=6.170",
     "ruff>=0.14",
     "chainladder==0.10.1",
+    "pypdf>=6.0",
+    "pypdfium2>=4.30",
 ]
 
 [build-system]
