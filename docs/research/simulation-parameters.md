@@ -495,4 +495,32 @@ The incurred tail is total ultimate over total incurred at 120 months; the count
 
 ## Scoring and selection protocol
 
-Added before the pilot run.
+Fixed before the pilot and before any scored result existed. Nothing in this section may change after results are seen; a reason to change it is reported instead.
+
+### Runs, seeds and replicates
+
+- Master seed 20261210. Each scored run has the fixed index in the run table above. Its replicate books draw their seeds from `SeedSequence(20261210, spawn_key=(run index, 0, book))`. Its calibration run is separate: claim-level parameters from `spawn_key=(run index, 1, 0)` (one book at 20 times the default exposure, plus a grid book with 50,000 claims at each relativity setting, at the 5th, 25th, 50th, 75th and 95th percentiles of each relativity the scenario varies), and 200 tuning books from `spawn_key=(run index, 1, 1, t)`. No scored book shares a stream with the calibration run.
+- Default 1,000 replicate books per scored run. Books with an even index form the selection half and books with an odd index the reporting half. Selection reads only the selection half; the findings report both halves.
+- Pilot: 100 books of S0, both modes. It measures, over all 100 books, the standard error of the band-2 cell score difference between `status` and `known-count` (the paired log ratio of their mean squared errors in that cell). Scaled by the square root of 100 over the planned book count, the larger of the two modes' values must be at most 0.005. If it is not, the book count rises in steps of 1,000 before any ranking is viewed; if more than 5,000 books per run would be needed, the study stops and reports. The pilot also measures time per book.
+
+### What is scored
+
+- Valuation at the end of accident year 10. The account rows are the five latest accident years (ages 12 to 60 months). Estimators see only the book's three triangles, the book's measured exposure, and the account rows. Truth is joined after estimation.
+- Every estimator runs with $c = 0$, $r = 1$, credibility constant $K = 10$, the minimum book open-count support of 10, and the scenario's true tail factors for incurred and counts (measured on the calibration run). Settings for `status-severity` (the severity credibility constant $K_s$) and `status-regression` (the minimum number of accident years per step regression, $m_\text{min}$) are tuned per scenario on the calibration run's books, over the grids $K_s \in \{10, 30, 100, 300, 1000, 10^6\}$ and $m_\text{min} \in \{3, 4, 5, 6, 7, 8, 10\}$, by the lowest mean squared error of the five-year total in bands 2 to 25 in each mode. The calculator uses the values tuned on S0.
+- Reported but never selected: the three ceilings (`oracle-status-book`, `oracle-status-account`, `oracle-case`, the last with 50 case-incurred bands per age); `status` at credibility constants 1, 3, 30 and 100 with exposure; and `status` calibrated at the true $c$ and $r$ by age from the calibration run.
+- Two modes: without exposure (unreported counts pooled across the account's years) and with exposure (credibility unreported counts). Benchmarks that use the same inputs: without exposure, `book-factor`, `known-count`, `open-ratio`, `open-dollar` and the three blends; with exposure, those plus `theisen-hybrid`, `bornhuetter-ferguson`, `benktander` and `cape-cod`.
+- Error is the estimate minus the realized ultimate, divided by the account's expected ultimate at book rates (expected claim count from its band, times the scenario's expected severity), on the five latest accident years combined.
+
+### Selection rule
+
+- A cell is one qualifying scenario at one strength and one size band of 25 or fewer expected claims a year (bands 2, 5, 10 and 25). Qualifying runs: S0, S14, S13, S1 low and high, S2 low and high, S7 low and high, S8 low and high: 11 runs and 44 cells.
+- A candidate's cell score is the log of its mean squared error over `book-factor`'s in the cell, with both means taken over the selection-half books (each book's mean over the cell's accounts). Standard errors use the delta method over replicate-book means. The primary metric is the equal-weight mean of cell scores.
+- The slope metric of an estimator in a run is the least-squares slope of signed error on the open-ratio stratum position, over accounts with at least one reported claim in bands 2 to 25. The open ratio is the account's open count over the open count the book's open share implies for its reported counts, both summed over its five years. Strata: [0, 0.25), [0.25, 0.5), [0.5, 0.75), [0.75, 1), [1, 1.25), [1.25, 1.5), [1.5, 2), 2 and above; each account sits at its stratum's mean open ratio. Accounts with no reported claim form their own stratum, reported but not used in the slope.
+- A candidate (`status`, `status-severity`, `status-regression`) qualifies when all hold:
+  1. it uses only calculator inputs and satisfies the zero-open, more-open and no-reported acceptance examples (tested in the code);
+  2. its mean signed error over bands 2 to 25 combined in S0 is within 2% of expected ultimate in absolute value;
+  3. its primary metric is below every same-input benchmark's by more than three standard errors of the paired difference;
+  4. the magnitude of its slope metric is smaller than `known-count`'s by more than three standard errors in S0, and not larger by more than three standard errors in any other qualifying run.
+- The qualifier with the lowest primary metric wins. Qualifiers within 0.02 of the best primary metric (about 2% in mean squared error) form a tie set, resolved in the order `status`, `status-severity`, `status-regression`.
+- When no candidate qualifies in a mode, the calculator applies the benchmark with the lowest primary metric in that mode and states that no open-claim adjustment qualified. An estimator beats `book-factor` when its primary metric is below zero by more than three standard errors. If nothing beats `book-factor` in either mode, the calculator is not built.
+- Stress runs (S3a, S3b, S11, S4, S5, S6, S12, S9, S10, S15) carry no veto. For each, at each strength, the findings report the winner's cell scores against `book-factor` and against `known-count` over bands 2 to 25. Where the winner is worse than `book-factor` by more than three standard errors, the condition becomes a stated limitation in the findings, the guide and the calculator's output.
