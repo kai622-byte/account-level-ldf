@@ -7,11 +7,12 @@ Developing one account's losses with loss development factors taken from a much 
 - [Literature review](docs/research/literature-review.md): what published actuarial work says, and the gap.
 - [Methodology](docs/research/methodology.md): the estimator, its assumptions and the proofs, with worked examples and the numerical checks.
 - [Proof of the adjustment](docs/research/adjustment-proof.md): the finding proved step by step in one document, with the parts checked in Lean 4 and the parts that rest on paper proofs listed separately.
-- [Simulation parameters](docs/research/simulation-parameters.md) and [findings](docs/research/simulation-findings.md): a claim-level simulation study, fixed in advance, that scores the adjustment against benchmarks and selects what the calculator applies.
+- [Simulation parameters](docs/research/simulation-parameters.md) and [findings](docs/research/simulation-findings.md): a claim-level simulation study, fixed in advance, that scores the adjustment against benchmarks and selects what the calculator applies. Two corrections to these documents and what was added after the study are in [corrections and addenda](docs/research/corrections-and-addenda.md).
+- [Real books](docs/research/real-book/calibration.md): the method's book-level quantities on other liability occurrence triangles from public statutory statements, with the [reconciliation](docs/research/real-book/reconciliation.md) of the extracted data, a [backtest](docs/research/real-book/backtest.md), the [worked account](docs/research/real-book/worked-account.md) and a [simulated scenario fitted to the real book](docs/research/real-book/fitted-scenario.md). The data and their basis are described in [data/filings](data/filings/README.md).
 - [Calculator guide](docs/calculator-guide.md): a local page that takes a book's incurred, open-count and reported-count triangles and one account's history, and returns ultimate loss and ultimate count by year.
 - [Paper](docs/paper/paper.pdf): the project written up as a research paper ([source](docs/paper/paper.tex)), with its generated tables in [docs/paper/tables](docs/paper/tables).
 
-The repository holds simulated data only.
+Everything under `examples/` and `results/` is simulated. `data/filings/` holds triangles reproduced from public statutory filings; they are not covered by the MIT license (see [data/filings](data/filings/README.md)).
 
 ## Calculator
 
@@ -50,7 +51,30 @@ uv run ldf-paper worked-account --examples examples --out docs/paper
 tectonic docs/paper/paper.tex
 ```
 
-`drivers` splits each baseline account's departure from the book factor by driver; it rebuilds the account rows from the study's seeds and stops unless they match the stored results. `worked-account` runs the calculator on the example book.
+`drivers` splits each baseline account's departure from the book factor by driver; it rebuilds the account rows from the study's seeds and stops unless they match the stored results. `worked-account` runs the calculator on the example book. `uv run ldf-paper closed-form --results results/full --out docs/paper` checks the closed-form gain of the proof's steps 7 and 8 on simulated account-years and against the stored results.
+
+The real books (the PDFs are not in the repository; `data/filings/manifest.csv` gives each one's source and SHA-256):
+
+```bash
+uv run ldf-filings extract --manifest data/filings/manifest.csv --raw data/filings/raw \
+    --out data/filings/extracted
+uv run ldf-filings validate --data data/filings/extracted \
+    --out docs/research/real-book/reconciliation.md
+uv run ldf-filings stitch --data data/filings/extracted --out data/filings/stitched
+uv run ldf-realbook calibration --data data/filings/extracted --results results/full --out docs
+uv run ldf-realbook backtest --data data/filings/extracted --out docs
+uv run ldf-realbook worked-account --data data/filings/extracted --out docs
+```
+
+The scenario fitted to the real book, added after the study's protocol and outside its selection (the fit takes about half an hour):
+
+```bash
+uv run ldf-realbook fit-scenario --data data/filings/extracted \
+    --out docs/research/real-book/fitted-scenario.json
+uv run ldf-study run --runs R1 --books 1000 --out results/fitted
+uv run ldf-realbook fitted-report --results results/fitted --study results/full \
+    --data data/filings/extracted --out docs
+```
 
 ## Lean check
 
@@ -67,4 +91,4 @@ lake env lean Axioms.lean   # prints the axioms each main theorem depends on
 
 ## License
 
-MIT, see [LICENSE](LICENSE). This is research code. Its results come from simulated data and are not actuarial advice for any real book.
+MIT, see [LICENSE](LICENSE), for the code and documents. The figures under `data/filings/` are reproduced from public statutory filings and are not covered by it. This is research code. Its results are not actuarial advice for any real book.
