@@ -440,20 +440,19 @@ CHECK_COLUMNS = [
         for source, label in (("predicted", "Closed form"), ("simulated", "Simulated"))
     ],
 ]
-SHARES = "Share of the squared difference, %"
+SHARES = "Share of squared difference, %"
+GAINS = "Gain over the book factor, %"
 TERM_COLUMNS = [
     Column("run", "Run"),
     Column("age", "Age"),
-    Column(
-        "incurred_share", "Incurred per claim", 1, 100, group="Share of the squared difference, %"
-    ),
-    Column("open_share_share", "Open share", 1, 100, group="Share of the squared difference, %"),
-    Column("count_share", "Reported count", 1, 100, group="Share of the squared difference, %"),
-    Column("cross_predicted", "Covariance term", 3, signed=True, error="cross_se_predicted"),
-    Column("gain_if_uncorrelated", "Uncorrelated", 1, 100, group="Gain over the book factor, %"),
-    Column("gain_predicted", "Closed form", 1, 100, group="Gain over the book factor, %"),
-    Column("gain_simulated", "Simulated", 1, 100, group="Gain over the book factor, %"),
-    Column("weight", "Best weight", 2, error="weight_se"),
+    Column("incurred_share", "Incurred", 1, 100, group=SHARES),
+    Column("open_share_share", "Open share", 1, 100, group=SHARES),
+    Column("count_share", "Count", 1, 100, group=SHARES),
+    Column("cross_predicted", "Covariance", 3, signed=True, error="cross_se_predicted"),
+    Column("gain_if_uncorrelated", "No cov.", 1, 100, group=GAINS),
+    Column("gain_predicted", "Formula", 1, 100, group=GAINS),
+    Column("gain_simulated", "Simulated", 1, 100, group=GAINS),
+    Column("weight", "Weight", 2, error="weight_se"),
 ]
 STORED_COLUMNS = [
     Column("band", "Band", 0),
@@ -571,10 +570,12 @@ def write_closed_form(results: Path, out: Path) -> dict:
         "",
         "## The three terms, the covariance term and the weight",
         "",
-        "The covariance term is (f - 1) times the class-weighted covariance of current "
-        "incurred and remaining development, per account-year. The gain is one minus status "
-        "MSE over book-factor MSE; 'uncorrelated' leaves the covariance term out, which is "
-        "the gain under A3. The best weight is that of Theorem 8 for one account-year.",
+        "The shares are those of the incurred-per-claim, open-share and reported-count terms "
+        "of (7.1). The covariance term is (f - 1) times the class-weighted covariance of "
+        "current incurred and remaining development, per account-year. The gain is one minus "
+        "status MSE over book-factor MSE: 'no cov.' leaves the covariance term out, which is "
+        "the gain under A3; 'formula' is (7.4) over (7.2). The weight is the best weight of "
+        "Theorem 8 for one account-year.",
         "",
         sections["terms"],
         "",

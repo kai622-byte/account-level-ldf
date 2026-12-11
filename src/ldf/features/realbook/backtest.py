@@ -154,24 +154,24 @@ def stability_columns() -> list[Column]:
     for key, group, digits in (
         ("share", "Reported, F", 3),
         ("open", "Open share", 3),
-        ("factor", "To ultimate, f", 3),
-        ("d", "Per open claim, d", 2),
+        ("factor", "Factor, f", 3),
+        ("d", "Per open, d", 2),
     ):
         columns += [Column(f"{key}_{y}", str(y), digits, group=group) for y in STABILITY_YEARS]
     return columns
 
 
 BACKTEST_COLUMNS = [
-    Column("year", "Accident year"),
+    Column("year", "Year"),
     Column("age_known", "From"),
     Column("age_later", "To"),
-    Column("incurred", f"Case-incurred, {KNOWN_YEAR}", 0),
+    Column("incurred", str(KNOWN_YEAR), 0, group="Case-incurred"),
+    Column("actual", str(KNOWN_YEAR + HORIZON), 0, group="Case-incurred"),
     Column("open_share", "Year", 1, 100, group="Open share, %"),
     Column("book_open_share", "Column", 1, 100, group="Open share, %"),
-    Column("actual", f"Actual, {KNOWN_YEAR + HORIZON}", 0),
-    Column(CHAIN_LADDER, "Chain ladder", 0, group="Predicted"),
+    Column(CHAIN_LADDER, "Ladder", 0, group="Predicted"),
     Column(OPEN_COUNT, "Open count", 0, group="Predicted"),
-    Column(f"{CHAIN_LADDER}_error", "Chain ladder", 1, 100, True, group="Error, %"),
+    Column(f"{CHAIN_LADDER}_error", "Ladder", 1, 100, True, group="Error, %"),
     Column(f"{OPEN_COUNT}_error", "Open count", 1, 100, True, group="Error, %"),
 ]
 SUMMARY_COLUMNS = [

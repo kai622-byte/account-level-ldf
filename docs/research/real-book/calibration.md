@@ -133,6 +133,23 @@ Sensitivity to the tail:
 | Decay | 1.0182 | 1.0065 | 0.615 | 0.953 | 0.994 | 15.643 | 1.335 | 3.13 | 4.07 | 3.10 | 0.56 |
 | Twice the decay excess | 1.0365 | 1.0129 | 0.611 | 0.947 | 0.987 | 15.923 | 1.359 | 3.13 | 4.10 | 3.23 | 1.11 |
 
+## Members of one pool
+
+Four members of the TRV Reinsurance Pool, 2025 statements, latest year-end: net incurred (Part 2H) and counts (Part 5H) divided by each member's pool percentage (TIC, The Travelers Indemnity Company, 25.20%; SPFM, St. Paul Fire and Marine Insurance Company, 24.79%; TCSC, Travelers Casualty and Surety Company, 20.36%; SFIC, The Standard Fire Insurance Company, 4.84%). Members that report their share of one pool give the same quotient. The incurred quotients agree; the count quotients do not.
+
+| Year | Incurred over pool share: TIC | Incurred over pool share: SPFM / TIC | Incurred over pool share: TCSC / TIC | Incurred over pool share: SFIC / TIC | Reported count over pool share: TIC | Reported count over pool share: SPFM | Reported count over pool share: TCSC | Reported count over pool share: SFIC | Open count over pool share: TIC | Open count over pool share: SPFM | Open count over pool share: TCSC | Open count over pool share: SFIC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2016 | 1,167,774 | 1.0092 | 1.0000 | 1.0000 | 29,925 | 19,556 | 19,774 | 17,851 | 647 | 343 | 344 | 289 |
+| 2017 | 1,278,175 | 1.0074 | 1.0000 | 1.0000 | 28,631 | 18,560 | 18,870 | 16,612 | 857 | 484 | 501 | 393 |
+| 2018 | 1,558,048 | 1.0015 | 1.0000 | 1.0000 | 28,313 | 18,907 | 19,175 | 17,211 | 1,032 | 557 | 565 | 475 |
+| 2019 | 1,693,532 | 1.0018 | 1.0000 | 1.0000 | 27,996 | 18,528 | 18,733 | 16,591 | 1,183 | 617 | 614 | 517 |
+| 2020 | 1,507,774 | 1.0052 | 1.0000 | 1.0000 | 22,115 | 13,514 | 13,762 | 11,901 | 1,373 | 694 | 717 | 620 |
+| 2021 | 1,651,123 | 1.0016 | 1.0000 | 1.0000 | 22,782 | 14,671 | 14,897 | 13,202 | 2,103 | 1,214 | 1,238 | 1,033 |
+| 2022 | 1,992,421 | 1.0020 | 1.0000 | 1.0000 | 25,333 | 17,612 | 17,903 | 16,364 | 3,063 | 2,033 | 2,068 | 1,860 |
+| 2023 | 2,116,508 | 1.0013 | 1.0000 | 1.0000 | 23,869 | 17,535 | 17,785 | 16,095 | 4,052 | 2,840 | 2,873 | 2,583 |
+| 2024 | 2,275,337 | 1.0011 | 1.0000 | 1.0000 | 21,008 | 16,148 | 16,292 | 15,289 | 3,984 | 2,731 | 2,746 | 2,479 |
+| 2025 | 2,595,560 | 1.0021 | 1.0000 | 1.0000 | 15,123 | 12,174 | 12,264 | 11,550 | 4,206 | 2,961 | 3,021 | 2,624 |
+
 ## Sensitivity to the late-report relativity and the closed-claim load
 
 Travelers Indemnity, decay tail. The left block recalibrates d at the stated c and r. The right block shifts the base d (c = 0, r = 1) by the limit of the methodology note's P9, - c (1 - o) / o - (r - 1) (1 - F) / (F o), with the book's own F and open share o. The triangles cannot tell these rows apart (P8): every row reproduces the same column totals.

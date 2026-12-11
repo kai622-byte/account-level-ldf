@@ -43,9 +43,9 @@ Largest gap in standard errors: 1.3 under T0 and 2.4 under S0.
 
 ## The three terms, the covariance term and the weight
 
-The covariance term is (f - 1) times the class-weighted covariance of current incurred and remaining development, per account-year. The gain is one minus status MSE over book-factor MSE; 'uncorrelated' leaves the covariance term out, which is the gain under A3. The best weight is that of Theorem 8 for one account-year.
+The shares are those of the incurred-per-claim, open-share and reported-count terms of (7.1). The covariance term is (f - 1) times the class-weighted covariance of current incurred and remaining development, per account-year. The gain is one minus status MSE over book-factor MSE: 'no cov.' leaves the covariance term out, which is the gain under A3; 'formula' is (7.4) over (7.2). The weight is the best weight of Theorem 8 for one account-year.
 
-| Run | Age | Share of the squared difference, %: Incurred per claim | Share of the squared difference, %: Open share | Share of the squared difference, %: Reported count | Covariance term | Gain over the book factor, %: Uncorrelated | Gain over the book factor, %: Closed form | Gain over the book factor, %: Simulated | Best weight |
+| Run | Age | Share of squared difference, %: Incurred | Share of squared difference, %: Open share | Share of squared difference, %: Count | Covariance | Gain over the book factor, %: No cov. | Gain over the book factor, %: Formula | Gain over the book factor, %: Simulated | Weight |
 |---|---|---|---|---|---|---|---|---|---|
 | T0 | 12 | 84.5 | 12.9 | 2.6 | +0.005 (0.007) | 42.2 | 42.1 | 43.2 | 1.00 (0.00) |
 | T0 | 24 | 73.2 | 26.0 | 0.8 | +0.001 (0.002) | 32.2 | 32.2 | 31.1 | 1.00 (0.00) |

@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 
 from ldf.features.development import calibrate
+from ldf.features.filings import pool_members, read_extracted, read_manifest
 from ldf.features.paper import Column, write_tables
 from ldf.features.realbook.books import BASIS, CARRIERS, NAMES, PRIMARY, Fitted, fit, load
 from ldf.features.realbook.figures import open_share_figure, patterns_figure
@@ -159,6 +160,55 @@ def reference_year(fitted: dict[str, Fitted], year: int = REFERENCE_YEAR) -> pd.
     return pd.DataFrame(rows)
 
 
+POOL_ORDER = ("travelers", "st_paul", "travelers_casualty_surety", "standard_fire")
+POOL_SHORT = {
+    "travelers": "TIC",
+    "st_paul": "SPFM",
+    "travelers_casualty_surety": "TCSC",
+    "standard_fire": "SFIC",
+}
+
+
+def pool_table(data: Path) -> pd.DataFrame:
+    manifest = read_manifest(Path(data).parent / "manifest.csv")
+    members = pool_members(read_extracted(data), manifest)
+    members = members[members["carrier"].isin(POOL_ORDER)]
+    lead = POOL_ORDER[0]
+    wide = {
+        measure: members.pivot(index="accident_year", columns="carrier", values=f"pool_{measure}")
+        for measure in ("incurred_net", "reported", "outstanding")
+    }
+    table = pd.DataFrame({"year": wide["incurred_net"].index})
+    table["incurred"] = wide["incurred_net"][lead].to_numpy()
+    for carrier in POOL_ORDER[1:]:
+        ratio = wide["incurred_net"][carrier] / wide["incurred_net"][lead]
+        table[f"ratio_{carrier}"] = ratio.to_numpy()
+    for measure in ("reported", "outstanding"):
+        for carrier in POOL_ORDER:
+            table[f"{measure}_{carrier}"] = wide[measure][carrier].to_numpy()
+    return table
+
+
+def pool_columns() -> list[Column]:
+    lead = POOL_SHORT[POOL_ORDER[0]]
+    return [
+        Column("year", "Year"),
+        Column("incurred", lead, 0, group="Incurred over pool share"),
+        *[
+            Column(f"ratio_{c}", f"{POOL_SHORT[c]} / {lead}", 4, group="Incurred over pool share")
+            for c in POOL_ORDER[1:]
+        ],
+        *[
+            Column(f"reported_{c}", POOL_SHORT[c], 0, group="Reported count over pool share")
+            for c in POOL_ORDER
+        ],
+        *[
+            Column(f"outstanding_{c}", POOL_SHORT[c], 0, group="Open count over pool share")
+            for c in POOL_ORDER
+        ],
+    ]
+
+
 AGE_COLUMNS = [
     Column("age", "Age"),
     Column("reported_share", "Reported, F", 3),
@@ -225,7 +275,9 @@ def write_calibration(data: Path, results: Path, out: Path) -> dict:
     compared = against_baseline(fitted, results)
     shares = open_share_by_year(fitted)
     reference = reference_year(fitted)
+    pool = pool_table(data)
     sections = {
+        "pool": write_tables(tables, "real-pool-members", pool, pool_columns()),
         "compared": write_tables(tables, "real-against-baseline", compared, BASELINE_COLUMNS),
         "shares": write_tables(tables, "real-open-share-by-year", shares, share_columns()),
         "reference": write_tables(tables, "real-reference-year", reference, REFERENCE_COLUMNS),
@@ -292,6 +344,18 @@ def write_calibration(data: Path, results: Path, out: Path) -> dict:
             "",
         ]
     text += [
+        "## Members of one pool",
+        "",
+        "Four members of the TRV Reinsurance Pool, 2025 statements, latest year-end: net "
+        "incurred (Part 2H) and counts (Part 5H) divided by each member's pool percentage "
+        "(TIC, The Travelers Indemnity Company, 25.20%; SPFM, St. Paul Fire and Marine "
+        "Insurance Company, 24.79%; TCSC, Travelers Casualty and Surety Company, 20.36%; "
+        "SFIC, The Standard Fire Insurance Company, 4.84%). Members that report their share "
+        "of one pool give the same quotient. The incurred quotients agree; the count "
+        "quotients do not.",
+        "",
+        sections["pool"],
+        "",
         "## Sensitivity to the late-report relativity and the closed-claim load",
         "",
         f"{NAMES[PRIMARY]}, decay tail. The left block recalibrates d at the stated c and r. "
@@ -332,6 +396,7 @@ def write_calibration(data: Path, results: Path, out: Path) -> dict:
         "compared": compared,
         "shares": shares,
         "reference": reference,
+        "pool": pool,
         "splits": splits,
         "tails": tails,
     }
