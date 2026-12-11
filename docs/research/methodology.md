@@ -179,7 +179,7 @@ $$
 
 At the generic targets used for the study's baseline scenario at 12 months ($F = 0.85$, $o_\text{book} = 0.45$, $f = 1.60$, $c = 0$, $r = 1$), equation (2) gives $d = \big((f-1)/f - r(1-F)\big)/(F o_\text{book}) = (0.375 - 0.15)/0.3825 = 0.588$, $d f F = 0.8$, and $\rho^* = (0.6 + 0.8 \times 0.55)/(1.6 \times 0.15) = 1.04/0.24 = 4.33$. The baseline sets $\rho$ near 2.5, so $\kappa > 0$ there; a scenario with many claims closed without payment pushes $\rho$ above 4.33 and reverses the sign.
 
-The second term is the unreported part. It is zero in expectation over $n$ but given $n$ it is positive when the account has more reported claims than expected: the book factor scales unreported claims with the reported count. P5 removes it.
+The second term is the unreported part. Given $n$ it is positive when the account has more reported claims than expected: the book factor scales unreported claims with the reported count. In dollars it is $rS\frac{1-F}{F}(n - \bar n)$, whose mean over the account-years with a reported claim is $rSM\,\mathbb{P}(n = 0)$, not zero. The account-years with no reported claim, where the book factor returns zero against an expected ultimate of $rSM$, offset it exactly, and the total is the zero of (a). P5 removes it.
 
 ### P4. The open-ratio rule is the per-dollar special case
 
@@ -189,7 +189,7 @@ $$
 \frac{\hat U}{I} - 1 = (f - 1)\,\frac{O / I}{O_\text{book} / I_\text{book}},
 $$
 
-the book's excess times the ratio of open claims per dollar of incurred, account to book. It equals the open-ratio rule $(f - 1)\, o / o_\text{book}$ if and only if the account's reported incurred per claim equals the book's, $I/n = I_\text{book}/n_\text{book}$. (Across accident years of one column, the ratio is of severity-weighted open claims per dollar, $S O / I$.)
+the book's excess times the ratio of open claims per dollar of incurred, account to book. For an account-year with an open claim, and $f \ne 1$, it equals the open-ratio rule $(f - 1)\, o / o_\text{book}$ if and only if the account's reported incurred per claim equals the book's, $I/n = I_\text{book}/n_\text{book}$; with no open claim, or $f = 1$, both forms give a factor of 1 whatever the incurred per claim. (Across accident years of one column, the ratio is of severity-weighted open claims per dollar, $S O / I$.)
 
 **Proof.** With $M = 0$ and $c = 0$, $\hat U / I - 1 = d S O / I$, and $dS = (f-1) I_\text{book}/O_\text{book}$ from the balance. Writing $O/I = o \cdot n/I$ and $O_\text{book}/I_\text{book} = o_\text{book}\, n_\text{book}/I_\text{book}$, the ratio equals $o/o_\text{book}$ times $(I_\text{book}/n_\text{book}) / (I/n)$, which is 1 exactly when incurred per claim is equal. $\square$
 
