@@ -211,7 +211,7 @@ def test_the_commands_run_on_a_small_study_and_reproduce_its_stored_results(tmp_
     )
     assert len(stored) == 4 * 80
     text = (tmp_path / "paper" / "tables" / "drivers.md").read_text()
-    assert "all 4 replicate books (320 accounts)" in text
+    assert "all 4 replicate portfolios (320 accounts)" in text
     assert "bands 5, 10, 25 pooled (172 accounts)" in text
     for name in ("drivers-by-band", "drivers-by-incurred", "drivers-by-open-ratio"):
         assert (tmp_path / "paper" / "tables" / f"{name}.tex").exists()

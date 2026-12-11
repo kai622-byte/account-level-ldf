@@ -9,7 +9,7 @@
 \usepackage[authoryear,round]{natbib}
 \usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!45!black]{hyperref}
-\hypersetup{pdftitle={Applying Book Loss Development Factors to One Account: An Adjustment by Open and Reported Claim Counts}}
+\hypersetup{pdftitle={Applying Portfolio Loss Development Factors to One Account: An Adjustment by Open and Reported Claim Counts}}
 \usepackage{microtype}
 \usepackage{flafter}
 \usepackage[section]{placeins}
@@ -25,7 +25,7 @@
 \newcommand{\Prob}{\mathbb{P}}
 \newcommand{\Var}{\operatorname{Var}}
 \newcommand{\Cov}{\operatorname{Cov}}
-\newcommand{\ob}{o_{\mathrm{book}}}
+\newcommand{\ob}{o_{\mathrm{port}}}
 \newcommand{\est}[1]{\texttt{#1}}
 \newcommand{\repo}{\url{https://github.com/kai622-byte/account-level-ldf}}
 \newcommand{\file}[1]{{\small\path{#1}}}
@@ -42,7 +42,7 @@
 \setcounter{bottomnumber}{2}
 \setcounter{totalnumber}{5}
 
-\title{Applying Book Loss Development Factors to One Account:\\
+\title{Applying Portfolio Loss Development Factors to One Account:\\
 An Adjustment by Open and Reported Claim Counts}
 \author{[Author]}
 \date{December 2026}
@@ -51,31 +51,31 @@ An Adjustment by Open and Reported Claim Counts}
 \maketitle
 
 \begin{abstract}
-\noindent A book's age-to-ultimate loss development factor is an average over the book's mix of
+\noindent A portfolio's age-to-ultimate loss development factor is an average over the portfolio's mix of
 closed, open and unreported claims. Applied to one small account it loads the account with the
-book's average development whatever the account's own mix. This paper splits an account-year's
+portfolio's average development whatever the account's own mix. This paper splits an account-year's
 remaining development into development per open claim, a load per closed claim and the cost of
-claims not yet reported, each priced from the book's reported incurred, open count and reported
+claims not yet reported, each priced from the portfolio's reported incurred, open count and reported
 count triangles. Under Poisson arrivals and identically distributed claim paths the estimator is
-the expected ultimate given the account's open and closed counts; the book factor is unbiased on
+the expected ultimate given the account's open and closed counts; the portfolio factor is unbiased on
 average but biased given those counts, with a coefficient whose sign is characterized; and the
 open-ratio rule of thumb holds per dollar of incurred, not per claim. The gain has a closed form.
 The expected squared difference between the two estimates is the expected reported count times
 three variances of one claim, of its incurred, of its status and of the count itself, and it is
-the book factor's extra mean squared error when case incurred and remaining development are
+the portfolio factor's extra mean squared error when case incurred and remaining development are
 uncorrelated within a status class. With known parameters the relative gain does not depend on
 account size, and the adjustment deserves full weight unless accounts differ in severity, in
-which case the book factor earns a credibility in the account's expected claim count. The count
+which case the portfolio factor earns a credibility in the account's expected claim count. The count
 identities and the algebra are checked in Lean~4; the statements about claim paths rest on paper
 proofs and one cited theorem. A claim-level simulation with a selection rule fixed in advance
 tests the assumptions the proofs take as given: the estimator had about 36\% less mean squared
-error than the book factor on the selection half of the replicate books, for accounts of 2 to 25
-expected claims a year, and removed the book factor's bias across open-share strata, but the
-selection is fragile, and on the other half its margin over a 75\% blend with the book factor was
+error than the portfolio factor on the selection half of the replicate portfolios, for accounts of 2 to 25
+expected claims a year, and removed the portfolio factor's bias across open-share strata, but the
+selection is fragile, and on the other half its margin over a 75\% blend with the portfolio factor was
 within one standard error of zero. Other liability occurrence triangles from the public statutory
-statements of two insurers give the book-level quantities on real data. They differ sharply from
+statements of two insurers give the portfolio-level quantities on real data. They differ sharply from
 the simulated baseline: case-incurred factors to ultimate at 12 months of 7 to 16 against 1.6,
-and development per open claim of 2.6 to 3.1 units against 0.6. Those triangles are books with no
+and development per open claim of 2.6 to 3.1 units against 0.6. Those triangles are portfolios with no
 accounts in them, and their claim counts are not on the basis of their loss amounts, so they
 ground the calibration and cannot test the account-level comparison, which rests on simulated
 accounts. Code, proofs and data are at \repo.
@@ -87,44 +87,44 @@ An actuary who must develop one account's losses, for an experience-rated or los
 program or for a single large risk, usually holds two things: a few years of the account's own
 reported losses and claim counts, and loss development factors (LDFs) fitted on triangles that
 aggregate tens of accounts. The standard step is to multiply the account's reported incurred at
-age $j$ by the book's age-to-ultimate factor $f(j)$.
+age $j$ by the portfolio's age-to-ultimate factor $f(j)$.
 
-The book factor is an average over the book's mix of claims at age $j$: some closed, some open,
-some not yet reported. One account's mix differs from the book's by chance, and the difference
+The portfolio factor is an average over the portfolio's mix of claims at age $j$: some closed, some open,
+some not yet reported. One account's mix differs from the portfolio's by chance, and the difference
 grows as the account gets smaller. An account with ten reported claims and none open at 12 months
-has nothing left to develop on its known claims, yet the book factor loads it with the book's
+has nothing left to develop on its known claims, yet the portfolio factor loads it with the portfolio's
 average open-claim development. At the same reported incurred, an account with more open claims
-than the book's share gets too little. Practitioners know this and adjust informally.
+than the portfolio's share gets too little. Practitioners know this and adjust informally.
 \citet{bradley2011} lists, among common mistakes, ``applying an incurred loss development factor
 to only the open case reserves or a few selected open claims.'' The rule that motivated this work
-scales the book factor's excess over one by the account's open share of reported claims relative
-to the book's, the \emph{open-ratio rule}:
+scales the portfolio factor's excess over one by the account's open share of reported claims relative
+to the portfolio's, the \emph{open-ratio rule}:
 $1 + (f(j) - 1)\, o/\ob$.
 
 The questions are these. What should replace $f(j)$ for one account, using only what the actuary
-holds? Is the book factor biased for an account once its claim status is known, in which
+holds? Is the portfolio factor biased for an account once its claim status is known, in which
 direction, and by how much? How much mean squared error does the adjustment remove, and how much
 of it should be applied? Is the open-ratio rule right? Where do the account's unreported claims
-come from? And what do the assumptions cost when they fail, and what do the book-level quantities
-look like on a real book?
+come from? And what do the assumptions cost when they fail, and what do the portfolio-level quantities
+look like on a real portfolio?
 
 The paper answers by deduction where it can. The contributions, stated as narrowly as the
 evidence allows:
 \begin{enumerate}[leftmargin=*]
 \item \emph{An estimator from three triangles.} The ultimate of an account-year is its reported
 incurred plus development per open claim, a load per closed claim and the cost of expected
-unreported claims, all in units of the book's ultimate loss per claim for the accident year
+unreported claims, all in units of the portfolio's ultimate loss per claim for the accident year
 (Section~\ref{sec:model}). Development per open claim is calibrated so that each age column of
-the book reproduces its chain-ladder ultimates.
+the portfolio reproduces its chain-ladder ultimates.
 \item \emph{Results under a marked Poisson model} (Section~\ref{sec:results}): the estimator is
 the conditional expectation given the account's counts, and given its incurred as well exactly
 when development within a status class does not depend on the current incurred; an expression
-for the bias of the book factor given the counts, and the condition under which its sign
+for the bias of the portfolio factor given the counts, and the condition under which its sign
 reverses; the open-ratio rule as the per-dollar special case, with a counterexample to the
 per-claim form; and the credibility form of the unreported count.
 \item \emph{The gain in closed form} (Section~\ref{sec:gain}): the mean squared errors of the
-book factor and of the adjustment as moments of one claim, the three sources of the difference
-between them, the exact assumption under which the difference is the book factor's extra error,
+portfolio factor and of the adjustment as moments of one claim, the three sources of the difference
+between them, the exact assumption under which the difference is the portfolio factor's extra error,
 and the weight between the two estimates that minimizes mean squared error, within the model and
 when accounts differ in severity.
 \item \emph{Three statements on what the triangles identify} (Section~\ref{sec:identification}).
@@ -134,30 +134,30 @@ not; the boundary is given result by result. The findings as a whole are proved 
 \item \emph{A simulation study as a test of the assumptions}, with the selection rule fixed
 before any scored run (Section~\ref{sec:simulation}), including the result that weakens the
 selection, the scenarios in which the adjustment hurts, and a decomposition of where the
-adjusted factor departs from the book factor.
-\item \emph{The book-level quantities on real triangles} (Section~\ref{sec:real}): other
+adjusted factor departs from the portfolio factor.
+\item \emph{The portfolio-level quantities on real triangles} (Section~\ref{sec:real}): other
 liability occurrence, from the public statutory statements of two insurers, with a
 reconciliation of the extracted data, a finding on the basis of the claim counts, a backtest at
-book level, and a simulated scenario fitted to the real patterns.
+portfolio level, and a simulated scenario fitted to the real patterns.
 \item \emph{A worked account and a local calculator}, with every table and figure regenerated by
 a command in a public repository (Section~\ref{sec:availability}).
 \end{enumerate}
 
 The ingredients are not new: marked Poisson claim processes, gamma-Poisson credibility and the
 chain ladder are standard. What the search of Section~\ref{sec:related} did not find is their
-assembly into an account-level adjustment by claim status, or a statement of when the book
+assembly into an account-level adjustment by claim status, or a statement of when the portfolio
 factor is biased for one account. The real triangles hold no accounts, so the comparison of the
-adjustment with the book factor for a small account is tested on simulated accounts only; the
+adjustment with the portfolio factor for a small account is tested on simulated accounts only; the
 limitations are collected in Section~\ref{sec:limitations}.
 
 \section{Model, estimator and calibration}\label{sec:model}
 
-\subsection{The book and the account}
+\subsection{The portfolio and the account}
 
 Accident years $i = 1, \dots, m$ are observed at ages $j_1 < \dots < j_m$ in months to one
-valuation date. The book supplies three cumulative triangles: reported incurred $I_{ik}$ (paid
+valuation date. The portfolio supplies three cumulative triangles: reported incurred $I_{ik}$ (paid
 plus case outstanding), open claim counts $O_{ik}$, and reported claim counts $n_{ik}$, which
-include claims closed without payment. Closed counts are $C_{ik} = n_{ik} - O_{ik}$. Book
+include claims closed without payment. Closed counts are $C_{ik} = n_{ik} - O_{ik}$. Portfolio
 exposure $E_i$ by accident year is optional. Volume-weighted all-year age-to-age factors on
 incurred with a tail factor give the age-to-ultimate factors $f(j_k)$; the same on reported
 counts gives $g(j_k)$ and the share of ultimate counts reported, $F(j_k) = 1/g(j_k)$. With $k_i$
@@ -189,7 +189,7 @@ r = \frac{\E[X \mid \text{unreported}]}{S}.
 \end{gather*}
 For an account-year, $\Lambda$ is its expected ultimate claim count, $\bar n = \Lambda F$ its
 expected reported count, $O$, $C$ and $N^U$ its open, closed and unreported counts, $n = O + C$,
-$o = O/n$ its open share, $I$ its reported incurred and $U$ its ultimate loss. The book factor is
+$o = O/n$ its open share, $I$ its reported incurred and $U$ its ultimate loss. The portfolio factor is
 the ratio of expectations $f = \E[U]/\E[I]$. All quantities depend on $j$.
 
 \begin{description}[leftmargin=2.2em,labelindent=0em,itemsep=2pt]
@@ -206,13 +206,13 @@ distributed with mean 1 and variance $1/K$, the same in all its accident years a
 of the claim paths. Given $\Theta$, A1 holds with intensity scaled by $\Theta$.
 \end{description}
 Ultimates and incurred amounts are assumed to have finite means, with $\E[I] > 0$. A2 does the
-work: it makes an account's open claims exchangeable with the book's open claims of the same
-age. It excludes accounts that differ from the book in settlement speed, case-reserve adequacy,
+work: it makes an account's open claims exchangeable with the portfolio's open claims of the same
+age. It excludes accounts that differ from the portfolio in settlement speed, case-reserve adequacy,
 severity or the way counts are recorded, and calendar-year effects that move all open claims
 together. A3 excludes case reserves that track final size, which is the usual situation; the
-simulation's baseline violates it on purpose. Under A1 and A2 the book, a union of independent
+simulation's baseline violates it on purpose. Under A1 and A2 the portfolio, a union of independent
 account-years, obeys the same model, so $p$, $F$, $S$, $s_O$, $s_C$, $d$, $c$, $r$ and $f$ are
-book quantities that apply to every account.
+portfolio quantities that apply to every account.
 
 \subsection{The estimator}
 
@@ -233,9 +233,9 @@ d(j) = \frac{\sum_i \bigl[\, U_i - I_{ik} - c(j)\, S_i\, C_{ik} - r(j)\, S_i\, (
 {\sum_i S_i\, O_{ik}} .
 \end{equation}
 This is the dollar balance of the column: with $N_i - n_{ik}$ as the unreported count of each
-book cell, the estimator applied to the column's cells returns $\sum_i U_i$. An age whose book
+portfolio cell, the estimator applied to the column's cells returns $\sum_i U_i$. An age whose portfolio
 open count is below a minimum (10 by default) takes $d$ pooled with earlier ages. $d$ is not
-floored: a negative value says the book's case reserves at that age are redundant on average
+floored: a negative value says the portfolio's case reserves at that age are redundant on average
 given the assumed $c$ and $r$, and flooring would break the balance.
 
 \paragraph{Unreported counts.} With exposure, for an account with rows $y$ in accident years
@@ -260,7 +260,7 @@ Proofs are given in outline. Full proofs are in the repository:
 \file{docs/research/methodology.md} (results P1 to P9, whose labels are given in parentheses
 below) and \file{docs/research/adjustment-proof.md} (Propositions~\ref{prop:thinning}
 to~\ref{prop:credibility}, step by step). The closed-form gain of Section~\ref{sec:gain} is
-steps 7 and 8 of the second document. The proofs treat the book quantities as known; what
+steps 7 and 8 of the second document. The proofs treat the portfolio quantities as known; what
 the triangles can recover of them is the subject of Section~\ref{sec:identification}.
 
 \subsection{The conditional expectation}
@@ -323,7 +323,7 @@ unreported. (b) At fixed $I$, $n$ and $M$, moving $k$ claims from closed to open
 by $(d - c)\, S\, k$.
 \end{corollary}
 
-\subsection{The bias of the book factor}
+\subsection{The bias of the portfolio factor}
 
 \begin{proposition}[bias given the counts; P3]\label{prop:bias}
 Under A1 and A2 with $\Lambda$ known:
@@ -356,22 +356,22 @@ Divide \eqref{eq:biasdollars} by $n$, put $O = on$, $C = (1 - o)n$ and $M = \bar
 subtract \eqref{eq:balance}. (c) is the binomial law of Proposition~\ref{prop:thinning}.
 \end{proof}
 
-The book factor allots $(f - 1)$ of development to every dollar of reported incurred. Moving one
+The portfolio factor allots $(f - 1)$ of development to every dollar of reported incurred. Moving one
 reported claim from closed to open raises the account's expected remaining development by
-$(d - c)S$ and raises what the book factor allots by $(f - 1)(s_O - s_C)$, because the open claim
-carries more incurred. $\kappa$ is the part the book factor misses. When $\kappa > 0$ the book
-factor overstates an account with a smaller open share than the book's and understates one with
-a larger share. The standard deviation falls only with $\sqrt{n}$: for a book with reported
+$(d - c)S$ and raises what the portfolio factor allots by $(f - 1)(s_O - s_C)$, because the open claim
+carries more incurred. $\kappa$ is the part the portfolio factor misses. When $\kappa > 0$ the portfolio
+factor overstates an account with a smaller open share than the portfolio's and understates one with
+a larger share. The standard deviation falls only with $\sqrt{n}$: for a portfolio with reported
 counts in the thousands the term is negligible, and for an account with ten reported claims it
 is not. The second term is the unreported part: applying $f$ to an account scales its unreported
 claims with its own reported count. Over the account-years with a reported claim that term has
 mean $rSM\,\Prob(n = 0)$ in dollars, which the account-years with no reported claim, where the
-book factor returns zero, offset exactly.
+portfolio factor returns zero, offset exactly.
 
 For illustration, take the generic 12-month values $F = 0.85$, $\ob = 0.45$, $f = 1.60$, $c = 0$,
 $r = 1$. Then \eqref{eq:balance} gives $d = 0.588$. If open claims carry 2.5 times the incurred
 of closed claims, $s_C = 0.439\,S$, $s_O = 1.097\,S$ and $\kappa = 0.193\,S$. An account-year
-with its expected ten reported claims, none open, has expected ultimate $6.15\,S$; the book
+with its expected ten reported claims, none open, has expected ultimate $6.15\,S$; the portfolio
 factor gives $7.02\,S$, too high by $0.87\,S$, or 14\%.
 
 \begin{proposition}[sign of the coefficient; P3(d)]\label{prop:sign}
@@ -397,46 +397,46 @@ collecting $s_O$ and $s_C$ gives the closed form.
 
 The sign reverses when open claims carry more extra incurred, relative to closed claims, than
 they have extra need: on the right of $\rho > \rho^*$ is an open claim's own development plus a
-per-reported-claim share of the unreported cost, over the same for a closed claim. The book
+per-reported-claim share of the unreported cost, over the same for a closed claim. The portfolio
 factor then understates an account with no open claims. This takes large case incurred on open
-claims against small closed claims, for instance a book in which many claims close without
+claims against small closed claims, for instance a portfolio in which many claims close without
 payment. At the values of the illustration $\rho^* = 4.33$.
 
 \subsection{The open-ratio rule}
 
 \begin{proposition}[the rule holds per dollar; P4]\label{prop:openratio}
 Take an age at which nothing remains unreported ($F = 1$, $M = 0$) and $c = 0$. Then
-$(f - 1)\, I_{\mathrm{book}} = d\,S\,O_{\mathrm{book}}$ for the book's expected incurred and open
+$(f - 1)\, I_{\mathrm{port}} = d\,S\,O_{\mathrm{port}}$ for the portfolio's expected incurred and open
 count, and for an account-year with $I \ne 0$,
 \begin{equation}\label{eq:perdollar}
-\frac{\hat U}{I} - 1 = (f - 1)\, \frac{O/I}{O_{\mathrm{book}}/I_{\mathrm{book}}} .
+\frac{\hat U}{I} - 1 = (f - 1)\, \frac{O/I}{O_{\mathrm{port}}/I_{\mathrm{port}}} .
 \end{equation}
 For an account-year with an open claim and $f \ne 1$, this equals the per-claim rule
 $(f - 1)\, o/\ob$ if and only if the account's reported incurred per reported claim equals the
-book's.
+portfolio's.
 \end{proposition}
 
 \begin{proof}[Outline]
 With $p_U = 0$ and $c = 0$, the identities behind \eqref{eq:balance} reduce to the stated
 balance. Then $\hat U/I - 1 = dSO/I$, and
-$\frac{O/I}{O_{\mathrm{book}}/I_{\mathrm{book}}}
-= \frac{o}{\ob} \cdot \frac{I_{\mathrm{book}}/n_{\mathrm{book}}}{I/n}$.
+$\frac{O/I}{O_{\mathrm{port}}/I_{\mathrm{port}}}
+= \frac{o}{\ob} \cdot \frac{I_{\mathrm{port}}/n_{\mathrm{port}}}{I/n}$.
 \end{proof}
 
-Equation~\eqref{eq:perdollar} also holds with the book's observed column totals when $d$ comes
+Equation~\eqref{eq:perdollar} also holds with the portfolio's observed column totals when $d$ comes
 from \eqref{eq:calibration}, which is then the balance itself. The per-claim rule fails in the
 cases it is meant for: by Proposition~\ref{prop:thinning} the expected incurred per reported
 claim of an account with open share $o$ is $o\,s_O + (1 - o)\,s_C$, which differs from the
-book's whenever $o \ne \ob$ and $s_O \ne s_C$.
+portfolio's whenever $o \ne \ob$ and $s_O \ne s_C$.
 
 \begin{example}[two claims]\label{ex:twoclaims}
-Closed claims sit at 1. Open claims sit at 3 and develop to 4. Half the book's claims are open
-and nothing is unreported, so per pair of claims the book has incurred 4 and ultimate 5:
+Closed claims sit at 1. Open claims sit at 3 and develop to 4. Half the portfolio's claims are open
+and nothing is unreported, so per pair of claims the portfolio has incurred 4 and ultimate 5:
 $f = 5/4$ and $\ob = 1/2$. An account whose claims are all open has true factor $4/3$. Per
-dollar, the account has one open claim per 3 of incurred against the book's one per 4, and
+dollar, the account has one open claim per 3 of incurred against the portfolio's one per 4, and
 \eqref{eq:perdollar} gives $1 + \tfrac14 \cdot \tfrac{1/3}{1/4} = \tfrac43$. Per claim, the rule
 gives $1 + \tfrac14 \cdot \tfrac{1}{1/2} = \tfrac32$. It overstates because the account's
-incurred per claim, 3, exceeds the book's, 2.
+incurred per claim, 3, exceeds the portfolio's, 2.
 \end{example}
 
 \subsection{Unreported counts}
@@ -465,10 +465,10 @@ proportional to $\theta^{\sum n_y} e^{-\theta A}$, and the gamma prior is conjug
 reported data with mean $\Theta N^0_y (1 - F_y)$; the tower property gives (b).
 \end{proof}
 
-Scaling the unreported count by the account's own reported count, as the book factor does, is
+Scaling the unreported count by the account's own reported count, as the portfolio factor does, is
 the $K \to 0$ end applied one year at a time. It is right only if account frequencies are so
 dispersed that the account's own count deserves full weight. $K$ is the reciprocal of the
-squared coefficient of variation of account frequency around the book's; the default $K = 10$
+squared coefficient of variation of account frequency around the portfolio's; the default $K = 10$
 corresponds to about 32\%. With frequency known, reported and unreported counts are independent;
 under A4 they are positively correlated, $\Cov(n, N^U) = \Var(\Theta)\, \Lambda^2 F (1 - F)$.
 
@@ -476,7 +476,7 @@ under A4 they are positively correlated, $\Cov(n, N^U) = \Var(\Theta)\, \Lambda^
 
 Section~\ref{sec:results} says what the estimator is. This section says what it is worth: the
 mean squared error of both estimates as moments of one claim, and the weight to put on each.
-Throughout, $B = fI$ is the book-factor estimate and $\hat U^*$ the estimator with the true
+Throughout, $B = fI$ is the portfolio-factor estimate and $\hat U^*$ the estimator with the true
 parameters and $M = \Lambda(1 - F)$. Full proofs are steps 7 and 8 of
 \file{docs/research/adjustment-proof.md}.
 
@@ -492,7 +492,7 @@ $(I, O, C)$ and exposure, in particular $B = fI$,
 
 This is the orthogonality of the conditional expectation \citep[Theorem~4.1.15]{durrett2019}
 applied to Proposition~\ref{prop:conditional}. It orders the estimators without saying by how
-much. For the book factor both terms can be evaluated, and the assumption can be weakened.
+much. For the portfolio factor both terms can be evaluated, and the assumption can be weakened.
 
 Within the open class and within the closed class write $\sigma_O^2, \sigma_C^2$ for the
 variance of $I_{\mathrm{claim}}$, $\omega_O^2, \omega_C^2$ for the variance of the remaining
@@ -509,20 +509,20 @@ v &= \ob\,\omega_O^2 + (1-\ob)\,\omega_C^2 + \frac{1-F}{F}\,m_U, \qquad
 \end{equation}
 
 \begin{proposition}[the gain in closed form]\label{prop:gain}
-Under A1 and A2 with $\Lambda$ and the book quantities known, for one account-year with expected
+Under A1 and A2 with $\Lambda$ and the portfolio quantities known, for one account-year with expected
 reported count $\bar n$:
 \begin{enumerate}[label=(\alph*),leftmargin=2em]
 \item $\E[(B - \hat U^*)^2] = \bar n\, g$;
 \item $\E[(\hat U^* - U)^2] = \bar n\, v$;
 \item $\E[(B - U)^2] = \bar n\,(v + g - 2\chi)$;
-\item if $\chi = 0$, which A3 implies, the book factor's extra mean squared error is the squared
+\item if $\chi = 0$, which A3 implies, the portfolio factor's extra mean squared error is the squared
 difference,
 \begin{equation}\label{eq:gain}
 \E\bigl[(B - U)^2\bigr] - \E\bigl[(\hat U^* - U)^2\bigr]
 = \bar n\,\Bigl\{ (f-1)^2\bigl[\ob\,\sigma_O^2 + (1-\ob)\,\sigma_C^2\bigr]
 + \kappa^2\,\ob(1-\ob) + \Bigl(rS\,\frac{1-F}{F}\Bigr)^2 \Bigr\};
 \end{equation}
-\item the share of the book factor's mean squared error that the estimator removes is
+\item the share of the portfolio factor's mean squared error that the estimator removes is
 $(g - 2\chi)/(v + g - 2\chi)$, the same for every $\bar n$.
 \end{enumerate}
 \end{proposition}
@@ -546,16 +546,16 @@ $\Cov(I_{\mathrm{claim}}, D \mid \text{class}) = 0$ in both classes.
 \end{proof}
 
 The three terms of \eqref{eq:gain} are three variances of one claim, each a way an account
-differs from the book by chance. \emph{Incurred per claim}: given its counts an account's
-reported incurred still varies with the sizes of its claims, and the book factor multiplies that
+differs from the portfolio by chance. \emph{Incurred per claim}: given its counts an account's
+reported incurred still varies with the sizes of its claims, and the portfolio factor multiplies that
 variation by $f - 1$. \emph{Open share}: the binomial variance of one claim's status times the
 square of the coefficient of Proposition~\ref{prop:bias}; this is the only term in which the
 account's open count appears. \emph{Reported count}: the Poisson variance of the reported count
-times the square of the unreported cost per reported claim, because the book factor scales
+times the square of the unreported cost per reported claim, because the portfolio factor scales
 unreported claims with the reported count.
 
 Three points on the assumptions. Parts (a) to (c) need only A1 and A2: the squared difference
-between the two estimates, the estimator's own error and the book factor's error are what
+between the two estimates, the estimator's own error and the portfolio factor's error are what
 \eqref{eq:gvchi} says whether or not A3 holds. Part (d) needs $\chi = 0$, which is weaker than
 A3: A3 forbids any relation between a claim's current incurred and its remaining development
 within a status class, and $\chi$ sees only the linear one. And when $\chi \neq 0$ the extra
@@ -570,8 +570,8 @@ gain, because both errors are proportional to $\bar n$.
 \centering\footnotesize
 \setlength{\tabcolsep}{2pt}
 \caption{Proposition~\ref{prop:gain} against simulation, one account-year of ten expected claims,
-in units of $S^2$. Closed-form values use class moments measured on ten simulated books of about
-200,000 claims each, with the spread over those books in parentheses; simulated values are means
+in units of $S^2$. Closed-form values use class moments measured on ten simulated portfolios of about
+200,000 claims each, with the spread over those portfolios in parentheses; simulated values are means
 over 600,000 account-years with their standard errors. T0 satisfies A1 to A3; S0, the baseline of
 Section~\ref{sec:simulation}, breaks A3.}\label{tab:gaincheck}
 \input{tables/closed-form-check.tex}
@@ -581,7 +581,7 @@ Section~\ref{sec:simulation}, breaks A3.}\label{tab:gaincheck}
 \centering\footnotesize
 \setlength{\tabcolsep}{3.2pt}
 \caption{The three terms of $g$ as shares of the squared difference; the covariance term
-$\bar n\chi$ in units of $S^2$; the share of the book factor's mean squared error removed,
+$\bar n\chi$ in units of $S^2$; the share of the portfolio factor's mean squared error removed,
 without the covariance term, by Proposition~\ref{prop:gain}(c) and in the simulation; and the
 best weight of Proposition~\ref{prop:weight} for one account-year.}\label{tab:gainterms}
 \input{tables/closed-form-terms.tex}
@@ -592,7 +592,7 @@ Tables~\ref{tab:gaincheck} and~\ref{tab:gainterms} check the proposition numeric
 take no part in its selection. Under T0 the largest gap between closed form and simulation over
 the five ages and three quantities is 1.3 standard errors, and under S0 2.4; claim sizes are
 heavy-tailed, so the standard errors are themselves noisy, more so under S0. Under T0 the
-estimator removes 42\% of the book factor's mean squared error at 12 months and 16\% at 60
+estimator removes 42\% of the portfolio factor's mean squared error at 12 months and 16\% at 60
 months. Incurred per claim is 84.5\% of the squared difference at 12 months and the open share
 12.9\%; by 60 months the order has reversed, 26.0\% against 73.9\%, because $f - 1$ shrinks with
 age and $\kappa$ does not. The reported-count term is never more than 2.6\%.
@@ -602,7 +602,7 @@ depends on current incurred. But the linear relation is weak and of the other si
 correlation between an open claim's incurred and its remaining development is $+0.01$ at 12
 months and falls to $-0.26$ at 60 months, so $\chi$ is indistinguishable from zero at 12 months
 and negative afterwards, and the gain is larger than \eqref{eq:gain} alone would give: 19.4\% of
-the book factor's error at 36 months by part (c), against 15.0\% without the covariance term and
+the portfolio factor's error at 36 months by part (c), against 15.0\% without the covariance term and
 18.2\% in the simulation. The study's stored S0 results, with estimated parameters and five-year
 totals, agree with the closed form within their errors: for accounts of five expected claims a
 year the squared difference is 337 in closed form against 350 (56) stored, in units of $10^{-4}$
@@ -624,10 +624,10 @@ best weight on the total is $1 - \sum_j \bar n_j\chi_j/\sum_j \bar n_j g_j$.
 \end{proposition}
 
 Within the model there is nothing to blend. A weight below one can be right only if the account
-departs from the model, and the departure that favours the book factor is in severity: the book
+departs from the model, and the departure that favours the portfolio factor is in severity: the portfolio
 factor charges development in proportion to the account's own incurred, so it follows an account
-whose claims are all larger or smaller than the book's, and the estimator, which prices counts at
-book severity, does not.
+whose claims are all larger or smaller than the portfolio's, and the estimator, which prices counts at
+portfolio severity, does not.
 
 \begin{description}[leftmargin=2.2em,labelindent=0em,itemsep=2pt]
 \item[A5 (account severity).] The account has a relativity $\Psi > 0$ with mean 1 and variance
@@ -636,8 +636,8 @@ its claims is $\Psi$ times the amount of a claim drawn as in A2. Status and timi
 unaffected.
 \end{description}
 
-\begin{proposition}[credibility for the book factor]\label{prop:severity}
-Under A1, A2 and A5 with $\Lambda$ and the book quantities known, let
+\begin{proposition}[credibility for the portfolio factor]\label{prop:severity}
+Under A1, A2 and A5 with $\Lambda$ and the portfolio quantities known, let
 $q = \ob(\sigma_O^2 + s_O^2) + (1-\ob)(\sigma_C^2 + s_C^2)$ and
 $\bar s = \ob s_O + (1-\ob)s_C$ be the second moment and the mean of reported incurred per
 reported claim, and $\lambda = (f-1)S\,(d\,\ob s_O + c\,(1-\ob)s_C)$. The weight on $\hat U^*$
@@ -646,7 +646,7 @@ that minimizes $\E[(W_w - U)^2]$ for one account-year is
 w^* = \frac{g - \chi + \tau^2\bigl[(f-1)^2 q - \lambda - \chi\bigr]}
 {g + \tau^2 (f-1)^2\bigl(q + \bar n\,\bar s^{\,2}\bigr)},
 \end{equation}
-and with $\chi = 0$ the weight on the book factor is
+and with $\chi = 0$ the weight on the portfolio factor is
 \begin{equation}\label{eq:credibilityweight}
 1 - w^* = \frac{\bar n + k_0}{\bar n + k}, \qquad
 k = \frac{g}{\tau^2(f-1)^2\bar s^{\,2}} + \frac{q}{\bar s^{\,2}}, \qquad
@@ -662,12 +662,12 @@ unscaled amounts, and their second moments follow from Proposition~\ref{prop:gai
 $I^0$ being a compound Poisson sum with mean $\bar n\bar s$ and variance $\bar n q$.
 \end{proof}
 
-The weight on the book factor is a credibility in the account's expected reported count. The
+The weight on the portfolio factor is a credibility in the account's expected reported count. The
 squared error the estimator makes by ignoring $\Psi$ on $\bar n$ claims grows with $\bar n^2$,
-and the squared difference $\bar n g$ that the book factor adds grows with $\bar n$; $k$ is the
-ratio of the second to the variance $\tau^2(f-1)^2\bar s^{\,2}$ of what the book factor captures,
+and the squared difference $\bar n g$ that the portfolio factor adds grows with $\bar n$; $k$ is the
+ratio of the second to the variance $\tau^2(f-1)^2\bar s^{\,2}$ of what the portfolio factor captures,
 plus $q/\bar s^{\,2}$. As $\tau \to 0$ the weight on the estimator is 1, and for a large account
-the book factor gets nearly all of it. The form is that of \citeauthor{buhlmann1967}'s
+the portfolio factor gets nearly all of it. The form is that of \citeauthor{buhlmann1967}'s
 (\citeyear{buhlmann1967}) credibility, here between two estimators of one account's ultimate.
 
 \begin{table}[!htb]
@@ -675,9 +675,9 @@ the book factor gets nearly all of it. The form is that of \citeauthor{buhlmann1
 \caption{The weight on the estimator that minimizes the mean squared error of the five-year
 total, by band of expected claims a year. Closed form: the several-year form of
 \eqref{eq:severityweight} with the S0 class moments and the run's account severity coefficient of
-variation $\tau$. Stored: the least-squares weight between the study's stored \est{book-factor}
-and \est{status} estimates, all 1,000 books, standard errors from resampling whole
-books.}\label{tab:weights}
+variation $\tau$. Stored: the least-squares weight between the study's stored \est{portfolio-factor}
+and \est{status} estimates, all 1,000 portfolios, standard errors from resampling whole
+portfolios.}\label{tab:weights}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llccccccc@{}}
 \toprule
@@ -705,28 +705,28 @@ heavy-tailed claims. The closed form's own S0 value, 1.018, carries a standard e
 from the measured moments.
 
 So the choice between the full adjustment and a 75\% blend, which the simulation study could not
-settle, depends on three things. The first is $\chi$: a book in which case incurred and remaining
+settle, depends on three things. The first is $\chi$: a portfolio in which case incurred and remaining
 development of open claims are positively related lowers the weight, by the same amount at every
 size. The second is the dispersion of account severity together with the account's size: for
 accounts of 2 to 25 expected claims a year the weight by \eqref{eq:severityweight} is 1.00 to
 0.84 at $\tau = 0.25$ and 0.95 to 0.59 at $\tau = 0.5$. The third is the cost of being wrong,
 $(1-w)^2 g/v$: at $w = 0.75$ it is 4.2\% of the estimator's error in S0 and 3.4\% in T0, small
 against the sampling error of a mean squared error with heavy-tailed claims. Neither $\chi$ nor
-$\tau$ is identified by the book's three triangles: $\tau$ needs incurred by account across
+$\tau$ is identified by the portfolio's three triangles: $\tau$ needs incurred by account across
 accounts, and $\chi$ needs claim-level data. The model has a limit that matters in practice. A5
 scales case incurred and development alike, so the account's incurred carries its severity; if
 accounts differ instead in case-reserve adequacy, incurred is low exactly where development is
-high and the book factor is misled, and in the study's runs with that departure (S11) the estimator
-scored better than both the book factor and the blend.
+high and the portfolio factor is misled, and in the study's runs with that departure (S11) the estimator
+scored better than both the portfolio factor and the blend.
 
 \section{What the three triangles identify}\label{sec:identification}
 
-The results so far take the book quantities as known. A book supplies triangles, and this
+The results so far take the portfolio quantities as known. A portfolio supplies triangles, and this
 section says what they determine.
 
-\begin{proposition}[the calibration preserves the book; P6]\label{prop:preserve}
+\begin{proposition}[the calibration preserves the portfolio; P6]\label{prop:preserve}
 Fix an age and calibrate $d$ by \eqref{eq:calibration} with any $c$ and $r$. If account rows
-partition every book cell of that column and each row's unreported count is an exposure share of
+partition every portfolio cell of that column and each row's unreported count is an exposure share of
 the cell's, $M_{aik} = w_{ai}(N_i - n_{ik})$ with $\sum_a w_{ai} = 1$, then the row estimates sum
 to the column's chain-ladder ultimates, $\sum_i \sum_a \hat U_{aik} = \sum_i U_i$. With the
 credibility counts of \eqref{eq:credibility} the column total differs by
@@ -742,7 +742,7 @@ $\sum_i U_i = f(j_k) \sum_i I_{ik}$ and $\sum_i N_i = g(j_k) \sum_i n_{ik}$. The
 for each age column, not for each accident year.
 
 \begin{proposition}[the column balance cannot separate $d$, $c$ and $r$; P8]\label{prop:identify}
-(a) For any $c(j)$ and $r(j)$ with a positive book open count at $j$, \eqref{eq:calibration}
+(a) For any $c(j)$ and $r(j)$ with a positive portfolio open count at $j$, \eqref{eq:calibration}
 yields a $d(j)$ with which the estimator reproduces the column total. The column total therefore
 carries no information about $c$ and $r$ separately from $d$. (b) Separating the three requires
 the accident years of a column to differ in their mix of open, closed and unreported claims.
@@ -754,11 +754,11 @@ order $1/\sqrt{w}$.
 For (b), the mixes of different accident years at one age differ only by chance, and both the
 regressor differences and the regression errors are of order $\sqrt{w}$; the least-squares
 estimate of the components orthogonal to the common mix converges to a non-degenerate limit.
-A larger book makes the balance more precise but not the split. The late-report relativity $r$
+A larger portfolio makes the balance more precise but not the split. The late-report relativity $r$
 and the closed-claim load $c$ are therefore assumptions that the three triangles cannot check.
 
 \begin{proposition}[where the calibrated $d$ goes; P9]\label{prop:misallocation}
-Under A1 and A2, as the book's exposure grows, calibration at assumed $c, r$ with true values
+Under A1 and A2, as the portfolio's exposure grows, calibration at assumed $c, r$ with true values
 $d^*, c^*, r^*$ and correct tails gives
 \[
 \hat d(j) \to d^* + (c^* - c)\, \frac{1 - \ob}{\ob} + (r^* - r)\, \frac{1 - F}{F\, \ob} .
@@ -800,7 +800,7 @@ claims, which is the cited Proposition~3.8 of \citet{lastpenrose2017}; that the 
 class are independent draws from that class's law; and the conditional expectations, variances
 and covariances of dollar amounts built on it. Those rest on the paper proofs. Mathlib at this version has the Poisson
 distribution on the natural numbers but no Poisson point processes, so the marking theorem would
-have to be built from nothing. Nothing about estimating the book quantities from triangles
+have to be built from nothing. Nothing about estimating the portfolio quantities from triangles
 (Propositions~\ref{prop:preserve} to~\ref{prop:misallocation}) is formalized, nor is
 Proposition~\ref{prop:mse}; those results have paper proofs and the numerical checks of
 Sections~\ref{sec:gain} and~\ref{sec:design}.
@@ -879,10 +879,10 @@ hypotheses each theorem carries and whether the mathematics needs them.
 
 \section{Robustness to the assumptions: a simulation study}\label{sec:simulation}
 
-The proofs take three things as given: that an account's claims are draws from its book's claim
+The proofs take three things as given: that an account's claims are draws from its portfolio's claim
 process (A1 and A2), that development within a status class does not depend on current incurred
-where that is used (A3), and that the book quantities and the account's frequency are known. A
-book of tens of accounts estimates its quantities, real accounts differ from their book, and
+where that is used (A3), and that the portfolio quantities and the account's frequency are known. A
+portfolio of tens of accounts estimates its quantities, real accounts differ from their portfolio, and
 case reserves follow claim size. The study in this section measures what is left of the results
 when each of these fails, one at a time and in the documented ways. It is a test of robustness
 and not the source of the results, and all of its data are simulated. Its protocol, including
@@ -891,10 +891,10 @@ the rule that selects what the calculator applies, was fixed before any scored r
 \subsection{Design}\label{sec:design}
 
 \paragraph{Simulator.} Every claim is simulated to final closure as an event log (report, case
-estimate revisions, payments, closure, reopening) and valued at annual dates. A book has ten
+estimate revisions, payments, closure, reopening) and valued at annual dates. A portfolio has ten
 accident years and 80 accounts in bands of 2, 5, 10, 25, 50, 100 and 250 expected claims per
 accident year, holding 25, 25, 10, 8, 6, 4 and 2 accounts: 1,675 expected claims a year. Account
-exposure is level across years. The book's three triangles and each account's five latest
+exposure is level across years. The portfolio's three triangles and each account's five latest
 accident years, at ages 12 to 60 months, are all an estimator sees; truth is joined afterwards.
 Money is in units of the expected ultimate per claim, $S$.
 
@@ -904,7 +904,7 @@ do not depend on size; settlement is slower for larger claims; and a claim of me
 at 22\% of its ultimate, with larger claims reserved more adequately, so that development scales
 with current incurred and A3 fails. S0 was fitted to generic long-tail targets at 12, 24, 36, 48
 and 60 months: reported share $F$ of 0.85, 0.95, 0.98, 0.99 and 0.995; open share of 0.45, 0.30,
-0.18, 0.10 and 0.06; and factor $f$ of 1.60, 1.25, 1.12, 1.06 and 1.03. Measured on a book of
+0.18, 0.10 and 0.06; and factor $f$ of 1.60, 1.25, 1.12, 1.06 and 1.03. Measured on a portfolio of
 about 335,000 claims it has $s_O/s_C = 2.40$ and $\kappa = 0.223\,S$ at 12 months, with $\kappa$
 positive at every age.
 
@@ -927,11 +927,11 @@ S8-low, -high & Paid claims reopen with probability 0.05, 0.15 & qualifying \\
 S3a-low, -high & Account settlement speed, log-sd 0.3, 0.6 & stress \\
 S3b-low, -high & Closure lag after development is complete, mean 0.25, 0.75 years & stress \\
 S11-low, -high & Account case-reserve deficiency, log-sd 0.25, 0.5 & stress \\
-S4 & Case reserves deficient book-wide & stress \\
-S5 & Case reserves redundant book-wide: negative development at every age & stress \\
+S4 & Case reserves deficient portfolio-wide & stress \\
+S5 & Case reserves redundant portfolio-wide: negative development at every age & stress \\
 S6 & Reserves strengthen over calendar time & stress \\
 S12 & Settlement speeds up over calendar time & stress \\
-S9 & One account with 30\% of the book and a closure lag & stress \\
+S9 & One account with 30\% of the portfolio and a closure lag & stress \\
 S10 & Fast line: 94\% reported and 75\% of those closed by 12 months & stress \\
 S15 & Half of claims close without payment: $\kappa < 0$ at 12 months & stress \\
 S0-spread-low, -high & Claim size CV 1.65, 5.0 & sensitivity \\
@@ -945,37 +945,37 @@ T0 & Satisfies A1 to A3 exactly & theory \\
 qualifying runs vary what the assumptions allow or what the parameters $c$, $r$ and $K$ are
 meant to absorb. The stress runs break A2 in the documented ways open counts go wrong: accounts
 that settle or close at a different speed, case-reserve adequacy that differs by account or
-shifts over time, and a book in which the sign of $\kappa$ reverses.
+shifts over time, and a portfolio in which the sign of $\kappa$ reverses.
 
 \paragraph{Candidates and benchmarks.} Three candidates use only calculator inputs:
 \est{status}, equation \eqref{eq:estimator}; \est{status-severity}, which scales $d$, $c$ and
 $r$ by a credibility-weighted relativity of the account's incurred per reported claim to the
-book's; and \est{status-regression}, which fits $d$, $c$ and $r$ from the triangles' one-step
-changes in place of the column balance. The benchmarks without exposure are \est{book-factor},
+portfolio's; and \est{status-regression}, which fits $d$, $c$ and $r$ from the triangles' one-step
+changes in place of the column balance. The benchmarks without exposure are \est{portfolio-factor},
 $fI$; \est{known-count}, which is \est{status} with the account's open count replaced by the
-book's open share of its reported count, so that its gap to \est{status} isolates the open-claim
+portfolio's open share of its reported count, so that its gap to \est{status} isolates the open-claim
 term; \est{open-ratio}, the rule per claim; \est{open-dollar}, the rule per dollar with all of
-the book's development spread over open claims; and blends that put weight 0.25, 0.5 and 0.75 on
-\est{status} and the rest on \est{book-factor}. With exposure the benchmarks add Theisen's
+the portfolio's development spread over open claims; and blends that put weight 0.25, 0.5 and 0.75 on
+\est{status} and the rest on \est{portfolio-factor}. With exposure the benchmarks add Theisen's
 hybrid, Bornhuetter-Ferguson, Benktander and Cape Cod. Three ceilings read claim-level truth and
-are never selected: \est{status} with the true book parameters, the same with the account's own
+are never selected: \est{status} with the true portfolio parameters, the same with the account's own
 parameters, and \est{oracle-case}, which also prices each open claim from its case incurred and
 so bounds what a case outstanding triangle could add. All estimators run at $c = 0$, $r = 1$,
 $K = 10$ and the scenario's true tail factors.
 
-\paragraph{Replicates and scoring.} Each run has 1,000 replicate books from one master seed.
-Books with an even index form the \emph{selection half}; books with an odd index form the
+\paragraph{Replicates and scoring.} Each run has 1,000 replicate portfolios from one master seed.
+Portfolios with an even index form the \emph{selection half}; portfolios with an odd index form the
 \emph{reporting half}. Claim-level parameters and the two tuned settings come from a separate
-calibration run that shares no random stream with a scored book. A pilot of 100 baseline books
+calibration run that shares no random stream with a scored portfolio. A pilot of 100 baseline portfolios
 measured the standard error of the smallest band's score difference between \est{status} and
-\est{known-count} at 0.0112, which scales to 0.0035 at 1,000 books, within the target of 0.005
+\est{known-count} at 0.0112, which scales to 0.0035 at 1,000 portfolios, within the target of 0.005
 set beforehand. The error of an estimate is the estimate minus the realized ultimate, over the
-account's expected ultimate at book rates, on its five accident years combined. A \emph{cell} is
+account's expected ultimate at portfolio rates, on its five accident years combined. A \emph{cell} is
 one qualifying run at one band of 25 or fewer expected claims a year: 44 cells. A candidate's
-cell score is the log of its mean squared error over \est{book-factor}'s; the primary metric is
-the equal-weight mean of cell scores, with standard errors over replicate-book means. The slope
+cell score is the log of its mean squared error over \est{portfolio-factor}'s; the primary metric is
+the equal-weight mean of cell scores, with standard errors over replicate-portfolio means. The slope
 metric is the least-squares slope of signed error on the account's \emph{open ratio}, its open
-count over the open count the book's open share implies for its reported counts, both summed
+count over the open count the portfolio's open share implies for its reported counts, both summed
 over five years and grouped in eight strata.
 
 \paragraph{The rule fixed in advance.} The protocol was committed before the pilot and before
@@ -989,7 +989,7 @@ errors in S0 and not larger by more than three standard errors in any other qual
 qualifier with the lowest primary metric wins; qualifiers within 0.02 of the best are tied and
 the tie is resolved in the order \est{status}, \est{status-severity}, \est{status-regression}.
 If no candidate qualifies, the benchmark with the lowest primary metric is applied. Selection
-reads only the selection half. A stress run in which the winner is worse than \est{book-factor}
+reads only the selection half. A stress run in which the winner is worse than \est{portfolio-factor}
 by more than three standard errors becomes a stated limitation.
 
 \paragraph{Checks of the theory.} Each result of Section~\ref{sec:results} is also checked
@@ -1008,12 +1008,12 @@ says how.
 
 All numbers in this subsection are from \file{docs/research/simulation-findings.md}, which the
 study's report command regenerates. A score of $-0.36$ means about 30\% less mean squared error
-than the book factor.
+than the portfolio factor.
 
 \begin{table}[!htb]
 \centering\small
 \caption{Primary metric: mean over the 44 qualifying cells of the log of mean squared error
-relative to \est{book-factor}, with standard errors. Negative favours the estimator.}\label{tab:primary}
+relative to \est{portfolio-factor}, with standard errors. Negative favours the estimator.}\label{tab:primary}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
  & \multicolumn{2}{c}{Selection half} & \multicolumn{2}{c}{Reporting half} \\
@@ -1041,7 +1041,7 @@ Estimator & Without exposure & With exposure & Without exposure & With exposure 
 
 \paragraph{Selection.} On the selection half all three candidates qualified in both modes
 (Table~\ref{tab:primary}). \est{status} had a primary metric of $-0.443$ (0.023) without
-exposure and $-0.444$ (0.023) with it, about 36\% less mean squared error than the book factor
+exposure and $-0.444$ (0.023) with it, about 36\% less mean squared error than the portfolio factor
 on the qualifying cells. Its mean signed error in S0 was $+0.23\%$ (0.14\%); its margin over the
 closest benchmark, \est{blend-0.75}, was $-0.031$ (0.007); and its slope magnitude was below
 \est{known-count}'s by 0.089 (0.001). The three candidates were within the tie margin and the
@@ -1050,7 +1050,7 @@ its tuned minimum was ten accident years, which no step of a ten-year triangle h
 
 \paragraph{The same rule on the reporting half.} The selection does not fully hold. On the
 reporting half \est{status} scores $-0.365$ (0.018) without exposure and $-0.366$ (0.018) with
-it against the book factor, but its margin over \est{blend-0.75} is $-0.004$ (0.007) and
+it against the portfolio factor, but its margin over \est{blend-0.75} is $-0.004$ (0.007) and
 $-0.005$ (0.007), less than three standard errors. Applied to the reporting half, the rule would
 have qualified no candidate and fallen back to \est{blend-0.75}. The two halves' primary metrics
 differ by 0.079, with a combined standard error of 0.030: with heavy-tailed claims the standard
@@ -1061,12 +1061,12 @@ there; with them, 20\% more. Whether to apply the adjustment in full or at 75\% 
 this study; Section~\ref{sec:weight} derives what the choice depends on.
 
 \paragraph{Where the gain comes from.} \est{known-count}, which develops per reported claim at
-the book's open share and prices unreported claims separately but ignores the account's own open
+the portfolio's open share and prices unreported claims separately but ignores the account's own open
 count, already scores $-0.337$ (0.018) on the reporting half without exposure, against $-0.365$
-for \est{status}. Most of the gain over the book factor therefore comes from developing per
+for \est{status}. Most of the gain over the portfolio factor therefore comes from developing per
 claim count and treating unreported claims separately. The open-claim term adds the rest and
 does what Proposition~\ref{prop:bias} says it should for the bias (next paragraph). The
-per-claim open-ratio rule is worse than the book factor ($+0.278$), as
+per-claim open-ratio rule is worse than the portfolio factor ($+0.278$), as
 Proposition~\ref{prop:openratio} warns; the per-dollar form, \est{open-dollar}, is close to
 \est{status} ($-0.353$). Among the exposure-based benchmarks Bornhuetter-Ferguson is the closest
 ($-0.297$).
@@ -1079,13 +1079,13 @@ a year: mean signed error by open-ratio stratum. Each point is a stratum at its 
 the last stratum, 2 and above, holds 948 accounts and the others 1,918 to 8,655.}\label{fig:strata}
 \end{figure}
 
-\paragraph{Bias across open-share strata.} Figure~\ref{fig:strata} shows the baseline. The book
+\paragraph{Bias across open-share strata.} Figure~\ref{fig:strata} shows the baseline. The portfolio
 factor overstates accounts with few open claims, by $+4.0\%$ of expected ultimate in the lowest
 stratum, and understates those with many, by $-9.6\%$ in the highest. \est{known-count} is
-steeper, $+7.2\%$ to $-13.1\%$: it removes the partial credit the book factor gives through the
+steeper, $+7.2\%$ to $-13.1\%$: it removes the partial credit the portfolio factor gives through the
 higher incurred of open claims. \est{status} lies between $-0.5\%$ and $+0.4\%$ in seven strata
 and at $-2.6\%$ in the highest. The slopes of error on the open ratio are $-5.7\%$ (0.5\%) per
-unit for \est{book-factor}, $-9.2\%$ (0.4\%) for \est{known-count} and $-0.2\%$ (0.4\%) for
+unit for \est{portfolio-factor}, $-9.2\%$ (0.4\%) for \est{known-count} and $-0.2\%$ (0.4\%) for
 \est{status}. Across the qualifying runs the \est{status} slope stays between $-0.5\%$ and
 $+0.8\%$ except where the fixed $r = 1$ or $c = 0$ is wrong: $+2.1\%$ and $+4.5\%$ under severe
 late reports (S7-low, S7-high) and $+1.9\%$ under frequent reopening (S8-high), the
@@ -1101,7 +1101,7 @@ standard errors. Mean signed errors are within 0.4\% in every cell.}\label{tab:b
 \toprule
 Estimator & 2 & 5 & 10 & 25 & 50 & 100 & 250 \\
 \midrule
-\est{book-factor} & 51.2 (5.0) & 25.0 (1.3) & 22.1 (4.3) & 12.2 (0.5) & 9.1 (0.4) & 6.1 (0.2) & 4.0 (0.2) \\
+\est{portfolio-factor} & 51.2 (5.0) & 25.0 (1.3) & 22.1 (4.3) & 12.2 (0.5) & 9.1 (0.4) & 6.1 (0.2) & 4.0 (0.2) \\
 \est{known-count} & 47.9 (10.3) & 23.6 (2.3) & 19.5 (4.9) & 10.0 (0.4) & 7.1 (0.2) & 5.2 (0.2) & 3.6 (0.2) \\
 \est{open-dollar} & 47.5 (10.3) & 23.3 (2.2) & 19.5 (5.0) & 9.9 (0.4) & 7.1 (0.2) & 5.2 (0.2) & 3.5 (0.2) \\
 \est{blend-0.75} & 42.2 (5.3) & 22.4 (1.7) & 19.4 (5.0) & 9.8 (0.4) & 7.2 (0.3) & 5.1 (0.2) & 3.5 (0.2) \\
@@ -1112,22 +1112,22 @@ Estimator & 2 & 5 & 10 & 25 & 50 & 100 & 250 \\
 \end{table}
 
 \paragraph{By account size.} In the baseline \est{status} removes 14\%, 14\%, 23\% and 34\% of
-the book factor's mean squared error in bands 2, 5, 10 and 25 (Table~\ref{tab:bands}). In the
+the portfolio factor's mean squared error in bands 2, 5, 10 and 25 (Table~\ref{tab:bands}). In the
 smallest accounts most of the error is the randomness of claims yet to develop or be reported,
 which no estimator removes: the ceilings remove little more there. Across the 44 qualifying
-cells \est{oracle-case} removes on average 3.6 points more of the book factor's mean squared
-error than \est{status} with the true book parameters, most where accounts differ in severity.
+cells \est{oracle-case} removes on average 3.6 points more of the portfolio factor's mean squared
+error than \est{status} with the true portfolio parameters, most where accounts differ in severity.
 A fourth triangle of case outstanding would add a little. The differences between bands in
 the first sentence are within the standard errors of Table~\ref{tab:bands} and are not evidence
 that the gain grows with size: by Proposition~\ref{prop:gain} the share removed is the same at
 every size when the parameters are known, 41\% in closed form for the baseline's five-year total,
-against 21\%, 35\%, 27\% and 52\% in the stored results with the true parameters on all books
+against 21\%, 35\%, 27\% and 52\% in the stored results with the true parameters on all portfolios
 (\file{docs/paper/tables/closed-form.md}).
 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.8\textwidth]{figures/scores-by-run.pdf}
-\caption{\est{status} against \est{book-factor} by run: reporting half, with exposure, accounts
+\caption{\est{status} against \est{portfolio-factor} by run: reporting half, with exposure, accounts
 of 2 to 25 expected claims a year. Points are scores; bars are three standard errors either
 side.}\label{fig:scores}
 \end{figure}
@@ -1135,7 +1135,7 @@ side.}\label{fig:scores}
 \begin{table}[!htb]
 \centering\small
 \caption{Stress runs and sensitivities: reporting half, with exposure, bands 2 to 25. Scores of
-\est{status} against \est{book-factor} and against \est{known-count} (negative favours
+\est{status} against \est{portfolio-factor} and against \est{known-count} (negative favours
 \est{status}), slopes of error on the open ratio in percent of expected ultimate per unit, and
 the weight on \est{status} with the lowest error among 0, 0.25, 0.5, 0.75 and 1. Standard errors
 in parentheses.}\label{tab:stress}
@@ -1143,7 +1143,7 @@ in parentheses.}\label{tab:stress}
 \toprule
  & \multicolumn{2}{c}{Score of \est{status} against} & \multicolumn{2}{c}{Slope on open ratio, \%} & Best \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-Run & \est{book-factor} & \est{known-count} & \est{book-factor} & \est{status} & weight \\
+Run & \est{portfolio-factor} & \est{known-count} & \est{portfolio-factor} & \est{status} & weight \\
 \midrule
 S3a-low & $-0.474$ (0.047) & $-0.058$ (0.005) & $-7.2$ (0.4) & $-0.5$ (0.3) & 1 \\
 S3a-high & $-0.646$ (0.058) & $-0.148$ (0.009) & $-9.9$ (0.3) & $-0.3$ (0.2) & 1 \\
@@ -1166,51 +1166,51 @@ S0-exposure-error & $-0.526$ (0.072) & $-0.033$ (0.003) & $-4.8$ (0.5) & $+0.5$ 
 \end{table}
 
 \paragraph{Stress runs.} Figure~\ref{fig:scores} and Table~\ref{tab:stress} give the runs
-outside the rule. Two are stated limitations. Under book-wide redundant case reserves (S5),
-where development is negative and proportional to case size, \est{status} is worse than the book
+outside the rule. Two are stated limitations. Under portfolio-wide redundant case reserves (S5),
+where development is negative and proportional to case size, \est{status} is worse than the portfolio
 factor by $+0.062$ (0.005). When accounts keep claims open after their development has finished
 (S3b), the open count overstates what is left to develop: at the high strength \est{status}
-still beats the book factor, $-0.519$ (0.073), but is worse than \est{known-count} by $+0.033$
+still beats the portfolio factor, $-0.519$ (0.073), but is worse than \est{known-count} by $+0.033$
 (0.004), so the open-claim term itself hurts, and its slope turns to $+4.9\%$. At the low
 strength it ties with \est{known-count}. Where accounts differ in whole settlement speed (S3a)
-or case-reserve adequacy (S11), where case reserves are deficient book-wide (S4), or where
-reserving or settlement drifts over calendar time (S6, S12), \est{status} beats both the book
+or case-reserve adequacy (S11), where case reserves are deficient portfolio-wide (S4), or where
+reserving or settlement drifts over calendar time (S6, S12), \est{status} beats both the portfolio
 factor and \est{known-count}. In the fast line (S10)
 the score of $-0.122$ (0.120) is not distinguishable from zero: there is little development to
 allocate. In S15, where the sign of $\kappa$ reverses at 12 months, \est{status} is flat across
-open-ratio strata ($+0.0\%$) against $-3.5\%$ for the book factor.
+open-ratio strata ($+0.0\%$) against $-3.5\%$ for the portfolio factor.
 
 \paragraph{Exposure, credibility and the fixed assumptions.} Unreported claims are a small part
 of five accident years valued at 12 to 60 months, so the outcomes with and without exposure
 coincide, and across credibility constants of 1 to 100 the \est{status} score moves by at most
 0.012. Exposure matters more for ultimate counts. When account frequencies vary strongly
 (S1-high), the count from exposure alone has a root mean squared error of 3.6\% of the expected
-count in band 25, against 2.1\% for the credibility count at $K = 10$ and 2.1\% for the book
+count in band 25, against 2.1\% for the credibility count at $K = 10$ and 2.1\% for the portfolio
 count factor. The defaults $c = 0$ and $r = 1$ bias the calibrated $d$ as
 Proposition~\ref{prop:misallocation} predicts: under S7-high the calibrated $d$ at 12 months
 averages 0.748 against a claim-level value of 0.574 and a predicted limit of 0.742. Running at
 the true $c$ and $r$ nevertheless improves the five-year score by at most 0.0045 in the runs
 tested.
 
-\subsection{What drives the departure from the book factor}\label{sec:drivers}
+\subsection{What drives the departure from the portfolio factor}\label{sec:drivers}
 
-How far does an account's adjusted five-year LDF sit from the book's, and why? Write BF, KC and
-ST for an account's five-year estimates under \est{book-factor}, \est{known-count} and
+How far does an account's adjusted five-year LDF sit from the portfolio's, and why? Write BF, KC and
+ST for an account's five-year estimates under \est{portfolio-factor}, \est{known-count} and
 \est{status} without exposure. The departure splits exactly into three parts:
 \begin{align*}
 \text{ST} - \text{BF}
-={}& \sum_y \Bigl[ S_y\, n_y \Bigl( d_y\, o_{\mathrm{book},y} + r\, \frac{1 - F_y}{F_y} \Bigr)
+={}& \sum_y \Bigl[ S_y\, n_y \Bigl( d_y\, o_{\mathrm{port},y} + r\, \frac{1 - F_y}{F_y} \Bigr)
 - (f_y - 1)\, I_y \Bigr] && \text{(incurred per claim)} \\
-&+ \sum_y S_y\, d_y\, \bigl( O_y - o_{\mathrm{book},y}\, n_y \bigr) && \text{(open share)} \\
+&+ \sum_y S_y\, d_y\, \bigl( O_y - o_{\mathrm{port},y}\, n_y \bigr) && \text{(open share)} \\
 &+ \sum_y r\, S_y \Bigl( M_y - n_y\, \frac{1 - F_y}{F_y} \Bigr) && \text{(unreported)},
 \end{align*}
 with $c = 0$ and the sums over the account's accident years. The open-share part is $\text{ST} - \text{KC}$. The unreported part is the cost of
-the pooled count \eqref{eq:pooled} less that of the count the book factor implies, $n(1-F)/F$ a
+the pooled count \eqref{eq:pooled} less that of the count the portfolio factor implies, $n(1-F)/F$ a
 year. The incurred-per-claim part is the rest of $\text{KC} - \text{BF}$: development charged
-per reported claim at book rates less development charged per dollar of reported incurred. It is
+per reported claim at portfolio rates less development charged per dollar of reported incurred. It is
 zero for an account whose incurred per reported claim is what the column balance implies and
 positive for one with less. Table~\ref{tab:driversband} applies the split to all 1,000 replicate
-books of the baseline, 80,000 accounts, each part as a percent of the account's book-factor
+portfolios of the baseline, 80,000 accounts, each part as a percent of the account's portfolio-factor
 estimate. The command rebuilds each account's five rows from the study's seeds, so that every
 part is exact by accident year, and stops unless the rebuilt estimates and realized ultimates
 agree with the study's stored results; they agree to a relative difference of
@@ -1219,20 +1219,20 @@ $4.3 \times 10^{-16}$.
 \begin{table}[!htb]
 \centering\small
 \setlength{\tabcolsep}{3.2pt}
-\caption{Baseline scenario, without exposure, all 1,000 replicate books: parts of the departure
-of the adjusted from the book-factor estimate, five accident years combined, in percent of the
-book-factor estimate, by band of expected claims a year. A share is the covariance of the part
+\caption{Baseline scenario, without exposure, all 1,000 replicate portfolios: parts of the departure
+of the adjusted from the portfolio-factor estimate, five accident years combined, in percent of the
+portfolio-factor estimate, by band of expected claims a year. A share is the covariance of the part
 with the total over the variance of the total. Six accounts with no reported incurred are left
 out of band 2.}\label{tab:driversband}
 \input{tables/drivers-by-band.tex}
 \end{table}
 
-The adjusted estimate is typically 10.8\% away from the book-factor estimate for an account of
+The adjusted estimate is typically 10.8\% away from the portfolio-factor estimate for an account of
 two expected claims a year, 5.6\% at ten and 1.3\% at 250. The incurred-per-claim part is as
 large as the total. The open-share part is about half as large in the smallest band and under a
 third from band 25 up, and the unreported part is small. In variance terms the
 incurred-per-claim part accounts for 86\% of the total in band 5 and 96\% in band 250. In band 2
-the ratio to the book-factor estimate is dominated by a few accounts with almost no reported
+the ratio to the portfolio-factor estimate is dominated by a few accounts with almost no reported
 incurred, and its shares are not informative; measured against the account's expected ultimate,
 which has no small denominators, the incurred-per-claim share is 96\% to 99\% in every band
 (\file{docs/paper/tables/drivers.md}).
@@ -1240,9 +1240,9 @@ which has no small denominators, the incurred-per-claim share is 96\% to 99\% in
 \begin{table}[!htb]
 \centering\small
 \caption{Baseline scenario, without exposure, bands 5, 10 and 25 pooled (43,000 accounts), by
-the account's reported incurred per reported claim relative to the book's in the same accident
+the account's reported incurred per reported claim relative to the portfolio's in the same accident
 years and ages. The aggregate error is the summed estimate over the summed realized ultimate,
-less one, with a standard error over replicate books.}\label{tab:driversincurred}
+less one, with a standard error over replicate portfolios.}\label{tab:driversincurred}
 \input{tables/drivers-by-incurred.tex}
 \end{table}
 
@@ -1256,18 +1256,18 @@ less one, with a standard error over replicate books.}\label{tab:driversincurred
 \centering
 \includegraphics[width=\textwidth]{figures/drivers.pdf}
 \caption{The two drivers of the adjusted factor, from Tables~\ref{tab:driversincurred}
-and~\ref{tab:driversopen}. Top: median five-year LDF of the book factor and of \est{status}.
+and~\ref{tab:driversopen}. Top: median five-year LDF of the portfolio factor and of \est{status}.
 Bottom: aggregate error against realized ultimates.}\label{fig:drivers}
 \end{figure}
 
 Tables~\ref{tab:driversincurred} and~\ref{tab:driversopen} and Figure~\ref{fig:drivers} show the
 two drivers for accounts of 5 to 25 expected claims a year. An account whose incurred per
-reported claim is under half the book's has a median adjusted LDF of 1.430 against a book LDF of
-1.172; one above 2.5 times the book's has 1.057 against 1.130. The realized ultimates side with
-the adjustment in direction: the book factor understates the first group by 12.0\% and
+reported claim is under half the portfolio's has a median adjusted LDF of 1.430 against a portfolio LDF of
+1.172; one above 2.5 times the portfolio's has 1.057 against 1.130. The realized ultimates side with
+the adjustment in direction: the portfolio factor understates the first group by 12.0\% and
 overstates the last by 14.7\%, because an account's reported incurred is low partly by chance
-and the book factor carries the chance through. But the adjustment overshoots at the low end:
-\est{status} overstates accounts under half the book's incurred per claim by 6.3\% (0.4\%) and
+and the portfolio factor carries the chance through. But the adjustment overshoots at the low end:
+\est{status} overstates accounts under half the portfolio's incurred per claim by 6.3\% (0.4\%) and
 those between a half and three quarters by 2.0\% (0.2\%). In the baseline, development scales
 with incurred, so a claim with low incurred carries less development than the per-claim average;
 this is the violation of A3 that the case-reserve ceiling measures. \est{known-count} shows
@@ -1275,24 +1275,24 @@ nearly the same errors as \est{status} in Table~\ref{tab:driversincurred}, which
 this dimension is the per-claim development and not the open-claim term.
 
 Along the open ratio the roles reverse. The median adjusted LDF rises from 1.134 for accounts
-with under half the open claims the book's share implies to 1.268 for those with over one and a
-half times, while the book LDF stays between 1.147 and 1.172. The book factor's error runs from
+with under half the open claims the portfolio's share implies to 1.268 for those with over one and a
+half times, while the portfolio LDF stays between 1.147 and 1.172. The portfolio factor's error runs from
 $+4.4\%$ to $-3.9\%$, \est{known-count}'s from $+7.5\%$ to $-5.9\%$, and \est{status} is within
 0.2\% in every group. The open-claim term is what removes this bias, and it is the smaller of
 the two movements.
 
-\subsection{A worked account on the simulated book}\label{sec:worked}
+\subsection{A worked account on the simulated portfolio}\label{sec:worked}
 
-Table~\ref{tab:workedyears} runs the calculator on the example book in the repository, a
-simulated book of 80 accounts in money units of a 25,000 mean severity, for an account with
+Table~\ref{tab:workedyears} runs the calculator on the example portfolio in the repository, a
+simulated portfolio of 80 accounts in money units of a 25,000 mean severity, for an account with
 reported counts of 10, 6, 11, 13 and 15 and open counts of 2, 1, 0, 0 and 0 at 12 to 60 months,
 without exposure. Reported incurred is set to the amount typical of that mix: the baseline's
-mean incurred per open and per closed claim at each age, in units of severity, times the book's
+mean incurred per open and per closed claim at each age, in units of severity, times the portfolio's
 severity for the accident year.
 
 \begin{table}[!htb]
 \centering\footnotesize
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2.6pt}
 \caption{The worked account at typical incurred. Money in thousands. The count factor's
 unreported count is $n(1 - F)/F$; the pooled count is \eqref{eq:pooled}.}\label{tab:workedyears}
 \input{tables/worked-account-years.tex}
@@ -1300,17 +1300,17 @@ unreported count is $n(1 - F)/F$; the pooled count is \eqref{eq:pooled}.}\label{
 
 \begin{table}[!htb]
 \centering\footnotesize
-\setlength{\tabcolsep}{4.2pt}
+\setlength{\tabcolsep}{3.2pt}
 \caption{The worked account with reported incurred at half, at and at double the typical amount,
 counts unchanged. Money in thousands.}\label{tab:workedlevels}
 \input{tables/worked-account-levels.tex}
 \end{table}
 
 The three accident years with no open claim get adjusted factors of 1.027, 1.010 and 1.004
-against the book's 1.113, 1.048 and 1.022: only their unreported claims develop
+against the portfolio's 1.113, 1.048 and 1.022: only their unreported claims develop
 (Corollary~\ref{cor:intuitions}). The 12-month year, with two of ten claims open against the
-book's 45\%, gets 1.499 against 1.575. The 24-month year goes slightly up, 1.255 against 1.251,
-despite one of six claims open against the book's 29\%. Six reported claims is low for this
+portfolio's 45\%, gets 1.499 against 1.575. The 24-month year goes slightly up, 1.255 against 1.251,
+despite one of six claims open against the portfolio's 29\%. Six reported claims is low for this
 account, whose pooled ultimate count is 11.53 claims a year, so its pooled unreported count
 is 0.56 against 0.31 from the count factor, and that outweighs the lower open-claim development.
 Over five years the adjusted LDF is 1.107 against 1.148, and the ultimate is 3.6\% lower
@@ -1318,21 +1318,21 @@ Over five years the adjusted LDF is 1.107 against 1.148, and the ultimate is 3.6
 
 Table~\ref{tab:workedlevels} repeats the calculation at half and at double the incurred. The
 adjusted development is 118.5 thousand in all three cases, because it follows counts, while the
-book factor's development is proportional to incurred: 81.8, 163.5 and 327.1 thousand. At half
-the typical incurred the adjusted five-year LDF is 1.215 and the ultimate 5.8\% above the book
+portfolio factor's development is proportional to incurred: 81.8, 163.5 and 327.1 thousand. At half
+the typical incurred the adjusted five-year LDF is 1.215 and the ultimate 5.8\% above the portfolio
 factor's; at double, 1.054 and 8.2\% below. This is the incurred-per-claim driver of
 Section~\ref{sec:drivers} on one account, and the place to remember its limitation: if the
 account's incurred is high because of one large open claim, the per-claim development
 understates that claim.
 
-\section{A real book}\label{sec:real}
+\section{A real portfolio}\label{sec:real}
 
-The proofs treat the book quantities as given and the simulation invents them. This section
+The proofs treat the portfolio quantities as given and the simulation invents them. This section
 takes them from real triangles. Its scope has to be stated first, because it is narrow. A
-statutory triangle is one book with no accounts in it. It can give the reporting pattern, the
+statutory triangle is one portfolio with no accounts in it. It can give the reporting pattern, the
 open share, the case-incurred factors and the development per open claim that the column balance
-implies, show how far a simulated baseline is from them, and support a backtest at book level. It
-cannot test whether the adjustment beats the book factor for a small account. Nothing in this
+implies, show how far a simulated baseline is from them, and support a backtest at portfolio level. It
+cannot test whether the adjustment beats the portfolio factor for a small account. Nothing in this
 section does.
 
 \subsection{Data and basis}
@@ -1343,7 +1343,7 @@ The Travelers Indemnity Company for the years ended 2022 to 2025 \citep{traveler
 Hartford Fire Insurance Company for 2023 to 2025 \citep{hartford2025}. Each statement gives ten
 accident years at ten year-ends. Three further members of the Travelers intercompany pool are
 used for a check of the basis: St.~Paul Fire and Marine Insurance Company \citep{stpaul2025},
-whose 2022 and 2025 statements also serve as a second book of the same pool, Travelers Casualty
+whose 2022 and 2025 statements also serve as a second portfolio of the same pool, Travelers Casualty
 and Surety Company \citep{tcsc2025} and The Standard Fire Insurance Company
 \citep{standardfire2025}. The files are not redistributed. A manifest in the repository records
 each file's address and SHA-256, and the extraction refuses a file whose hash differs.
@@ -1408,7 +1408,7 @@ NAIC's instruction on counts under pooling could not be opened and is not relied
 Two consequences follow. First, net loss per reported count in these triangles is a unit of
 account and nothing more. It is not a severity, and neither it nor the development per open
 claim below measures the adequacy of anyone's case reserves. Second, the choice of entity
-matters for count-based quantities. The Travelers Indemnity Company is kept as the primary book,
+matters for count-based quantities. The Travelers Indemnity Company is kept as the primary portfolio,
 because it has four consecutive statements, and St.~Paul Fire and Marine, the same pool with
 counts close to pool share, is shown beside it. The gap between the two is what the count basis
 does to the calibration.
@@ -1425,9 +1425,9 @@ All tables are in \file{docs/research/real-book/calibration.md}.
 
 \begin{table}[!htb]
 \centering\footnotesize
-\caption{The method's book-level quantities by age in months on three real books, at the decay
-tail, against the simulated baseline S0 (claim-level values of the study's calibration book).
-Development per open claim is in units of the book's chain-ladder ultimate loss per ultimate
+\caption{The method's portfolio-level quantities by age in months on three real portfolios, at the decay
+tail, against the simulated baseline S0 (claim-level values of the study's calibration portfolio).
+Development per open claim is in units of the portfolio's chain-ladder ultimate loss per ultimate
 count.}\label{tab:realbaseline}
 \input{tables/real-against-baseline.tex}
 \end{table}
@@ -1436,17 +1436,17 @@ count.}\label{tab:realbaseline}
 \centering
 \includegraphics[width=\textwidth]{figures/real-patterns.pdf}
 \caption{Reporting pattern, open share and case-incurred factor to ultimate less one (log
-scale) by age, three real books at the decay tail and the simulated baseline.}\label{fig:realpatterns}
+scale) by age, three real portfolios at the decay tail and the simulated baseline.}\label{fig:realpatterns}
 \end{figure}
 
 Table~\ref{tab:realbaseline} and Figure~\ref{fig:realpatterns} show how far the simulated
-baseline is from these books. At 12 months the baseline has 85\% of ultimate counts reported;
-the real books have 53\% to 63\%. Its open share of reported claims is 45\%; theirs is 26\% to
+baseline is from these portfolios. At 12 months the baseline has 85\% of ultimate counts reported;
+the real portfolios have 53\% to 63\%. Its open share of reported claims is 45\%; theirs is 26\% to
 28\%, and 58\% of the reported claims of the Travelers Indemnity accident years at 120 months
 closed without loss payment. Its case-incurred factor to ultimate is 1.62; theirs is 7.1, 8.2
 and 15.6, that is, case-incurred at 12 months is 14\%, 12\% and 6\% of the chain-ladder
 ultimate. Development per open claim is 2.6 to 3.1 units at 12 months against 0.61, positive at
-every age in all three books, and several times the baseline's throughout. The
+every age in all three portfolios, and several times the baseline's throughout. The
 first reading of the Travelers table that prompted this section holds: for accident year 2016,
 4,279 of the 7,541 claims reported by 120 months, 56.7\%, were reported at 12 months, and 1,089
 of those 4,279, 25.4\%, were open. For St.~Paul Fire and Marine the first figure is 70.3\%, which
@@ -1463,14 +1463,14 @@ column totals.}\label{tab:realsplit}
 \end{table}
 
 \paragraph{What the triangle cannot say.} Proposition~\ref{prop:identify} says the column
-balance cannot separate $d$ from $c$ and $r$, and on this book the consequence is large, because
+balance cannot separate $d$ from $c$ and $r$, and on this portfolio the consequence is large, because
 47\% of ultimate counts are unreported at 12 months. Table~\ref{tab:realsplit} recalibrates at
 other assumptions. If late-reported claims cost one and a half times the average, development
 per open claim at 12 months falls from 2.61 to 0.93; at twice the average it is negative. A
 closed-claim load of a tenth of a unit takes it from 1.51 to 0.29 at 60 months. The shifts are
 those of Proposition~\ref{prop:misallocation} to within 0.07. The tail matters at late ages only:
 with no tail, the decay tail and twice its excess, $d$ is 2.61 at 12 months in all three cases
-and 0.00, 0.24 and 0.47 at 120 months. The second book shows the same indeterminacy from another
+and 0.00, 0.24 and 0.47 at 120 months. The second portfolio shows the same indeterminacy from another
 side. St.~Paul Fire and Marine's counts stop rising sooner, its count tail is 1.0046, and with
 few claims left unreported the balance puts its late development on open claims: $d$ stays
 between 2.2 and 3.5 at every age, where on the lead company's triangle it falls from 2.6 to 0.24.
@@ -1484,7 +1484,7 @@ $r = 1$ and a tail.
 \end{figure}
 
 \paragraph{Drift across accident years.} Assumption A2 gives every accident year one claim
-process. In these books the open share at 36 months rises across accident years
+process. In these portfolios the open share at 36 months rises across accident years
 (Figure~\ref{fig:realopen}): from 12.2\% for 2016 to 17.0\% for 2023 on the Travelers Indemnity
 triangle, from 10.8\% to 16.2\% on St.~Paul Fire and Marine's and from 13.6\% to 16.9\% on
 Hartford Fire's. A calibration column mixes these years. This is a drift over calendar time of
@@ -1502,7 +1502,7 @@ tail.}\label{tab:realstability}
 \input{tables/real-stability.tex}
 \end{table}
 
-Table~\ref{tab:realstability} calibrates on two triangles of the same book three years apart.
+Table~\ref{tab:realstability} calibrates on two triangles of the same portfolio three years apart.
 Development per open claim at 12 to 60 months moves by at most 0.13: 2.53 and 2.59 at 12 months,
 1.44 and 1.47 at 60. The quantities around it move more. The share of counts reported at 12
 months falls from 0.563 to 0.483 and the factor to ultimate rises from 6.20 to 8.21. At the late
@@ -1519,7 +1519,7 @@ share of its age column.}\label{tab:realbacktest}
 \input{tables/real-backtest-travelers.tex}
 \end{table}
 
-The backtest asks a book-level question: given the triangle known at year-end 2022, which
+The backtest asks a portfolio-level question: given the triangle known at year-end 2022, which
 predicts case-incurred at year-end 2025 better by accident year, the chain-ladder factor or an
 open-count version of the same horizon? The open-count version adds to case-incurred the
 development per open claim over three years times the year's open count, plus the cost of the
@@ -1535,43 +1535,43 @@ chain ladder's mean absolute error is 9.3\% and the open-count version's 6.9\%; 
 are $-9.6\%$ and $-7.2\%$. The open-count version is closer in each of the seven years. That is
 not seven confirmations. In every one of them the year's open share at year-end 2022 was above
 its column's all-year share, which is the drift of Figure~\ref{fig:realopen}, and in every one
-the year then developed more than the all-year factors: one pattern, in one book, over one
+the year then developed more than the all-year factors: one pattern, in one portfolio, over one
 three-year period. At one and two years ahead, which reuse the same accident years, the errors
 are 4.7\% against 3.9\% and 7.5\% against 5.8\%. No significance is claimed. The backtest could
 not be repeated on St.~Paul Fire and Marine's triangle, because the calibration refuses its 2022
 triangle: reported counts of its oldest accident years fall between year-ends there. And the
-backtest is a test at book level between two ways of spreading development over accident years.
+backtest is a test at portfolio level between two ways of spreading development over accident years.
 It is not a validation of the account-level method (\file{docs/research/real-book/backtest.md}).
 
-\subsection{The worked account on the real book}
+\subsection{The worked account on the real portfolio}
 
 \begin{table}[!htb]
 \centering\footnotesize
-\setlength{\tabcolsep}{3pt}
+\setlength{\tabcolsep}{2.6pt}
 \caption{The worked account of Section~\ref{sec:worked} on the Travelers Indemnity triangle,
-decay tails, with reported incurred at the book's case-incurred per reported claim in the cell of
+decay tails, with reported incurred at the portfolio's case-incurred per reported claim in the cell of
 the same accident year and age. Money in thousands.}\label{tab:realworked}
 \input{tables/real-worked-years-travelers.tex}
 \end{table}
 
 Table~\ref{tab:realworked} runs the account of Section~\ref{sec:worked} through the calculator on
 the real triangle. The triangles do not give incurred by claim status, so the account's reported
-incurred is set at the book's case-incurred per reported claim for each accident year and age.
-An account inside this book is hypothetical. On the simulated book the adjustment moved the
+incurred is set at the portfolio's case-incurred per reported claim for each accident year and age.
+An account inside this portfolio is hypothetical. On the simulated portfolio the adjustment moved the
 five-year LDF from 1.148 to 1.107. Here it moves it from 1.912 to 1.605 and the ultimate by
 $-16.0\%$, because there is several times as much development to allocate. The three accident
-years with no open claim get 1.370, 1.175 and 1.095 against the book's 1.879, 1.441 and 1.242.
-The 12-month year, with two of ten claims open against the book's 27\%, gets 5.51 against 7.13.
+years with no open claim get 1.370, 1.175 and 1.095 against the portfolio's 1.879, 1.441 and 1.242.
+The 12-month year, with two of ten claims open against the portfolio's 27\%, gets 5.51 against 7.13.
 The 24-month year again goes up, 3.41 against 2.93: six reported claims is low for an account
 whose pooled ultimate count is 14.3 claims a year, so its pooled unreported count is 3.99
-against 2.32 from the count factor. At half and at double the book's incurred per claim the
+against 2.32 from the count factor. At half and at double the portfolio's incurred per claim the
 adjusted development is the same 1,457.9 thousand and the ultimate is 15.6\% above and 31.9\%
-below the book factor's. On St.~Paul Fire and Marine's triangle the five-year LDF goes from 1.984
+below the portfolio factor's. On St.~Paul Fire and Marine's triangle the five-year LDF goes from 1.984
 to 1.518 (\file{docs/research/real-book/worked-account.md}). With these factors the choice
-between the book factor and the adjustment is worth far more than on the simulated book, and so
+between the portfolio factor and the adjustment is worth far more than on the simulated portfolio, and so
 is the choice of $r$, which the triangle cannot make.
 
-\subsection{A simulated scenario fitted to the real book}\label{sec:fitted}
+\subsection{A simulated scenario fitted to the real portfolio}\label{sec:fitted}
 
 The last step asks whether the simulation's findings survive when the simulator is moved to the
 real patterns. Scenario R1 is the baseline with twelve parameters refitted, and the share of
@@ -1585,7 +1585,7 @@ sensitivity run, and it changes no stored result}; a dated addendum in the repos
 \begin{table}[!htb]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Scenario R1 against its targets, measured on a separate book of 335,473 claims.
+\caption{Scenario R1 against its targets, measured on a separate portfolio of 335,473 claims.
 Tolerances, set before the fit and the same as the baseline's: 0.03 on a share and 10\% on a
 factor's excess over one.}\label{tab:fittedtargets}
 \input{tables/fitted-targets.tex}
@@ -1596,7 +1596,7 @@ factor's excess over one.}\label{tab:fittedtargets}
 \setlength{\tabcolsep}{3pt}
 \caption{The study's scoring on R1 and, recomputed by the same code from the stored results, on
 the baseline: mean over bands 2 to 25 of the log of mean squared error relative to
-\est{book-factor}, with exposure, standard errors over books. Even and odd books are the study's
+\est{portfolio-factor}, with exposure, standard errors over portfolios. Even and odd portfolios are the study's
 two halves; for R1 the split has no role.}\label{tab:fittedscores}
 \input{tables/fitted-scores.tex}
 \end{table}
@@ -1604,42 +1604,42 @@ two halves; for R1 the split has no role.}\label{tab:fittedscores}
 The fit met its tolerances where the study scores accounts (Table~\ref{tab:fittedtargets}): at
 12 to 60 months all fifteen targets are inside. At later ages three factor targets are outside,
 at 84, 96 and 120 months. Development per open claim was not a target, and it came out close to
-the real book's: 2.59, 3.01, 2.36, 1.87 and 1.63 at claim level in R1 against 2.61, 2.86, 2.31,
+the real portfolio's: 2.59, 3.01, 2.36, 1.87 and 1.63 at claim level in R1 against 2.61, 2.86, 2.31,
 1.88 and 1.51 calibrated on the triangle. How the fit got there limits what it means. It drove
 the opening adequacy of case estimates to its lower bound, a claim of median size opening at
 0.1\% of its ultimate: within this simulator, factors of 7 at 12 months are reached only with
 case estimates that start near zero. Many claim processes would give the same three curves, and
 the real counts are not on the basis of the real amounts, as the simulator's are.
 
-On 1,000 books of R1 (Table~\ref{tab:fittedscores}) \est{status} scores $-0.539$ (0.046) against
-the book factor, about 42\% less mean squared error for accounts of 2 to 25 expected claims a
+On 1,000 portfolios of R1 (Table~\ref{tab:fittedscores}) \est{status} scores $-0.539$ (0.046) against
+the portfolio factor, about 42\% less mean squared error for accounts of 2 to 25 expected claims a
 year, with a mean signed error of $+0.16\%$ (0.35\%). The comparisons of the study recur.
 \est{known-count} alone scores $-0.498$ (0.045), so most of the gain again comes from developing
 per claim and pricing unreported claims separately; the open-claim term adds $-0.040$ (0.003).
-The slope of error on the open ratio is $-10.0\%$ (0.8\%) per unit for the book factor,
+The slope of error on the open ratio is $-10.0\%$ (0.8\%) per unit for the portfolio factor,
 $-23.3\%$ (0.6\%) for \est{known-count} and $+0.7\%$ (0.6\%) for \est{status}: the bias across
 open-share strata is larger than in the baseline and the adjustment removes it. And the full
 adjustment is again not distinguishable from the 75\% blend, $-0.009$ (0.013), though full
 weight has the lowest score of the five weights in both halves. The errors themselves are much
-larger than in the baseline: the book factor's root mean squared error on the five-year ultimate
+larger than in the baseline: the portfolio factor's root mean squared error on the five-year ultimate
 is 146\% of expected ultimate for accounts of two expected claims a year and 42\% for
 twenty-five, against 51\% and 12\% in the baseline's reporting half, and the adjustment's is 111\% and 31\%
-(\file{docs/research/real-book/fitted-scenario.md}). With patterns like the real book's a small
+(\file{docs/research/real-book/fitted-scenario.md}). With patterns like the real portfolio's a small
 account's ultimate is very uncertain under either estimator.
 
-\subsection{What the real book shows and does not show}
+\subsection{What the real portfolio shows and does not show}
 
 It shows that the calibration runs on real triangles and what it returns: development per open
-claim that is positive and several units of loss per claim, on books where case-incurred at 12
+claim that is positive and several units of loss per claim, on portfolios where case-incurred at 12
 months is a seventh or less of the ultimate. It shows that the simulated baseline of
-Section~\ref{sec:simulation} is a far milder book than these, that a scenario refitted to the
+Section~\ref{sec:simulation} is a far milder portfolio than these, that a scenario refitted to the
 real patterns reproduces the study's comparisons, and that the assumptions the triangles cannot
 check, $r$ above all, move the calibrated development per open claim by more than its own size.
 It shows drift across accident years that the model does not have. And it shows that the claim
 counts of a pooled statutory triangle may not be on the basis of its amounts.
 
-It does not show that the adjustment beats the book factor for a small account. No real account
-enters this paper. The backtest is at book level, covers seven accident years of one book, and
+It does not show that the adjustment beats the portfolio factor for a small account. No real account
+enters this paper. The backtest is at portfolio level, covers seven accident years of one portfolio, and
 has one calendar period behind all of its errors. The fitted scenario is a simulation.
 
 \section{Related work and the gap}\label{sec:related}
@@ -1658,12 +1658,12 @@ credibility textbooks, rating bureau manuals, seminar presentations beyond two t
 retrieved, IFoA working-party papers, or non-English journals. The statements below are limited
 to what was read.
 
-\paragraph{Book factors applied to one risk.}
+\paragraph{Portfolio factors applied to one risk.}
 \citet{theisen1990} compares two individual-risk plans. One develops the risk's known losses,
 $\text{IBNR} = (f - 1) \times \text{known losses}$; the other develops expected losses,
 $\text{IBNR} = (1 - 1/f) \times \text{expected losses}$. He splits IBNR into development on
 reported claims and not-yet-reported claims and proposes the hybrid
-$(f-1)\,P\,I + (1 - 1/f)(1 - P)\,\text{EL}$, with $P$ the book's share of development that comes
+$(f-1)\,P\,I + (1 - 1/f)(1 - P)\,\text{EL}$, with $P$ the portfolio's share of development that comes
 from known claims (his eqs.~8--11, pp.~286--287). The reported part scales with the risk's
 incurred; claim counts and status are not inputs. His 40-risk example shows the methods agreeing
 in aggregate while allocating IBNR very differently across risks, and he argues, without proof,
@@ -1682,7 +1682,7 @@ separates new claims, driven by exposure, from changes on known claims, proporti
 amount reported so far, and adds one sentence (p.~114): ``If we knew whether individual claims
 are open or closed it might be preferable to replace the $X_{ij}$'s in (A2) by the corresponding
 total claims amount pertaining to open claims.'' This is the only located suggestion to drive
-development on known claims by open claims; it concerns a whole book, amounts and not counts,
+development on known claims by open claims; it concerns a whole portfolio, amounts and not counts,
 and is not developed. \citet{schlemmer2013} reserve in two steps and caution that late-reported
 claims ``might have different characteristics'' (pp.~13--14). \citet{murphy2006} condition each
 known large claim's simulated development on whether it is open or closed and take unreported
@@ -1696,7 +1696,7 @@ same end.
 costs by age; \citet{adler1988} and the payments-per-claim-finalized model studied by
 \citet{taylor2016} follow the same line, and the \citet{tailfactor2013} reviews open-count
 methods for tails. \citet{lindholm2022} make expected payments linear in the open count and the
-reported count (their eqs.~4.4 and~5.8); the model is fitted to a whole book, uses payments and
+reported count (their eqs.~4.4 and~5.8); the model is fitted to a whole portfolio, uses payments and
 no incurred amounts, and says nothing about sub-portfolios. In \citeauthor{hesselager1994}'s
 (\citeyear{hesselager1994}) Markov model the reserve for reported claims is a sum over open
 claims of a state-dependent amount, and the reserve for unreported claims is independent of the
@@ -1705,7 +1705,7 @@ claim with status as a covariate or as censoring. NCCI's excess loss factor proc
 developed open-claim losses to an ``open-only LDF'' \citep[section~3.4]{corro2021}, the nearest
 published relative of the calibration used here; it is a claim-level device for excess ratio
 curves, weighted by loss and not by count. All of these are fitted to and applied to a whole
-book or to individual claims.
+portfolio or to individual claims.
 
 \paragraph{Poisson structure and credibility.}
 The model of Section~\ref{sec:model} is \citeauthor{norberg1993}'s
@@ -1724,68 +1724,68 @@ and Poisson regressions, so any gain from claim-level data has to come from cova
 status.
 
 \paragraph{The gap.}
-Within what was searched, no source adjusts a book age-to-ultimate factor for one account using
+Within what was searched, no source adjusts a portfolio age-to-ultimate factor for one account using
 that account's open and closed claim counts; none takes the account's unreported claims from its
 exposure with credibility in place of its reported count; and none states or proves when
-applying the book factor to a small account is biased given the account's claim status.
+applying the portfolio factor to a small account is biased given the account's claim status.
 Individual-risk rating practice, as far as it is described in the sources read, develops either
-the risk's known losses or its expected losses. A source that applies status-conditioned book
+the risk's known losses or its expected losses. A source that applies status-conditioned portfolio
 development to a sub-portfolio would overturn this statement, and the places not searched are
 where one would look first.
 
 \section{The calculator}\label{sec:calculator}
 
-The repository includes a calculator that runs as a local page. It takes the book's three
-triangles, optional book
+The repository includes a calculator that runs as a local page. It takes the portfolio's three
+triangles, optional portfolio
 exposure and one to ten account rows, and returns ultimate loss and ultimate count by year, the
-adjusted factors beside the book's, and the split of each ultimate into reported, development on
+adjusted factors beside the portfolio's, and the split of each ultimate into reported, development on
 open claims, development on closed claims and not-yet-reported claims. It applies \est{status},
-with the credibility count when exposure is supplied for both book and account and the pooled
+with the credibility count when exposure is supplied for both portfolio and account and the pooled
 count otherwise. The tail factors, $c$, $r$, $K$ and the minimum open-claim support are inputs.
 It shows $d$ and its support by age and the balance residuals, blocks inputs it cannot interpret
 (for example an open count above the reported count, or an $r$ that implies more unreported loss
-than the ultimate holds), warns on a negative $d$, on an account holding over 20\% of the book's
+than the ultimate holds), warns on a negative $d$, on an account holding over 20\% of the portfolio's
 reported claims and on a missing tail, and prints the limitations of
 Section~\ref{sec:limitations} with every result. Nothing is uploaded. The guide,
 \file{docs/calculator-guide.md}, gives the command that starts it.
 
 \section{Limitations and disclosures}\label{sec:limitations}
 
-\paragraph{No real account.} The comparison of the adjustment with the book factor for one
+\paragraph{No real account.} The comparison of the adjustment with the portfolio factor for one
 account is tested on simulated accounts only. The real triangles of Section~\ref{sec:real} are
-books with no accounts in them. They make the calibration, the size and sign of development per
-open claim, the simulator's targets and a book-level backtest real; they cannot show that the
+portfolios with no accounts in them. They make the calibration, the size and sign of development per
+open claim, the simulator's targets and a portfolio-level backtest real; they cannot show that the
 adjustment helps a small account, and nothing in this paper shows it on real data.
 
-\paragraph{The real book is one book, and its counts are not on the basis of its amounts.} The
+\paragraph{The real portfolio is one portfolio, and its counts are not on the basis of its amounts.} The
 real evidence is other liability, occurrence, of two insurers, net of reinsurance and at pool
-share. For the primary book the claim counts exceed its pool share of the counts three other
+share. For the primary portfolio the claim counts exceed its pool share of the counts three other
 members of the same pool imply by a quarter to more than a half, and what the additional counts
 are is not stated. Loss per count is therefore a unit of account, and the count-based quantities differ
 between two members of one pool (Table~\ref{tab:realbaseline}). The backtest covers seven
-accident years, one book and one three-year period, and supports no claim of significance. The
+accident years, one portfolio and one three-year period, and supports no claim of significance. The
 tail is an assumption fitted to a few late factors. One member's 2022 triangle could not be
 calibrated, because its reported counts fall at late ages. The NAIC instruction on counts under
 pooling could not be opened, and two notes on tabular discount were read from page images
 because their text does not extract.
 
-\paragraph{The real book is far from the simulated baseline.} The study's baseline has
-case-incurred factors of 1.6 at 12 months; the real books have 7 to 16. The selection rule ran
-on the baseline and its variants, not on anything like the real book. The scenario fitted to the
+\paragraph{The real portfolio is far from the simulated baseline.} The study's baseline has
+case-incurred factors of 1.6 at 12 months; the real portfolios have 7 to 16. The selection rule ran
+on the baseline and its variants, not on anything like the real portfolio. The scenario fitted to the
 real patterns was added after the protocol and after the results were seen; it reproduces the
 study's comparisons, but it took no part in the selection and is a simulation, and its fit
 needed case estimates that open near zero.
 
 \paragraph{The selection is fragile.} On the selection half \est{status} beat every benchmark
 under the rule fixed in advance. On the reporting half its margin over the 75\% blend with the
-book factor was $-0.004$ to $-0.005$ with a standard error of 0.007, and the same rule applied
+portfolio factor was $-0.004$ to $-0.005$ with a standard error of 0.007, and the same rule applied
 there would have qualified no candidate. A handful of accounts carry much of the squared error.
 Whether to apply the adjustment in full or at 75\% is not settled by the simulation.
 Section~\ref{sec:weight} says what the choice depends on, within a model; the two quantities it
 turns on, the covariance of case incurred with development and the dispersion of account
 severity, cannot be read from the three triangles.
 
-\paragraph{Where the gain comes from.} Most of the gain over the book factor comes from
+\paragraph{Where the gain comes from.} Most of the gain over the portfolio factor comes from
 developing per claim count and treating unreported claims separately: \est{known-count} alone
 scores $-0.337$ against $-0.365$ for \est{status} on the reporting half. The open-share term
 adds the rest and removes the bias across open-share strata. In closed form the open-share term
@@ -1795,29 +1795,29 @@ bias: in the baseline the adjusted estimate overstates accounts with low incurre
 claim (Table~\ref{tab:driversincurred}).
 
 \paragraph{Conditions under which the adjustment is unreliable.} Three are stated with the
-calculator's output. (i) Book-wide redundant case reserves: \est{status} was worse than the book
+calculator's output. (i) Portfolio-wide redundant case reserves: \est{status} was worse than the portfolio
 factor. (ii) Accounts that keep claims open after development has finished: the open count then
 overstates what is left to develop, and at the strong setting the adjustment did worse than
-developing at the book's open share. (iii) One large open claim dominating an account: where
+developing at the portfolio's open share. (iii) One large open claim dominating an account: where
 development scales with incurred, development per open claim understates that claim, and the
-book factor does better on such an account. To these Section~\ref{sec:weight} adds a fourth in
-closed form: accounts whose severity differs from the book's, where the book factor deserves a
+portfolio factor does better on such an account. To these Section~\ref{sec:weight} adds a fourth in
+closed form: accounts whose severity differs from the portfolio's, where the portfolio factor deserves a
 weight that grows with the account's size. Beyond these, the inputs cannot show a different
 claim department, settlement speed or reserving practice at the account, or a difference in how
 counts are recorded; the simulated versions of the first three did not make the adjustment worse
-than the book factor, but they are simulated.
+than the portfolio factor, but they are simulated.
 
 \paragraph{Assumptions the triangles cannot check.} The late-report relativity $r$ and the
 closed-claim load $c$ are assumptions that the three triangles cannot separate from $d$
 (Proposition~\ref{prop:identify}); a wrong value moves $d$ and misallocates across accounts
-(Proposition~\ref{prop:misallocation}). On the real book the effect is large: at $r = 1.5$
+(Proposition~\ref{prop:misallocation}). On the real portfolio the effect is large: at $r = 1.5$
 development per open claim at 12 months is a third of its value at $r = 1$
 (Table~\ref{tab:realsplit}). The proofs of Sections~\ref{sec:results} and~\ref{sec:gain} treat
-the book parameters and the account's frequency as known. A book of tens of accounts estimates
+the portfolio parameters and the account's frequency as known. A portfolio of tens of accounts estimates
 them with error, which the theory does not treat and the simulation includes only as it arises
-in books of 1,675 expected claims a year. Without exposure the pooled count assumes the
+in portfolios of 1,675 expected claims a year. Without exposure the pooled count assumes the
 account's exposure is level across its years. The model gives every accident year one claim
-process; in the real books the open share drifts across accident years.
+process; in the real portfolios the open share drifts across accident years.
 
 \paragraph{Formal verification is partial.} The findings are proved on paper. Lean checked
 their count-level and algebraic parts, listed in Table~\ref{tab:lean}; it did not check the
@@ -1833,16 +1833,16 @@ check of Proposition~\ref{prop:mse} replaces the realized ultimate by a conditio
 given each reported claim's incurred, and its cap on the standard error was raised from 0.1 to
 0.25 after the control failed on a standard error of 0.104. Second, while the study pipeline was
 being debugged and before the protocol was committed, estimator errors were viewed on the first
-30 scored books of S0 and of S14, on 30 further S0 books for the ceilings only, and on 40 T0
-books from a separate seed (\file{docs/research/simulation-parameters.md}, protocol section);
+30 scored portfolios of S0 and of S14, on 30 further S0 portfolios for the ceilings only, and on 40 T0
+portfolios from a separate seed (\file{docs/research/simulation-parameters.md}, protocol section);
 the repository records that nothing in the protocol was set or changed in response. Third, the
 case-reserve ceiling was redefined during that debugging, because its first form scored worse
 than the estimator it is meant to bound. Three things were added after the study and are
 labelled so wherever they appear: the closed-form results of Section~\ref{sec:gain} with their
-numerical checks, the real-book analyses, and scenario R1. A dated note
+numerical checks, the real-portfolio analyses, and scenario R1. A dated note
 (\file{docs/research/corrections-and-addenda.md}) records them together with two corrections to
 the study's documents that change no result: the parameter note says the study used the tail
-factors in its table, where it used those of each run's calibration book (1.0021 and 1.00051
+factors in its table, where it used those of each run's calibration portfolio (1.0021 and 1.00051
 for the baseline against 1.0019 and 1.00044 stated); and the findings list run S3b-high as a
 stated limitation while a column of their stress table says ``no'', the column applying only one
 of the two tests behind the list. The same note withdraws a reading in the findings, that the
@@ -1870,7 +1870,9 @@ tracked; the commands below regenerate them from the master seed in about six mi
 worker processes. The statutory statements are not redistributed: a manifest gives each file's
 address and SHA-256, and the triangles extracted from them, which are reproduced from public
 filings and are not covered by the repository's license, are in \file{data/filings/} with a
-description of their basis.
+description of their basis. The repository's code, commands and file names say \emph{book} where
+this paper says \emph{portfolio}; the estimator \est{portfolio-factor} is \texttt{book-factor}
+there.
 
 {\small
 \begin{verbatim}

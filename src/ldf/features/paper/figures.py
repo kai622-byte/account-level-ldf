@@ -3,7 +3,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ldf.features.paper.render import Column, markdown_table
+from ldf.features.paper.render import Column, estimator_gloss, estimator_label, markdown_table
 from ldf.features.simulator import CELL_BANDS, SCENARIOS
 from ldf.features.study import (
     RUN_ORDER,
@@ -72,7 +72,13 @@ def save_figure(fig, path: Path) -> None:
 
 def _series(ax, x, y, name: str, **kwargs) -> None:
     ax.plot(
-        x, y, label=name, markeredgecolor="white", markeredgewidth=0.6, **SERIES[name], **kwargs
+        x,
+        y,
+        label=estimator_label(name),
+        markeredgecolor="white",
+        markeredgewidth=0.6,
+        **SERIES[name],
+        **kwargs,
     )
 
 
@@ -101,7 +107,7 @@ def strata_figure(strata: dict[str, pd.DataFrame], path: Path) -> None:
             y = 100 * table["mean_error"].to_numpy()
             _series(ax, x, y, name)
             ax.annotate(
-                name,
+                estimator_label(name),
                 (x[-1], y[-1]),
                 xytext=(7, 0),
                 textcoords="offset points",
@@ -109,7 +115,7 @@ def strata_figure(strata: dict[str, pd.DataFrame], path: Path) -> None:
                 fontsize=8,
                 color=INK,
             )
-        ax.set_xlabel("Account open count over the open count the book's open share implies")
+        ax.set_xlabel("Account open count over the open count the portfolio's open share implies")
         ax.set_ylabel("Mean error, % of expected ultimate")
         ax.set_xlim(0, 3.05)
         save_figure(fig, path)
@@ -172,15 +178,16 @@ def scores_figure(scores: pd.DataFrame, path: Path) -> None:
                 color=MUTED,
             )
         ax.set_xlabel(
-            "Log of mean squared error, status over book-factor (below zero favours status)"
+            f"Log of mean squared error, {SELECTED} over {estimator_label(BASELINE)} "
+            f"(below zero favours {SELECTED})"
         )
         save_figure(fig, path)
 
 
 def drivers_figure(by_incurred, by_open, estimators, path: Path) -> None:
     panels = (
-        (by_incurred, "Incurred per reported claim, account over book"),
-        (by_open, "Open count, account over book-implied"),
+        (by_incurred, "Incurred per reported claim, account over portfolio"),
+        (by_open, "Open count, account over portfolio-implied"),
     )
     plt = pyplot()
     with plt.rc_context(STYLE):
@@ -239,13 +246,14 @@ def write_figures(results: Path, out: Path) -> dict:
                 Column("stratum", "Open-ratio stratum"),
                 Column("accounts", "Accounts", 0),
                 Column("open_ratio", "Mean open ratio", 2),
-                *[Column(name, name, 1, 100, True) for name in STRATA_ESTIMATORS],
+                *[Column(name, estimator_label(name), 1, 100, True) for name in STRATA_ESTIMATORS],
             ],
         ),
         "",
         "## Scores by run",
         "",
-        f"Log of mean squared error of `{SELECTED}` over `{BASELINE}`'s, reporting half, with "
+        f"Log of mean squared error of `{SELECTED}` over that of {estimator_gloss(BASELINE)}, "
+        "reporting half, with "
         "exposure, bands 2 to 25, with its standard error.",
         "",
         markdown_table(

@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ldf.features.paper.render import Column, write_tables
+from ldf.features.paper.render import Column, estimator_gloss, write_tables
 from ldf.features.simulator import SCENARIOS, simulate_book
 from ldf.features.snapshots import snapshot
 from ldf.features.study import WITHOUT_EXPOSURE, read_accounts
@@ -435,13 +435,13 @@ CHECK_COLUMNS = [
         for name, group in (
             ("difference", "Squared difference"),
             ("status", "Status MSE"),
-            ("book", "Book-factor MSE"),
+            ("book", "Portfolio-factor MSE"),
         )
         for source, label in (("predicted", "Closed form"), ("simulated", "Simulated"))
     ],
 ]
 SHARES = "Share of squared difference, %"
-GAINS = "Gain over the book factor, %"
+GAINS = "Gain over the portfolio factor, %"
 TERM_COLUMNS = [
     Column("run", "Run"),
     Column("age", "Age"),
@@ -461,7 +461,7 @@ STORED_COLUMNS = [
         for name, group in (
             ("difference", "Squared difference"),
             ("status", "Status MSE"),
-            ("book", "Book-factor MSE"),
+            ("book", "Portfolio-factor MSE"),
         )
         for source, label, error in (
             ("predicted", "Closed form", ""),
@@ -542,9 +542,9 @@ def write_closed_form(results: Path, out: Path) -> dict:
         "`docs/research/adjustment-proof.md`. These checks were written after the study's "
         "protocol and take no part in the selection.",
         "",
-        f"- Class moments are measured on {MOMENT_BATCHES} simulated books of each scenario "
+        f"- Class moments are measured on {MOMENT_BATCHES} simulated portfolios of each scenario "
         f"(about {claims:,.0f} claims in all), separate from the test accounts. A standard "
-        "error after a closed-form value is the spread of the value over those books.",
+        "error after a closed-form value is the spread of the value over those portfolios.",
         f"- Test accounts: {account_years:,} account-years of {CLAIMS_PER_YEAR:g} expected "
         "claims at each age, both estimators with the true parameters and the true expected "
         "unreported count. Amounts are in units of S squared.",
@@ -559,8 +559,8 @@ def write_closed_form(results: Path, out: Path) -> dict:
         "",
         "## Closed form against simulation, one account-year",
         "",
-        "Squared difference is the expected squared difference between the book-factor and "
-        "status estimates, (7.1). Status MSE is (7.2). Book-factor MSE is (7.4), which "
+        "Squared difference is the expected squared difference between the portfolio-factor and "
+        "status estimates, (7.1). Status MSE is (7.2). Portfolio-factor MSE is (7.4), which "
         "includes the covariance term.",
         "",
         sections["check"],
@@ -573,7 +573,7 @@ def write_closed_form(results: Path, out: Path) -> dict:
         "The shares are those of the incurred-per-claim, open-share and reported-count terms "
         "of (7.1). The covariance term is (f - 1) times the class-weighted covariance of "
         "current incurred and remaining development, per account-year. The gain is one minus "
-        "status MSE over book-factor MSE: 'no cov.' leaves the covariance term out, which is "
+        "status MSE over portfolio-factor MSE: 'no cov.' leaves the covariance term out, which is "
         "the gain under A3; 'formula' is (7.4) over (7.2). The weight is the best weight of "
         "Theorem 8 for one account-year.",
         "",
@@ -593,11 +593,12 @@ def write_closed_form(results: Path, out: Path) -> dict:
         "",
         "## Closed form against the stored study results, S0",
         "",
-        "Five-year totals of the study's stored S0 results (all 1,000 books), `book-factor` "
-        "against `oracle-status-book`, squared errors over the account's expected ultimate, "
-        "times 10,000. The closed form uses the true parameters; the stored book factor uses "
-        "each book's own chain-ladder factors, so the stored values include the error of "
-        "estimating the book factor, which the closed form does not treat.",
+        "Five-year totals of the study's stored S0 results (all 1,000 portfolios), "
+        f"{estimator_gloss(BOOK_FACTOR)} against `{ORACLE}`, squared errors over the account's "
+        "expected ultimate, times 10,000. The closed form uses the true parameters; the stored "
+        "portfolio factor uses each portfolio's own chain-ladder factors, so the stored values "
+        "include the error of "
+        "estimating the portfolio factor, which the closed form does not treat.",
         "",
         sections["stored"],
         "",
@@ -606,9 +607,10 @@ def write_closed_form(results: Path, out: Path) -> dict:
         "The weight on the status estimate that minimizes the mean squared error of the "
         "five-year total, by band. Closed form: (8.4) with the S0 class moments, the true "
         "parameters and the scenario's account severity coefficient of variation (S0 has "
-        "none). Stored: the least-squares weight between the stored `book-factor` and "
-        "`status` estimates, both with each book's estimated parameters, all 1,000 books, "
-        f"with a standard error from {BOOTSTRAPS} resamples of whole books.",
+        "none). Stored: the least-squares weight between the stored `portfolio-factor` and "
+        "`status` estimates, both with each portfolio's estimated parameters, all 1,000 "
+        "portfolios, "
+        f"with a standard error from {BOOTSTRAPS} resamples of whole portfolios.",
         "",
         sections["weights"],
         "",

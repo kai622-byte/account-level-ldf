@@ -16,6 +16,18 @@ class Column:
     error: str = ""
 
 
+ESTIMATOR_LABELS = {"book-factor": "portfolio-factor"}
+
+
+def estimator_label(name: str) -> str:
+    return ESTIMATOR_LABELS.get(name, name)
+
+
+def estimator_gloss(name: str) -> str:
+    label = estimator_label(name)
+    return f"`{label}`" if label == name else f"`{label}` (`{name}` in the code)"
+
+
 def _number(value: float, column: Column) -> str:
     number = round(float(value) * column.scale, column.digits) + 0.0
     if not np.isfinite(number):
