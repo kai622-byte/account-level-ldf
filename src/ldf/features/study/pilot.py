@@ -2,7 +2,9 @@ import json
 import math
 from pathlib import Path
 
-from ldf.features.study.runner import MODES, load, run
+import pandas as pd
+
+from ldf.features.study.runner import MODES, run
 from ldf.features.study.scoring import cell_scores, with_errors
 
 PILOT_RUN = "S0"
@@ -13,7 +15,7 @@ BOOK_STEP = 1000
 MAX_BOOKS = 5000
 
 
-def pilot_precision(accounts, books: int) -> dict[str, float]:
+def pilot_precision(accounts) -> dict[str, float]:
     table = with_errors(accounts[accounts["band"] == PILOT_BAND])
     result = {}
     for mode in MODES:
@@ -34,8 +36,8 @@ def planned_books(precision: dict[str, float], pilot_books: int) -> int | None:
 
 def run_pilot(out: Path, books: int = 100, **kwargs) -> dict:
     manifest = run(PILOT_RUN, books, out, **kwargs)
-    tables = load(out, [PILOT_RUN])
-    precision = pilot_precision(tables["accounts"], books)
+    accounts = pd.read_parquet(Path(out) / PILOT_RUN / "accounts.parquet")
+    precision = pilot_precision(accounts)
     planned = planned_books(precision, books)
     summary = {
         "run": PILOT_RUN,

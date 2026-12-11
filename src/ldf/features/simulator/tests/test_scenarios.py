@@ -31,10 +31,11 @@ def test_registry_holds_the_scored_runs_with_their_roles():
     assert sum(default_expected_claims(SCENARIOS["S0"])) == 1675
 
 
+S0_FACTOR_EXCESS_TOLERANCE = 0.10
+
+
 def test_large_s0_book_meets_the_s0_targets():
     scenario = SCENARIOS["S0"]
-    # About one million claims: over eight books of 1.7 million the factor excess varied with a
-    # standard deviation of at most 1.2% by age, so sampling error here stays near 1.5%.
     book = simulate_book(scenario, 1, exposure_scale=60)
 
     p = measure_claim_parameters(snapshot(book.events, S0_TARGET_AGES), book.claims)
@@ -42,7 +43,7 @@ def test_large_s0_book_meets_the_s0_targets():
     np.testing.assert_array_less(np.abs(p.reported_share - S0_REPORTED), 0.03)
     np.testing.assert_array_less(np.abs(p.open_share - S0_OPEN), 0.03)
     excess_error = (p.incurred_factor - 1) / (S0_FACTOR - 1) - 1
-    np.testing.assert_array_less(np.abs(excess_error), 0.10)
+    np.testing.assert_array_less(np.abs(excess_error), S0_FACTOR_EXCESS_TOLERANCE)
 
 
 def test_s0_settlement_delay_rises_with_claim_size():

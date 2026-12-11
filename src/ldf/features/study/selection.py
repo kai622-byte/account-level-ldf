@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 import pandas as pd
 
+from ldf.features.simulator import CELL_BANDS
 from ldf.features.study.scoring import (
     Statistic,
     mean_signed_error,
@@ -13,7 +14,6 @@ CANDIDATES = ("status", "status-severity", "status-regression")
 TIE_ORDER = CANDIDATES
 BASELINE = "book-factor"
 SLOPE_REFERENCE = "known-count"
-CELL_BANDS = (2, 5, 10, 25)
 BIAS_LIMIT = 0.02
 SIGNIFICANCE = 3.0
 TIE_MARGIN = 0.02

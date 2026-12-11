@@ -5,7 +5,7 @@ import pandas as pd
 
 from ldf.features.calculator.inputs import InputError, check_account
 from ldf.features.development import DEFAULT_MINIMUM_SUPPORT, BookInputError, calibrate
-from ldf.features.estimators import EstimatorInputError, EstimatorSettings, estimate
+from ldf.features.estimators import EstimatorInputError, EstimatorSettings, estimate_many
 from ldf.shared import AccountRows, BookTriangles
 
 WITHOUT_EXPOSURE = "without exposure"
@@ -88,7 +88,7 @@ def _assumption_table(assumptions: Assumptions, mode: str) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["Assumption", "Value"])
 
 
-def _large_share(book: BookTriangles, account: AccountRows) -> str | None:
+def _large_share_warning(book: BookTriangles, account: AccountRows) -> str | None:
     origins = list(np.asarray(book.origins))
     ages = np.asarray(book.ages)
     reported = book.reported_counts.values
@@ -130,10 +130,13 @@ def compute(
     )
     name = SELECTED_ESTIMATOR[mode]
     try:
-        result = estimate(
-            name, cal, account, EstimatorSettings(credibility=assumptions.credibility)
+        results = estimate_many(
+            [name, "book-factor"],
+            cal,
+            account,
+            EstimatorSettings(credibility=assumptions.credibility),
         )
-        book_factor = estimate("book-factor", cal, account)
+        result, book_factor = results[name], results["book-factor"]
     except EstimatorInputError as error:
         raise InputError(str(error)) from None
 
@@ -206,7 +209,7 @@ def compute(
             "policy-year account read as accident years of the same label; exposure within a "
             "policy year is spread differently from an accident year's"
         )
-    share_warning = _large_share(book, account)
+    share_warning = _large_share_warning(book, account)
     if share_warning:
         warnings.append(share_warning)
     return CalculatorResult(

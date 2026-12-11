@@ -31,8 +31,8 @@ def _book_means(table: pd.DataFrame, value: str) -> pd.DataFrame:
 
 
 def _ratio_influence(table: pd.DataFrame, x: str, y: str) -> tuple[pd.Series, pd.DataFrame]:
-    squared = table.assign(squared=table["error"] ** 2)
-    means = _book_means(squared[squared["estimator"].isin([x, y])], "squared")
+    pair = table[table["estimator"].isin([x, y])]
+    means = _book_means(pair.assign(squared=pair["error"] ** 2), "squared")
     cell = means.groupby(level=["run", "band"]).mean()
     joined = means.join(cell, rsuffix="_cell")
     influence = (joined[x] - joined[f"{x}_cell"]) / joined[f"{x}_cell"] - (

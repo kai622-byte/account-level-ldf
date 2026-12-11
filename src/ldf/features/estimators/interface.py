@@ -37,10 +37,6 @@ class Estimate:
     warnings: tuple[str, ...] = ()
 
     @property
-    def known_development(self) -> np.ndarray:
-        return self.development - self.unreported
-
-    @property
     def loss_factor(self) -> np.ndarray:
         positive = self.reported > 0
         return np.divide(

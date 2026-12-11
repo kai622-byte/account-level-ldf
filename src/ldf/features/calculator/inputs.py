@@ -1,5 +1,3 @@
-from dataclasses import dataclass
-
 import numpy as np
 import pandas as pd
 
@@ -133,12 +131,7 @@ def read_account_csv(source) -> AccountRows:
     return account_from_frame(pd.read_csv(source))
 
 
-@dataclass(frozen=True)
-class AccountCheck:
-    warnings: tuple[str, ...]
-
-
-def check_account(book: BookTriangles, account: AccountRows) -> AccountCheck:
+def check_account(book: BookTriangles, account: AccountRows) -> None:
     origins = set(int(o) for o in book.origins)
     ages = np.asarray(book.ages)
     for year, age, reported, open_ in zip(
@@ -168,4 +161,3 @@ def check_account(book: BookTriangles, account: AccountRows) -> AccountCheck:
             )
     if account.exposure is not None and np.any(account.exposure < 0):
         raise InputError("account exposure is negative")
-    return AccountCheck(warnings=())

@@ -8,7 +8,6 @@ import pyarrow.parquet as pq
 
 from ldf.features.simulator import SCENARIOS
 from ldf.features.study.runner import (
-    CANDIDATES,
     MODES,
     RUN_ORDER,
     TRUE_SPLIT,
@@ -26,6 +25,7 @@ from ldf.features.study.scoring import (
 )
 from ldf.features.study.selection import (
     BASELINE,
+    CANDIDATES,
     CELL_BANDS,
     SIGNIFICANCE,
     SLOPE_REFERENCE,
@@ -37,19 +37,6 @@ QUALIFYING = tuple(r for r in RUN_ORDER if SCENARIOS[r].role == "qualifying")
 STRESS = tuple(r for r in RUN_ORDER if SCENARIOS[r].role == "stress")
 SENSITIVITY = tuple(r for r in RUN_ORDER if SCENARIOS[r].role == "sensitivity")
 BASELINE_RUN = "S0"
-SUMMARY_ESTIMATORS = (
-    "book-factor",
-    "known-count",
-    "open-ratio",
-    "open-dollar",
-    "blend-0.75",
-    "status",
-    "status-severity",
-    "status-regression",
-    "oracle-status-book",
-    "oracle-status-account",
-    "oracle-case",
-)
 BLENDS = (("book-factor", 0.0), ("blend-0.25", 0.25), ("blend-0.5", 0.5), ("blend-0.75", 0.75))
 CREDIBILITY_NAMES = (
     "status at K = 1",

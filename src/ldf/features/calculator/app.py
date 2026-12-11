@@ -97,27 +97,45 @@ def _account():
 
 
 def _assumptions() -> Assumptions:
+    default = Assumptions()
     with st.sidebar:
         st.header("Assumptions")
         tail_incurred = st.number_input(
-            "Incurred tail factor", value=1.0, min_value=0.5, step=0.001, format="%.4f"
+            "Incurred tail factor",
+            value=default.tail_incurred,
+            min_value=0.5,
+            step=0.001,
+            format="%.4f",
         )
         tail_count = st.number_input(
-            "Count tail factor", value=1.0, min_value=0.5, step=0.0001, format="%.5f"
+            "Count tail factor",
+            value=default.tail_count,
+            min_value=0.5,
+            step=0.0001,
+            format="%.5f",
         )
         closed_load = st.number_input(
-            "Closed-claim load c (units of severity)", value=0.0, step=0.01
+            "Closed-claim load c (units of severity)", value=default.closed_load, step=0.01
         )
         late_relativity = st.number_input(
-            "Late-report severity relativity r", value=1.0, min_value=0.0, step=0.05
+            "Late-report severity relativity r",
+            value=default.late_relativity,
+            min_value=0.0,
+            step=0.05,
         )
         credibility = st.number_input(
-            "Credibility constant K (with exposure)", value=10.0, min_value=0.0, step=1.0
+            "Credibility constant K (with exposure)",
+            value=default.credibility,
+            min_value=0.0,
+            step=1.0,
         )
         minimum_support = st.number_input(
-            "Minimum book open claims per age", value=10.0, min_value=0.0, step=1.0
+            "Minimum book open claims per age",
+            value=default.minimum_support,
+            min_value=0.0,
+            step=1.0,
         )
-        policy_year = st.checkbox("Account rows are policy years")
+        policy_year = st.checkbox("Account rows are policy years", value=default.policy_year)
         book_basis = st.text_input("Book loss basis (limit, deductible)")
         account_basis = st.text_input("Account loss basis (limit, deductible)")
     return Assumptions(

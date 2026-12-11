@@ -20,7 +20,7 @@ from ldf.features.estimators import (
     estimate,
     estimate_many,
 )
-from ldf.features.simulator import SCENARIOS, Scenario, simulate_book
+from ldf.features.simulator import CELL_BANDS, SCENARIOS, Scenario, simulate_book
 from ldf.features.snapshots import (
     ClaimParameters,
     account_histories,
@@ -29,6 +29,7 @@ from ldf.features.snapshots import (
     snapshot,
 )
 from ldf.features.snapshots import calibrate as measure_parameters
+from ldf.features.study.selection import CANDIDATES
 from ldf.shared import AccountRows, BookTriangles
 
 MASTER_SEED = 20261210
@@ -65,13 +66,11 @@ WITHOUT_EXPOSURE = "without exposure"
 WITH_EXPOSURE = "with exposure"
 MODES = (WITHOUT_EXPOSURE, WITH_EXPOSURE)
 SCORED_YEARS = 5
-TUNED_BANDS = (2.0, 5.0, 10.0, 25.0)
 SEVERITY_CREDIBILITY_GRID = (10.0, 30.0, 100.0, 300.0, 1000.0, 1e6)
 REGRESSION_YEARS_GRID = (3, 4, 5, 6, 7, 8, 10)
 TUNING_BOOKS = 200
 RESERVE_BANDS = 50
 CREDIBILITY_VARIANTS = (1.0, 3.0, 30.0, 100.0)
-CANDIDATES = ("status", "status-severity", "status-regression")
 SHARED_BENCHMARKS = (
     "book-factor",
     "known-count",
@@ -103,10 +102,6 @@ def run_index(name: str) -> int:
 
 def book_seed(name: str, book: int, master_seed: int = MASTER_SEED) -> np.random.SeedSequence:
     return np.random.SeedSequence(master_seed, spawn_key=(run_index(name), 0, book))
-
-
-def calibration_seed(name: str, master_seed: int = MASTER_SEED) -> np.random.SeedSequence:
-    return np.random.SeedSequence(master_seed, spawn_key=(run_index(name), 1))
 
 
 @dataclass(frozen=True)
@@ -145,6 +140,12 @@ class Tuned:
     @property
     def tail_count(self) -> float:
         return self.parameters.count_tail
+
+    def calibrate(self, book: BookTriangles):
+        return calibrate(book, tail_incurred=self.tail_incurred, tail_count=self.tail_count)
+
+    def rows(self, mode: str, rows: AccountRows) -> AccountRows:
+        return rows if mode == WITH_EXPOSURE else dataclasses.replace(rows, exposure=None)
 
     def settings(self, mode: str, credibility: float = 10.0) -> EstimatorSettings:
         return EstimatorSettings(
@@ -204,10 +205,6 @@ def observe(scenario: Scenario, seed) -> tuple[Observation, Truth]:
         expected_loss=truth.expected_ultimate[position],
         expected_count=expected_count,
     )
-
-
-def _without_exposure(rows: AccountRows) -> AccountRows:
-    return dataclasses.replace(rows, exposure=None)
 
 
 def _grid_axes(grid: dict[str, np.ndarray]) -> list[str]:
@@ -289,14 +286,12 @@ def _true_split_calibration(tuned: Tuned, book: BookTriangles):
 
 
 def estimate_observation(tuned: Tuned, observation: Observation):
-    cal = calibrate(
-        observation.book, tail_incurred=tuned.tail_incurred, tail_count=tuned.tail_count
-    )
+    cal = tuned.calibrate(observation.book)
     ceiling = ceiling_inputs(tuned, observation)
     true_split = _true_split_calibration(tuned, observation.book)
     frames = []
     for mode in MODES:
-        rows = observation.rows if mode == WITH_EXPOSURE else _without_exposure(observation.rows)
+        rows = tuned.rows(mode, observation.rows)
         settings = tuned.settings(mode)
         names = CANDIDATES + benchmarks(mode) + CEILINGS
         results = estimate_many(names, cal, rows, settings, ceiling)
@@ -398,14 +393,12 @@ def score_book(name: str, tuned: Tuned, book: int, master_seed: int = MASTER_SEE
 
 
 def _tuning_errors(tuned: Tuned, observation: Observation, truth: Truth) -> list[dict]:
-    cal = calibrate(
-        observation.book, tail_incurred=tuned.tail_incurred, tail_count=tuned.tail_count
-    )
-    in_cells = np.isin(observation.band, TUNED_BANDS)
+    cal = tuned.calibrate(observation.book)
+    in_cells = np.isin(observation.band, CELL_BANDS)
     account = observation.rows.account
     records = []
     for mode in MODES:
-        rows = observation.rows if mode == WITH_EXPOSURE else _without_exposure(observation.rows)
+        rows = tuned.rows(mode, observation.rows)
         variants = [
             ("severity", k, EstimatorSettings(severity_credibility=k))
             for k in SEVERITY_CREDIBILITY_GRID
@@ -465,8 +458,8 @@ def calibration_run(
         parameters=measured.book,
         grid=grid,
         grid_parameters=measured.grid_parameters,
-        severity_credibility={m: 100.0 for m in MODES},
-        regression_minimum_years={m: 5 for m in MODES},
+        severity_credibility={m: EstimatorSettings().severity_credibility for m in MODES},
+        regression_minimum_years={m: EstimatorSettings().regression_minimum_years for m in MODES},
         tuning={},
     )
     jobs = [(name, untuned, t, master_seed) for t in range(tuning_books)]
