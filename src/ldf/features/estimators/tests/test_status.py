@@ -235,3 +235,11 @@ def test_ceiling_estimators_apply_true_parameters(calibration, make_rows):
     extended = 900 + (400 - 300) * (900 - 300) / (300 - 100)
     open_part = interpolated - 70 + extended - 400
     assert case.loss[0] == pytest.approx(400 + open_part + closed_and_unreported)
+
+
+def test_intermediate_age_preserves_loss_share_with_variable_late_relativity(make_rows):
+    # F is 0.8 and 1.0, so 4x and 20x imply 80% and 0% unreported loss.
+    cal = calibrate(three_by_three_book(), late_relativity=[4.0, 20.0, 1.0])
+    account = make_rows(origin=[3], age=[18], incurred=[400], reported=[8], open=[1])
+    result = estimate("status", cal, account)
+    assert result.unreported[0] == pytest.approx(0.4 * 110 * result.count[0])

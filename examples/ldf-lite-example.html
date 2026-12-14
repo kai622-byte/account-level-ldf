@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LDF Lite · Example account</title>
+<style>
+:root{color-scheme:light dark;--font-sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--radius:10px;--foreground:#182d3d;--background:#fff;--muted-foreground:#536574;--border:#d6e1e7;--secondary:#f1f6f9;--chart-1:#3067c7;--chart-2:#00786b;--chart-4:#8d56ca;--destructive:#b1242a;--warning-foreground:#9c5c05}
+@media(prefers-color-scheme:dark){:root{--foreground:#eff5f8;--background:#172330;--muted-foreground:#a6bace;--border:#344b5c;--secondary:#213548;--chart-1:#76baf1;--chart-2:#49ddc6;--chart-4:#c794fb;--destructive:#ff9287;--warning-foreground:#f8bf5d}}
+body{margin:0;background:var(--background);padding:clamp(10px,3vw,32px)}
+main{max-width:790px;margin:auto}
+
+*{box-sizing:border-box}
+main{color:var(--foreground);font:14px/1.4 var(--font-sans);font-variant-numeric:tabular-nums;--a:var(--chart-2);--soft:color-mix(in srgb,var(--a) 10%,transparent);--line:1px solid var(--border)}
+button,input{font:inherit;color:inherit;font-variant-numeric:tabular-nums}
+button{cursor:pointer;background:none;border:none;padding:0}
+button:hover{text-decoration:underline}
+.top,.controls,.detail,.bottom,.sub{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top{font-size:13px;margin-bottom:16px;color:var(--muted-foreground)}
+.top strong{font-size:15px;color:var(--foreground);font-weight:640;letter-spacing:-.3px}
+#reset{display:inline-flex;align-items:center;gap:5px;padding:4px}
+.summary{display:grid;grid-template-columns:1.13fr 1fr .87fr;gap:8px}
+.summary section{min-width:0}
+small,.label,.why{display:block;color:var(--muted-foreground);font-size:12px}
+.amount{display:block;font-size:clamp(16px,3.8vw,26px);font-weight:580;letter-spacing:-.65px;line-height:1.45}
+.summary small{font-size:13px}
+.summary section:first-child .amount{color:var(--a)}
+.controls{margin:16px 0 12px;border-top:var(--line);padding-top:15px;font-size:13px;gap:18px}
+.controls label{display:flex;align-items:center;gap:7px;cursor:pointer}
+#age{min-width:60px;width:100%;accent-color:var(--a);cursor:pointer;margin:0}
+#exposure{margin:0;width:15px;height:15px;accent-color:var(--a)}
+.slide{flex:1;display:flex;align-items:center;gap:12px;white-space:nowrap}
+output{font-weight:620}
+table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:right;padding:5px 6px;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:7px}
+th:last-child,td:last-child{padding-right:7px}
+thead th{font-size:12px;font-weight:500;color:var(--muted-foreground);border-bottom:var(--line);padding-bottom:8px}
+td input{border:var(--line);border-radius:calc(var(--radius) * .65);background:var(--background);text-align:right;padding:5px 6px;min-width:0;width:100%}
+td input:focus,button:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+td input[aria-invalid=true]{outline:2px solid var(--destructive)}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--secondary)}
+tbody tr.active{background:var(--soft);box-shadow:inset 3px 0 var(--a)}
+tbody tr.active button{font-weight:700}
+td button{padding:5px 1px}
+tfoot td{font-weight:600;border-top:var(--line);padding-top:9px;padding-bottom:9px}
+.c0{width:10%}.c1{width:10%}.c2{width:22%}.c3,.c4{width:11%}.c5{width:14%}.c6{width:22%}
+.sub{margin:2px 0 14px;font-size:12px;color:var(--muted-foreground)}
+.sub button{font-weight:600;white-space:nowrap;color:var(--foreground);border-bottom:1px dotted var(--muted-foreground)}
+.box{padding:16px;border-radius:var(--radius);background:var(--secondary)}
+.detail{align-items:baseline}
+.detail strong{font-size:15px;font-weight:600}
+#detailValue{font-size:18px;font-weight:600;letter-spacing:-.4px}
+.bar{display:flex;height:13px;gap:2px;border-radius:5px;overflow:hidden;margin:12px 0 9px}
+.bar i{width:0}
+.parts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.parts b{font-weight:600;font-size:15px}
+.parts small{display:flex;align-items:center;gap:5px}
+.parts small:before{content:"";width:8px;height:8px;background:var(--c);border-radius:2px}
+.p0{--c:var(--chart-1)}.p1{--c:var(--a)}.p2{--c:var(--chart-4)}
+.bar i{background:var(--c)}
+.bottom{margin-top:12px;padding-top:10px;border-top:var(--line);font-size:13px}
+.why{margin-top:5px}
+#notice{color:var(--warning-foreground);font-size:12px}
+#notice:not(:empty){margin:10px 0}
+#err{color:var(--destructive);font-size:13px;margin:8px 0}
+[hidden]{display:none!important}
+.mobile{display:none}
+@media(max-width:560px){
+main{font-size:13px}.top{font-size:12px;margin-bottom:12px}.top strong{font-size:14px}
+.summary small,.summary .label{font-size:11px}
+.summary{grid-template-columns:1fr 1fr .89fr;gap:4px}
+.amount{font-size:clamp(14px,4.15vw,22px);letter-spacing:-.35px}
+table{font-size:clamp(11px,3.3vw,14px)}
+.controls{gap:10px;font-size:12px}.slide{gap:6px}.controls label{gap:4px}
+.desktop{display:none}.mobile{display:inline}
+.yr small{font-size:10px;display:block}
+.c0{width:14%}.c2{width:31%}.c3,.c4{width:13%}.c6{width:29%}
+th,td{padding:4px 2px}thead th{font-size:11px}td input{padding:7px 3px}
+th:first-child,td:first-child{padding-left:5px}th:last-child,td:last-child{padding-right:2px}
+.sub{flex-wrap:wrap;gap:6px;font-size:11px}
+.box{padding:16px}.detail strong,.parts b{font-size:13px}
+.parts small{font-size:11px;gap:3px}.parts small:before{width:6px;height:6px}
+#detailValue{font-size:16px}.bottom{font-size:12px;flex-wrap:wrap;gap:4px}.why{font-size:11px}
+}
+</style></head>
+<body><main>
+<div class="top"><div><strong>LDF Lite</strong> &nbsp;·&nbsp; Simulated account, 2021–25</div><button id="reset"><svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5M3.6 7.2a7 7 0 1 1-.2 5.1"/></svg>Reset</button></div>
+<div class="summary" aria-live="polite">
+<section><small>Adjusted<span class="desktop"> ultimate</span></small><span class="amount" id="adjusted"></span><span class="label" id="aFactor"></span></section>
+<section><small>Portfolio<span class="desktop"> estimate</span></small><span class="amount" id="portfolio"></span><span class="label" id="pFactor"></span></section>
+<section><small>Difference</small><span id="delta" class="amount"></span><span class="label" id="pct"></span></section>
+</div>
+<div class="controls">
+<div class="slide"><label for="age">2025 age</label><input id="age" title="Shift all five valuation ages together" type="range" min="12" max="24" step="1" value="17"><output for="age" id="months">17 mo</output></div>
+<label><input type="checkbox" id="exposure" checked>Use exposure</label>
+</div>
+<table aria-label="Editable five-year loss history">
+<colgroup><col class="c0"><col class="c1 desktop"><col class="c2"><col class="c3"><col class="c4"><col class="c5 desktop"><col class="c6"></colgroup>
+<thead><tr><th>Year</th><th class="desktop">Months</th><th>Incurred ($)</th><th>Claims</th><th>Open</th><th class="desktop">Adj. LDF</th><th>Ultimate ($)</th></tr></thead>
+<tbody id="history"></tbody>
+<tfoot><tr><td>Total</td><td class="desktop"></td><td id="inc"></td><td id="reported"></td><td id="opened"></td><td id="adjLdf" class="desktop"></td><td id="total"></td></tr></tfoot>
+</table>
+<div id="err" role="alert" hidden></div>
+<div class="sub"><span>Edit a value or select a year.</span><button id="compare">Try 1 open claim in 2025</button></div>
+<div class="box" id="breakdown">
+<div class="detail"><strong id="yearTitle"></strong><span id="detailValue"></span></div>
+<div class="bar" aria-hidden="true"><i class="p0" id="bar0"></i><i class="p1" id="bar1"></i><i class="p2" id="bar2"></i></div>
+<div class="parts">
+<div class="p0"><small>Incurred</small><b id="part0"></b></div>
+<div class="p1"><small>Open claims</small><b id="part1"></b></div>
+<div class="p2"><small>Unreported</small><b id="part2"></b></div></div>
+<div class="bottom"><span>Adjusted LDF &nbsp;<b id="selectedLdf"></b></span><span>Portfolio LDF &nbsp;<b id="baseLdf"></b></span></div>
+<div class="why" id="why"></div>
+</div>
+<div id="notice"></div>
+<small class="why" id="note"></small>
+</main>
+<script>
+const sample={"years":[{"year":2021,"age":60,"incurred":135227.5,"n":9,"o":0,"e":200,"severity":25064.73613531027,"frequency":0.052164669693931465,"portfolioCount":1739},{"year":2022,"age":48,"incurred":231664.17,"n":16,"o":1,"e":200,"severity":24185.127685258398,"frequency":0.049223607256967054,"portfolioCount":1634},{"year":2023,"age":36,"incurred":865662.44,"n":13,"o":4,"e":200,"severity":26135.56328164028,"frequency":0.04939727819445489,"portfolioCount":1623},{"year":2024,"age":24,"incurred":961348.08,"n":9,"o":2,"e":200,"severity":31234.320828191365,"frequency":0.05004569098154212,"portfolioCount":1595},{"year":2025,"age":12,"incurred":79385.27,"n":5,"o":3,"e":200,"severity":26057.951301723588,"frequency":0.04845722830599979,"portfolioCount":1382}],"factors":{"12":[1.5753261823202351,1.1746144343350167,0.5659500691031768],"24":[1.2513277646188894,1.0511163936562138,0.5485053670613048],"36":[1.1125712826612746,1.0195987797376702,0.4719779786780238],"48":[1.0476631289683886,1.0091743225877579,0.3664054842236196],"60":[1.0215439891222018,1.0048973172781508,0.29271955549522727],"72":[1.0097742248514434,1.0020367389820202,0.22865014081177767]}};
+const by=id=>document.getElementById(id);
+const nfmt=(num,dec=0)=>num.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+const money=(num,dec=0)=>'$'+nfmt(num,dec);
+const ratio=(num,den)=>den>0?(num/den).toFixed(4):'—';
+const sum=(rows,key)=>rows.reduce((s,r)=>s+r[key],0);
+function calculate(rows,age,exposure){
+ const fraction=(age-12)/12, k=exposure?10:0;
+ const result=rows.map(r=>{
+  const a=sample.factors[r.age], b=sample.factors[r.age+12];
+  const factor=i=>fraction===0?a[i]:b[i]*Math.pow(a[i]/b[i],1-fraction);
+  const share=1/factor(1), prior=exposure?r.frequency*r.e:1;
+  return {...r,months:r.age+age-12,factor:factor(0),d:a[2]+fraction*(b[2]-a[2]),share,prior,expected:share*prior};
+ });
+ const scale=(sum(result,'n')+k)/(sum(result,'expected')+k);
+ for (const r of result){
+   r.missing=scale*r.prior*(1-r.share);
+   r.late=r.severity*r.missing;
+   r.opened=r.d*r.severity*r.o;
+   r.ultimate=r.incurred+(r.opened+r.late);
+   r.portfolio=r.incurred*r.factor;
+ }
+ return result;
+}
+let selected=4;
+function pick(i){
+ selected=i;
+ for(let j=0;j<5;j++){
+   by('r'+j).classList.toggle('active',i===j);
+   by('select'+j).setAttribute('aria-pressed',i===j);
+ }
+}
+function build(){
+ by('history').innerHTML=sample.years.map((r,i)=>{
+  const input=(key,label)=>'<td><input id="'+key+i+'" aria-label="'+r.year+' '+label+'" inputmode="'+(key==='incurred'?'decimal':'numeric')+'" autocomplete="off"></td>';
+  return '<tr id="r'+i+'"><td><button class="yr" id="select'+i+'">'+r.year+'<small class="mobile" id="mm'+i+'"></small></button></td><td class="desktop" id="m'+i+'"></td>'+input('incurred','incurred dollars')+input('n','reported claims')+input('o','open claims')+'<td class="desktop" id="f'+i+'"></td><td id="u'+i+'"></td></tr>';
+ }).join('');
+ for (let i=0;i<5;i++){
+  by('r'+i).onclick=()=>{pick(i);update()};
+  by('r'+i).onfocusin=()=>{pick(i);update()};
+  for (const key of ['incurred','n','o']){
+   const el=by(key+i);
+   el.oninput=update;
+   el.onfocus=()=>{if(el.getAttribute('aria-invalid')!=='true')el.value=el.value.replaceAll(',','');el.select()};
+   el.onblur=()=>{const v=read(el,key);if(Number.isFinite(v))el.value=nfmt(v,key==='incurred'?2:0);update()};
+   el.onkeydown=e=>{if(e.key==='Enter')el.blur()};
+  }
+ }
+}
+function read(el,key){
+ const s=el.value.trim(),dec=key==='incurred';
+ if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(s))return NaN;
+ const n=Number(s.replaceAll(',',''));
+ return (dec?n<=99999999.99:n<=9999&&Number.isInteger(n))?n:NaN;
+}
+const write=(id,value)=>by(id).textContent=value;
+function update(){
+ const age=+by('age').value,exposure=by('exposure').checked;
+ write('months',age+' mo');by('age').setAttribute('aria-valuetext',age+' months');
+ let error='';
+ const rows=sample.years.map((r,i)=>{
+    const row={...r};
+    write('m'+i,r.age+age-12);write('mm'+i,(r.age+age-12)+' mo');
+    for(const key of ['incurred','n','o']){
+     const el=by(key+i);row[key]=read(el,key);
+     const bad=!Number.isFinite(row[key]);
+     el.setAttribute('aria-invalid',String(bad));
+     if(bad&&!error)error=r.year+(key==='incurred'?' needs incurred from $0 to $99,999,999.99.':' needs a whole claim count from 0 to 9,999.');
+    }
+    if(row.o>row.n){by('o'+i).setAttribute('aria-invalid','true');if(!error)error=r.year+' has more open claims than total claims.'}
+    return row;
+ });
+ const target=rows[4].o===1?3:1;
+ by('compare').hidden=!(rows[4].n>=target);
+ write('compare','Try '+target+' open claim'+(target===1?'':'s')+' in 2025');
+ write('err',error);by('err').hidden=!error;by('breakdown').hidden=!!error;
+ write('notice','');
+ write('note','All five ages move together. '+(exposure?'Exposure is 200 units per year. Credibility K = 10. Closed-claim load is zero.':'Without exposure, the five years share one estimated claim frequency. Closed-claim load is zero.'));
+ if(error){
+ for(const key of ['adjusted','portfolio','delta','total','inc','reported','opened','adjLdf','aFactor','pFactor','pct'])write(key,'—');
+ for(let i=0;i<5;i++){write('u'+i,'—');write('f'+i,'—')}return;
+ }
+ const out=calculate(rows,age,exposure);
+ const total=sum(out,'ultimate'), bench=sum(out,'portfolio'), inc=sum(out,'incurred'),diff=total-bench;
+ write('adjusted',money(total));write('portfolio',money(bench));
+ write('delta',(Math.abs(diff)<0.5?'':diff<0?'−':'+')+money(Math.abs(diff)));
+ write('pct',bench>0?(Math.abs(diff/bench)*100).toFixed(1)+'% '+(diff<0?'below':diff>0?'above':'change'):'No base');
+ write('aFactor',inc?ratio(total,inc)+' × incurred':'LDF unavailable');
+ write('pFactor',inc?ratio(bench,inc)+' × incurred':'LDF unavailable');
+ write('total',nfmt(total));write('inc',nfmt(inc));write('reported',nfmt(sum(out,'n')));write('opened',nfmt(sum(out,'o')));write('adjLdf',ratio(total,inc));
+ out.forEach((r,i)=>{write('u'+i,nfmt(r.ultimate));write('f'+i,ratio(r.ultimate,r.incurred))});
+ const r=out[selected];
+ write('yearTitle',r.year+' · '+r.months+' months');write('detailValue',money(r.ultimate,2));
+ [r.incurred,r.opened,r.late].forEach((v,i)=>{
+   by('bar'+i).style.flex=v+' 1 0px';by('bar'+i).hidden=v===0;write('part'+i,money(v,2));
+ });
+ write('selectedLdf',ratio(r.ultimate,r.incurred));write('baseLdf',r.factor.toFixed(4));
+ const at=age>12&&age<24?'Interpolated between '+r.age+' and '+(r.age+12)+' months. ':'At the '+r.months+'-month portfolio age. ';
+ write('why',at+'Each open claim adds '+money(r.d*r.severity)+' at this age.');
+ if(!exposure&&!sum(out,'n'))write('notice','No reports and no exposure. The estimate adds no unreported claims.');
+ if(sum(out,'n')>0.2*sum(rows,'portfolioCount'))write('notice','This account exceeds 20% of the portfolio’s reported claims in these cells.');
+}
+function reset(){
+ by('age').value=17;by('exposure').checked=true;
+ sample.years.forEach((r,i)=>{for(const key of ['incurred','n','o'])by(key+i).value=nfmt(r[key],key==='incurred'?2:0)});
+ pick(4);update();
+}
+by('reset').onclick=reset;by('age').oninput=update;by('exposure').onchange=update;
+by('compare').onclick=()=>{by('o4').value=read(by('o4'),'o')===1?'3':'1';pick(4);update()};
+build();reset();
+</script></body></html>

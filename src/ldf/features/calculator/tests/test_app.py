@@ -173,3 +173,22 @@ def test_page_says_when_no_open_claim_adjustment_qualified(monkeypatch):
     monkeypatch.setitem(module.ADJUSTMENT_QUALIFIED, "with exposure", False)
     at = _page()
     assert any("No open-claim adjustment qualified" in m.value for m in at.markdown)
+
+
+def test_type_intermediate_age_and_export_split_links():
+    at = _page()
+    at.radio[1].set_value("Type rows").run()
+    text = at.text_area[0].value.replace("2025,12,", "2025,17,")
+    at.text_area[0].input(text).run()
+    assert not at.exception and not at.error
+    assert _results(at)["age"].iloc[-1] == 17
+    assert any("17 interpolated" in w.value for w in at.warning)
+    links = next(d.value for d in at.dataframe if "loss link after age" in d.value)
+    assert links.iloc[0]["portfolio loss factor"] == pytest.approx(1.431212, abs=1e-6)
+
+    book, account = _example_inputs()
+    account.age[-1] = 17
+    result = compute(book, account)
+    saved = io.BytesIO(export_workbook(result, book, account))
+    exported = pd.read_excel(saved, sheet_name="interpolated links")
+    pd.testing.assert_frame_equal(links, exported)

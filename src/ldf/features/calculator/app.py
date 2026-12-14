@@ -73,6 +73,10 @@ def _book():
 
 
 def _account():
+    st.caption(
+        "Enter the actual age in whole months. For example, age 17 uses the 12- and "
+        "24-month factors when those are the adjacent portfolio ages."
+    )
     source = st.radio(
         "Account rows", ["Example account", "Upload CSV", "Type rows"], horizontal=True
     )
@@ -168,6 +172,15 @@ def main() -> None:
     st.dataframe(styled(result.calibration), hide_index=True)
     st.caption("Latest diagonal: the column balance holds by age, not by accident year.")
     st.dataframe(styled(result.diagonal), hide_index=True)
+
+    if not result.interpolation.empty:
+        st.subheader("Interpolated development factors")
+        st.caption(
+            "Each pair of links covers the months before and after the account age. "
+            "Multiply them to recover the original portfolio link. The portfolio factors "
+            "run from the account age to ultimate."
+        )
+        st.dataframe(styled(result.interpolation), hide_index=True)
 
     st.subheader("Account results")
     st.markdown(

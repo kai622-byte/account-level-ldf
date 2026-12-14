@@ -97,7 +97,7 @@ One row per accident year, up to ten rows, as a CSV (copy `examples\account_hist
 | 2022 | 48 | 231,664.17 | 16 | 1 | 200 |
 | 2023 | 36 | 865,662.44 | 13 | 4 | 200 |
 
-- `age` is months from the start of the accident year to the account's valuation, on the same grid as the triangles (12, 24, …).
+- `age` is months from the start of the accident year to the account's valuation, in whole months. Enter 17 if the account is 17 months old. The calculator automatically splits the link between the surrounding portfolio ages, such as 12 and 24.
 - `reported_count` counts every claim ever reported, the same way the portfolio counts them.
 - `exposure` is optional. Leave the column out if you have none.
 
@@ -126,6 +126,7 @@ The [calculator guide](calculator-guide.md) explains every assumption in detail.
 
 ## Part 5: Read the results
 
+- **Interpolated development factors** appears only for ages between portfolio columns. It shows both parts of each loss and count link and the remaining factors to ultimate. The export includes these on the *interpolated links* sheet.
 - **Account results table**: for each accident year, the **ultimate loss**, the **loss factor** (ultimate over reported) and the **portfolio loss factor** beside it. Where the two differ, the account's mix of open and closed claims differs from the portfolio's at that age.
 - **How each ultimate splits**: reported incurred, plus expected development on the account's open claims, on its closed claims, and on claims not yet reported.
 - **Totals**: the five-year factor is total ultimate over total reported, not an average of the yearly factors.

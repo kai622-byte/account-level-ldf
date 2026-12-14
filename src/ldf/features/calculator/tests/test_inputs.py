@@ -132,10 +132,10 @@ def test_account_year_absent_from_the_book_blocks():
         check_account(three_by_three_book(), account_from_frame(_account(accident_year=[2, 7])))
 
 
-@pytest.mark.parametrize("age, where", [(6, "below the first"), (18, "between")])
-def test_account_age_off_the_grid_blocks(age, where):
-    with pytest.raises(InputError, match=where):
-        check_account(three_by_three_book(), account_from_frame(_account(age=[24, age])))
+def test_account_ages_between_columns_are_accepted_but_below_first_blocks():
+    check_account(three_by_three_book(), account_from_frame(_account(age=[24, 17])))
+    with pytest.raises(InputError, match="below the first"):
+        check_account(three_by_three_book(), account_from_frame(_account(age=[24, 6])))
 
 
 def test_account_exposure_column_is_optional():

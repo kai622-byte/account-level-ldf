@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ldf.features.development import Calibration
-from ldf.features.estimators.interface import Context, EstimatorSettings
+from ldf.features.estimators.interface import Context, EstimatorInputError, EstimatorSettings
 from ldf.shared import AccountRows
 
 
@@ -38,6 +38,10 @@ def _compute(context: Context) -> UnreportedCounts:
         prior = context.at_origin(context.calibration.frequency) * exposure
         expected_reported = context.group_sum(prior * share)
         k = context.settings.credibility
+        if k == 0 and np.any(expected_reported == 0):
+            raise EstimatorInputError(
+                "Zero expected reports require positive credibility constant K"
+            )
         weight = expected_reported / (expected_reported + k)
         observed = np.divide(
             pooled_reported,

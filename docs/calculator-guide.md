@@ -25,7 +25,7 @@ In a [supplementary study](research/replication/report.md), the same rule select
 
 ## Inputs
 
-Use finite numeric values throughout. Leave optional exposure fields blank when unavailable. Nonnumeric entries can be treated as missing, and some non-finite values can pass validation. With exposure and $K=0$, the expected number of reports must be positive. Zero exposure in every account year can otherwise produce an undefined estimate. Without exposure and with no reports in any account year, the pooled calculation gives zero unreported claims. The data then contain no basis for estimating the account's frequency.
+Use finite numeric values throughout. Leave optional exposure fields blank when unavailable. Nonnumeric entries can be treated as missing, and some non-finite values can pass validation. With exposure and $K=0$, the calculator rejects zero expected reports because the estimate would be undefined. Without exposure and with no reports in any account year, the pooled calculation gives zero unreported claims. The data then contain no basis for estimating the account's frequency.
 
 ### Portfolio triangles
 
@@ -50,11 +50,21 @@ One to ten rows (five is typical), one per accident year, as a CSV or typed into
 | Column | Content |
 |---|---|
 | `accident_year` | an accident year of the portfolio |
-| `age` | months from the start of the accident year to the account's valuation, on the triangles' age grid (or above the last age) |
+| `age` | months from the start of the accident year to the account's valuation, in whole months from the first portfolio age onward |
 | `reported_incurred` | the account's reported incurred |
 | `reported_count` | every claim ever reported for that year, the portfolio's definition |
 | `open_count` | claims open at the valuation |
 | `exposure` | optional; in the portfolio's exposure unit |
+
+### Ages between portfolio columns
+
+Enter the actual valuation month. For month 17 between months 12 and 24, the elapsed fraction is 5/12 and the remaining fraction is 7/12. The calculator assumes a constant compounded monthly rate over each interval. If the observed 12-to-24 link is L, the 12-to-17 link is L^(5/12) and the 17-to-24 link is L^(7/12). Their product is L. Multiply the second link by the 24-to-ultimate factor for the 17-to-ultimate factor.
+
+The simulated example gives a 12-to-24 loss link of 1.258924. Its two parts are 1.100694 and 1.143755. The 17-month portfolio factor is **1.431212** to ultimate. The count link is split the same way, giving a 17-month count factor of **1.121485**. The share reported is the reciprocal of that count factor.
+
+Development per open claim can be negative, so the calculator takes a straight-line weighted average of the two calibrated values. Year-specific severity and frequency stay fixed. The portfolio-share warning uses a straight-line estimate of reported counts where both cells exist and the latest observed count otherwise.
+
+The page shows the split links separately and exports them to **interpolated links**. Only the original columns are used for calibration. The monthly pattern is an assumption between observations. The study measured performance at the original ages.
 
 ### Assumptions (sidebar)
 
@@ -93,7 +103,9 @@ The example files are a simulated portfolio of 80 accounts and one simulated acc
 | Account accident year or age with a fraction | Blocked, naming the row |
 | Portfolio exposure blank, zero or negative for an accident year | Blocked, naming the accident year |
 | Reported counts implying more than all claims reported by an age (a count age-to-age factor or count tail below 1) | Blocked, naming the age |
-| Account age below the first triangle age or between ages | Blocked |
+| Account age below the first triangle age | Blocked |
+| Account age between triangle ages | Interpolate the surrounding factors and flag the age. Both endpoint factors must be positive. |
+| Exposure mode with zero expected reports and K = 0 | Blocked |
 | $(1 - F(j))\,r(j)$ above 1, or rising with age | Blocked: more unreported loss than the ultimate holds |
 | Account age above the last triangle age | Last-age values and the tail, with a warning |
 | Portfolio open count at an age under the minimum | $d$ pooled with earlier ages, with a warning and the support shown |

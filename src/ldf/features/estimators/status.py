@@ -33,10 +33,20 @@ def _status_like(name, context: Context, d, c, r, scale=1.0, fallbacks=()) -> Es
 
 def _balance(context: Context):
     cal = context.calibration
+    late = context.at_age(cal.late_relativity)
+    for k, interval in context.intervals:
+        # For age-specific relativities, preserve the validated loss shares.
+        # Interpolating r independently of F could allocate more than 100%.
+        left, right = cal.late_relativity[k - 1 : k + 1]
+        if left != right:
+            shares = cal.development.reported_share
+            cost = interval.linear(left * (1 - shares[k - 1]), right * (1 - shares[k]))
+            mask = (context.rows.age == interval.age) & (context.reported_share < 1)
+            late[mask] = cost / (1 - context.reported_share[mask])
     return (
         context.at_age(cal.open_development),
         context.at_age(cal.closed_load),
-        context.at_age(cal.late_relativity),
+        late,
     )
 
 
@@ -68,14 +78,11 @@ def known_count(context: Context) -> Estimate:
 
 def severity_relativity(context: Context) -> np.ndarray:
     book = context.calibration.book
-    latest = context.calibration.development.latest_age_index[context.origin_index]
-    k = np.minimum(context.age_index, latest)
-    i = context.origin_index
-    book_reported = book.reported_counts.values[i, k]
+    book_reported = context.at_cell(book.reported_counts.values)
     book_per_claim = np.divide(
-        book.incurred.values[i, k],
+        context.at_cell(book.incurred.values),
         book_reported,
-        out=np.zeros(len(i)),
+        out=np.zeros(len(book_reported)),
         where=book_reported > 0,
     )
     expected = context.group_sum(context.reported * book_per_claim)

@@ -7,6 +7,10 @@ COUNT = 1
 
 DECIMALS = {
     "age-to-ultimate factor": FACTOR,
+    "loss link to age": FACTOR,
+    "loss link after age": FACTOR,
+    "count link to age": FACTOR,
+    "count link after age": FACTOR,
     "share of counts reported F": FACTOR,
     "portfolio open share": FACTOR,
     "development per open claim d": FACTOR,
