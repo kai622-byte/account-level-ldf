@@ -2,7 +2,7 @@
 
 This document proves one finding from start to finish. It can be read without [methodology.md](methodology.md); it uses that note's notation, and its steps 1 to 6 correspond to the note's results P1 to P5 and to section 13 of [simulation-findings.md](simulation-findings.md). Steps 7 and 8, added on 11 December 2026, put a size on the finding: the mean squared errors of the two estimates in closed form, which sharpens the note's P7, and the weight to give the adjustment.
 
-**The finding.** A portfolio's age-to-ultimate factor, fitted on triangles that aggregate tens of accounts, is unbiased over all accounts but biased for one account once that account's own claim status is known. For an account-year at age $j$ with reported incurred $I$, $O$ open claims and $C$ closed claims, the account-level estimate is
+**The finding.** At known population parameters, the portfolio factor is unbiased on average under the model. Conditional on an account's counts, its bias can have either sign. For an account-year at age $j$ with reported incurred $I$, $O$ open claims and $C$ closed claims, the raw account-level estimate is
 
 $$
 \hat U \;=\; I \;+\; d(j)\,S\,O \;+\; c(j)\,S\,C \;+\; r(j)\,S\,M .
@@ -44,7 +44,7 @@ All of these depend on the age $j$; the argument is written for one age and the 
 
 ### Assumptions
 
-- **A0 (finite means).** $\mathbb{E}|X| < \infty$ and $\mathbb{E}|I_\text{claim}| < \infty$ under $Q$, and $\mathbb{E}[I_\text{claim}] > 0$.
+- **A0 (finite means).** $\mathbb{E}|X| < \infty$ and $\mathbb{E}|I_\text{claim}| < \infty$ under $Q$, and $\mathbb{E}[I_\text{claim}] > 0$ and $S>0$.
 - **A1 (arrivals).** The claims of an account-year occur as a Poisson process in time over the accident year, with finite mean measure $\mu$ of total mass $\Lambda > 0$. $\mu$ is proportional to the account-year's exposure and has the same shape within the year for every account. Different account-years are independent.
 - **A2 (claim paths).** Given the occurrence times, the paths are independent, the path of a claim occurring at $t$ being drawn from a distribution $P(t, \cdot)$ that is the same for every account.
 - **A3 (no development signal in the current incurred).** Within the open class and within the closed class, $\mathbb{E}[D \mid \text{class}, I_\text{claim}] = \mathbb{E}[D \mid \text{class}]$.
@@ -143,7 +143,7 @@ So A3 is exactly the extra assumption: it is sufficient, and nothing weaker will
 
 (iii) ⇒ (i). The event $\{O = 1, C = 0\}$ has probability $\pi(1; \Lambda p_O)\pi(0; \Lambda p_C) > 0$. On it $I$ is the single open claim's incurred and $U - I = D_1 + \sum_\text{unreported} X_l$, where the open claim is a draw from $Q_O$ independent of the unreported part. So (iii) reads $\mathbb{E}[D \mid \text{open}, I_\text{claim}] + rSM = dS + rSM$, which is A3 for the open class. The event $\{O = 0, C = 1\}$ gives A3 for the closed class. $\square$
 
-**What this says about the estimator.** $\hat U = I + dSO + cSC + rSM$ always satisfies $\mathbb{E}[\hat U - U \mid O, C] = 0$ (Theorem 2): it is unbiased whatever the account's open and closed counts. Under A3 it is more: $\hat U = \mathbb{E}[U \mid O, C, I]$, the best predictor of the ultimate from the counts and the reported incurred in mean square. Without A3 it stays unbiased given the counts but is no longer the conditional expectation given the incurred, because a large case reserve then carries information about development that the count does not.
+**What this says about the estimator.** Put $A=dSO+cSC+rSM$. Theorem 2 gives $\mathbb{E}[U\mid O,C]=s_O O+s_C C+A$. With true parameters the raw estimate $\hat U=I+A$ satisfies $\mathbb{E}[\hat U-U\mid O,C]=0$. A3 suffices for $\hat U=\mathbb{E}[U\mid O,C,I]$. With finite second moments this conditional mean minimizes squared prediction error given the counts and reported incurred. Without A3, incurred within a class can convey additional information about development.
 
 **Published theorem.** The mean of a sum of a Poisson number of independent terms (Wald's identity) is used for the unreported part; it is derived above from Theorem 1 by conditioning on the count. Norberg (1993, section 5C, p. 106) states that the not-reported liability is independent of the reported information. Brosius (1993, pp. 7-8) states the count version: with Poisson claims and binomial reporting, "the expected number of outstanding claims does not depend on the number already reported".
 
@@ -203,11 +203,11 @@ Write $o = o_\text{port} + (o - o_\text{port})$ in the first two terms. The part
 **Zero on average, precisely.** The right side of (3.5) is linear in $(O, C)$ plus a constant and holds for every $(O, C)$, including $(0, 0)$. Its mean over account-years is therefore its value at the expected counts $(\Lambda p_O, \Lambda p_C)$, which is $\Lambda$ times the difference of the two sides of $(f-1)(p_O s_O + p_C s_C) = (p_O d + p_C c + p_U r)S$, that is zero. This is (a) again, obtained from (b). The two terms of (3.4) average out differently:
 
 - the open-share term has mean zero given every $n \ge 1$;
-- the unreported term, in dollars $rS\frac{1-F}{F}(n - \bar n)$, has mean $rSM\,\mathbb{P}(n = 0)$ over account-years with a reported claim. It is offset exactly by the account-years with no reported claim, where the portfolio factor returns zero against an expected ultimate of $rSM$.
+- the unreported term in dollars is $u(n-\bar n)$ with $u=rS(1-F)/F$. The contribution from positive counts to its unconditional mean is $rSM\,\mathbb P(n=0)$. Its mean conditional on $n>0$ is that amount divided by $\mathbb P(n>0)$. The zero-count contribution cancels the positive-count contribution exactly.
 
-**Reading (3.4).** The portfolio factor allots $(f - 1)$ of development to each dollar of reported incurred. Moving one reported claim from closed to open raises the account's expected remaining development by $(d - c)S$ and raises what the portfolio factor allots by $(f-1)(s_O - s_C)$, because the open claim carries more incurred. $\kappa$ is the part the portfolio factor misses. When $\kappa > 0$ the portfolio factor overstates an account with a smaller open share than the portfolio's and understates one with a larger share; step 6 gives the condition for the opposite sign. The standard deviation falls with $\sqrt n$: for the portfolio, with reported counts in the thousands, the term is negligible, and for an account with ten reported claims it is not.
+**Reading (3.4).** At fixed $n$, changing one claim from closed to open changes the expected remaining development by $(d-c)S$ and the development assigned by the portfolio factor by $(f-1)(s_O-s_C)$. Conditional dollar bias therefore changes by $-\kappa$. Total conditional bias is $\kappa(n o_\text{port}-O)+u(n-\bar n)$. Step 6 determines the sign of the open-share component. A sufficiently large count component can reverse the sign of the total.
 
-*Illustration.* With $F = 0.85$, $o_\text{port} = 0.45$, $f = 1.60$, $c = 0$, $r = 1$ (the generic 12-month targets of the methodology note), (3.3) gives $d = 0.588$. With open claims carrying 2.5 times the incurred of closed claims, $s_C = 0.439\,S$, $s_O = 1.097\,S$ and $\kappa = 0.588\,S - 0.6 \times 0.658\,S = 0.193\,S$. An account-year with its expected ten reported claims, none open, has expected ultimate $10\,s_C + rSM = 4.39\,S + 1.76\,S = 6.15\,S$; the portfolio factor gives $1.6 \times 4.39\,S = 7.02\,S$, too high by $10\,\kappa\,o_\text{port} = 0.87\,S$, or 14%.
+*Illustration.* With $F = 0.85$, $o_\text{port} = 0.45$, $f = 1.60$, $c = 0$, $r = 1$ (the generic 12-month targets of the methodology note), (3.3) gives $d = 0.588$. With open claims carrying 2.5 times the incurred of closed claims, $s_C = 0.439\,S$, $s_O = 1.097\,S$ and $\kappa = 0.588\,S - 0.6 \times 0.658\,S = 0.193\,S$. An account-year with its expected ten reported claims, none open, has expected ultimate $10\,s_C + rSM = 4.39\,S + 1.76\,S = 6.15\,S$; the portfolio factor gives $1.6 \times 4.39\,S = 7.02\,S$, too high by $10\,\kappa\,o_\text{port} = 0.87\,S$, or 14%. Holding $\bar n=10$ and reducing the observed count to five with none open gives $5\kappa o_\text{port}-5u\simeq-0.448S$. The count term reverses the total bias.
 
 **Published theorem.** None beyond Theorem 1 and the mean and variance of the binomial distribution.
 
@@ -221,7 +221,7 @@ $$
 \frac{\hat U}{I} = 1 + \frac{rSM}{I},
 $$
 
-one plus the expected cost of claims not yet reported over the reported incurred. It equals 1 only when nothing remains unreported ($M = 0$).
+one plus the expected cost of claims not yet reported divided by reported incurred. The factor equals one exactly when $rSM=0$. For $r,S>0$ this requires $M=0$.
 
 **Corollary 4.2 (more open claims).** Hold the reported incurred $I$, the reported count $n$ and $M$ fixed. With $k$ more claims open instead of closed,
 
@@ -229,7 +229,7 @@ $$
 \hat U(O + k,\ C - k) - \hat U(O, C) = (d - c)\,S\,k .
 $$
 
-So at a given reported incurred the estimate rises with the open count exactly when $d > c$, which at $c = 0$ is $d > 0$. Under A3, $\hat U = \mathbb{E}[U \mid O, C, I]$ (Theorem 2′), so this is a statement about the expected ultimate itself: of two account-years with the same reported incurred and reported count, the one with $k$ more open claims has an expected ultimate higher by $(d-c)Sk$. Without A3 it is a statement about the estimator, which remains unbiased given the counts. (Holding $C$ fixed instead and adding $k$ open claims adds $dSk$, plus $rS$ times any increase in $M$ when $M$ depends on $n$ as in step 5.)
+For $k>0$ and $S>0$, holding $I,n,M$ fixed, the estimate rises exactly when $d>c$. Under A3 the same change applies to the conditional mean of ultimate for feasible observations. Holding $C$ fixed instead and adding $k$ open claims changes the estimate by $dSk$ plus $rS$ times any change in $M$.
 
 Both corollaries are read off the formula; they follow from Theorem 2.
 
@@ -251,7 +251,13 @@ The per-claim version, $(f - 1)\,o/o_\text{port}$ with $o_\text{port} = O_\text{
 
 **Proof.** With $p_U = 0$ and $c = 0$, (3.2) is $S = p_O s_O + p_C s_C + p_O\, dS$, and with (3.1) this is $(f-1)(p_O s_O + p_C s_C) = dS\,p_O$. Multiplying by the portfolio's $\Lambda$ gives (4.1). Then $\hat U / I - 1 = dSO/I$ and $dS = (f-1)\,I_\text{port}/O_\text{port}$ give (4.2). For the per-claim version, $\frac{O/I}{O_\text{port}/I_\text{port}} = \frac{o}{o_\text{port}} \cdot \frac{I_\text{port}/n_\text{port}}{I/n}$, and the last ratio is 1 exactly when incurred per claim is equal. $\square$
 
-(4.2) also holds with the portfolio's observed column totals in place of expectations when $d$ is calibrated from the column's dollar balance, because (4.1) is then the calibration equation.
+For an observed unpooled column with no closed or unreported load, raw estimates and positive denominators, let $y$ be the account's accident year. The calibration equation and the chain-ladder column identity in [P6](methodology.md) give
+
+$$
+\frac{\hat U_y}{I_y}-1=(f-1)\frac{S_y O_y/I_y}{\sum_i S_i O_{ik}/\sum_i I_{ik}}.
+$$
+
+Equation (4.2) follows directly when the year's severity is common to the column. Otherwise the observed open counts carry severity weights.
 
 The per-claim rule fails in the cases it is meant for. By Theorem 1 the expected incurred per reported claim of an account with open share $o$ is $o\,s_O + (1-o)\,s_C$, which differs from the portfolio's $o_\text{port}\,s_O + (1 - o_\text{port})\,s_C$ whenever $o \ne o_\text{port}$ and $s_O \ne s_C$.
 
@@ -288,7 +294,7 @@ The split of the reported counts into open and closed carries no information abo
 
 (b) $\mathbb{E}[N^U_y \mid \text{reported data}] = g\,N^0_y\,(1 - F_y)$.
 
-(c) $\mathbb{E}[U_y - I_y \mid \text{reported counts of all years}] = dS\,O_y + cS\,C_y + rS\,M_y$ with $M_y = g\,N^0_y\,(1 - F_y)$. Under A3 the same holds given the reported incurred as well.
+(c) $\mathbb{E}[U_y - I_y \mid \text{open and closed counts of all years}] = dS\,O_y + cS\,C_y + rS\,M_y$ with $M_y = g\,N^0_y\,(1 - F_y)$. Under A3 the same holds given the reported incurred as well.
 
 (d) As $K \to \infty$: $Z \to 0$, $g \to 1$ and $M_y \to N^0_y(1 - F_y)$, the count from exposure alone, which does not depend on the reported counts. As $K \to 0$: $Z \to 1$, $g \to \sum_y n_y / A$ and $M_y \to N^0_y(1 - F_y)\sum_y n_y/A$; for a one-year account this is $n(1-F)/F$, the chain-ladder count development.
 
@@ -309,7 +315,7 @@ by $\int_0^\infty \theta^{\alpha-1}e^{-\beta\theta}d\theta = \Gamma(\alpha)\beta
 
 (b) Given $\Theta = \theta$, $N^U_y$ is Poisson with mean $\theta N^0_y (1 - F_y)$ and independent of the reported data (Theorem 1, consequence 3, and independence of the years). By the tower property, $\mathbb{E}[N^U_y \mid \text{data}] = \mathbb{E}[\Theta \mid \text{data}]\,N^0_y(1 - F_y) = g\,N^0_y(1-F_y)$.
 
-(c) Given $\Theta = \theta$, Theorem 2 applies to year $y$ with $\Lambda = \theta N^0_y$, and the other years are independent of year $y$: $\mathbb{E}[U_y - I_y \mid \Theta, \text{data}] = dSO_y + cSC_y + rS\,\Theta N^0_y(1 - F_y)$. Take the expectation given the data and use (a). Under A3 the same argument starts from Theorem 2′; the incurred values carry no information about $\Theta$ beyond the counts, because given the counts the claims' laws do not involve $\theta$ (Theorem 1, consequence 2).
+(c) Here the data are all years' open and closed counts. Given $\Theta = \theta$, Theorem 2 applies to year $y$ with $\Lambda = \theta N^0_y$, and the other years are independent of year $y$: $\mathbb{E}[U_y - I_y \mid \Theta, \text{data}] = dSO_y + cSC_y + rS\,\Theta N^0_y(1 - F_y)$. Take the expectation given the data and use (a). Under A3 the same argument starts from Theorem 2′; the incurred values carry no information about $\Theta$ beyond the counts, because given the counts the claims' laws do not involve $\theta$ (Theorem 1, consequence 2).
 
 (d) The limits of $g = (K + \sum n)/(K + A)$ are read off, and $M_y$ is $g$ times a constant. With one year, $A = N^0 F$ and $\frac{n}{N^0 F}\,N^0 (1-F) = n(1-F)/F$. $\square$
 
@@ -339,7 +345,7 @@ $$
 \rho^* = 1 + \frac{dF}{1 - F}. \tag{6.3}
 $$
 
-If $cF + r(1-F) = 0$ (for example nothing unreported and $c = 0$), then $\kappa = f\,s_C\,dF$, which has the sign of $d$: there is no reversal.
+If $cF+r(1-F)=0$, (6.1) gives $\kappa=f s_C(d-c)F$. When $c=0$ this reduces to $f s_C dF$. With a negative denominator and $s_C,f>0$ the inequality in (6.2) reverses.
 
 **Proof.** Put $q = p_O d + p_C c + p_U r$. From (3.1) and (3.2), $S = f(p_O s_O + p_C s_C)$ and $S = (p_O s_O + p_C s_C) + qS$, so $(p_O s_O + p_C s_C)(f - 1 - fq) = 0$, and since $\mathbb{E}[I] > 0$,
 
@@ -361,9 +367,9 @@ $$
 \rho^* = \frac{(f - 1) + (d - c)\,fF\,(1 - o_\text{port})}{r f (1 - F) + c f F}
 $$
 
-and said it simplifies at $c = 0$, $r = 1$ to $1 + dF/(1-F)$. Both are correct. By (6.4) the numerator is $f\,[dF + r(1-F)]$ and the denominator is $f\,[cF + r(1-F)]$, so the expression equals (6.2) for every $c$ and $r$: the turning point depends on neither $f$ nor the portfolio's open share. "In suitable units" means only that $d$, $c$ and $r$ are in units of $S$ and $\rho$ is a ratio. One caution on reading (6.2): it holds $d$ fixed, and $d$ is development per open claim relative to $S$, which itself depends on $s_O$ and $s_C$.
+and said it simplifies at $c = 0$, $r = 1$ and $F<1$ to $1 + dF/(1-F)$. By (6.4) the numerator is $f\,[dF + r(1-F)]$ and the denominator is $f\,[cF + r(1-F)]$, so the expression equals (6.2) whenever its denominator is nonzero: the turning point depends on neither $f$ nor the portfolio's open share. "In suitable units" means only that $d$, $c$ and $r$ are in units of $S$ and $\rho$ is a ratio. One caution on reading (6.2): it holds $d$ fixed, and $d$ is development per open claim relative to $S$, which itself depends on $s_O$ and $s_C$.
 
-**Reading.** Rewrite $\kappa < 0$ as
+**Reading.** For $f,s_C>0$ and $cF+r(1-F)>0$, rewrite $\kappa < 0$ as
 
 $$
 \frac{s_O}{s_C} \;>\; \frac{dS + rS\,\frac{1-F}{F}}{cS + rS\,\frac{1-F}{F}} .
@@ -373,13 +379,13 @@ On the right is what an open claim needs relative to a closed one: its own devel
 
 **Published theorem.** None.
 
-**Lean.** (6.1) is `Ldf.biasCoefficient_closed_form`; (6.2) is `Ldf.biasCoefficient_neg_iff` and `Ldf.biasCoefficient_pos_iff`; (6.3) is `Ldf.biasCoefficient_neg_iff_default`; the equality of the earlier formula with (6.2) is `Ldf.turning_point_forms`; (6.4) is `Ldf.book_excess_share`. Nothing in this step is paper only, given (3.1) and (3.2) as hypotheses.
+**Lean.** (6.1) is `Ldf.biasCoefficient_closed_form`; (6.2) is `Ldf.biasCoefficient_neg_iff` and `Ldf.biasCoefficient_pos_iff`; (6.3) is `Ldf.biasCoefficient_neg_iff_default`; the equality of the earlier formula with (6.2) is `Ldf.turning_point_forms`; (6.4) is `Ldf.book_excess_share`. The signed and zero-denominator cases above follow on paper from (6.1).
 
 ## 8. Step 7: the gain in closed form
 
 Steps 7 and 8 were added on 11 December 2026, after the simulation study. They use nothing from it; the numerical checks quoted below were run afterwards and take no part in the study's selection.
 
-Step 2 says the status estimate is the expected ultimate given the counts. This step says how much that is worth: the mean squared errors of both estimates in terms of moments of one claim.
+Step 2 gives the conditional mean of remaining development given the counts. This step compares the mean squared errors of both estimates using moments of one claim. Relative comparisons require a positive reference error.
 
 Throughout this step and the next, $B = fI$ is the portfolio-factor estimate and $\hat U = I + dSO + cSC + rSM$ the status estimate, both with the true portfolio quantities and $M = \Lambda(1 - F)$.
 
@@ -479,7 +485,7 @@ turns $p_O a_O^2 + p_C a_C^2$ into $F\,[\kappa^2 o(1-o) + u^2]$. This is the for
 | (7.5), extra error equals squared difference | in addition $\chi = 0$: the class-weighted covariance of current incurred and remaining development is zero, or $f = 1$ | A3 in full. A3 is sufficient. It is not necessary: $\chi$ sees only the linear relation between $D$ and $I_\text{claim}$, and A3 forbids every relation |
 | P7 for an arbitrary estimator $B$ built from $(I, O, C)$ | A3 | |
 
-So the statement this step was asked to settle, that under A1 to A3 the expected squared difference is (7.1) and that by P7 it equals the portfolio factor's extra mean squared error, is correct. Two things can be added to it. The first equality does not use A3. The second holds under the weaker condition $\chi = 0$, and when $\chi \ne 0$ the extra error is $\bar n\,(g - 2\chi)$ exactly: a positive covariance between case incurred and remaining development shrinks the gain and a negative one enlarges it.
+The expected squared difference (7.1) holds without A3. It equals the portfolio factor's extra mean squared error for $\chi=0$, which A3 implies. In general that extra error is $\bar n(g-2\chi)$. The sign of $\chi$ depends both on the weighted within-class covariance and on $f-1$.
 
 **Reading (7.1).** The three terms are three sources of difference between an account and the portfolio, each a variance of one claim:
 
@@ -489,7 +495,7 @@ So the statement this step was asked to settle, that under A1 to A3 the expected
 
 Which term dominates is a matter of the portfolio. With claim sizes as dispersed as casualty claims the first term is the largest at early ages, where $f - 1$ is large; the open-share term takes over as $f \to 1$, because $\kappa \to (d - c)S$ does not vanish with $f - 1$.
 
-**Numerical check.** `uv run ldf-paper closed-form` measures the class moments on ten simulated portfolios of about 200,000 claims each and compares (7.1), (7.2) and (7.4) with 600,000 simulated account-years of ten expected claims, separately at 12 to 60 months; results are in [closed-form.md](../paper/tables/closed-form.md). In units of $S^2$, at 12 months:
+**Numerical check.** `uv run ldf-paper closed-form` measures the class moments on ten simulated portfolios of about 200,000 claims each and compares (7.1), (7.2) and (7.4) with 600,000 simulated account-years of ten expected claims, separately at 12 to 60 months; results are in [closed-form.md](../paper/tables/closed-form.md). In units of $S^2$, at 12 months: Each closed-form standard error uses the sample standard deviation of the ten batch estimates divided by $\sqrt{10}$.
 
 | Scenario | | Squared difference (7.1) | Status error (7.2) | Portfolio-factor error (7.4) |
 |---|---|---|---|---|
@@ -498,7 +504,7 @@ Which term dominates is a matter of the portfolio. With claim sizes as dispersed
 | S0, breaks A3 | closed form | 33.10 (2.39) | 29.34 (1.21) | 62.17 (6.32) |
 | | simulated | 34.06 (2.11) | 28.75 (1.00) | 64.31 (4.30) |
 
-Over the five ages and three quantities the largest gap is 1.3 standard errors under T0 and 2.4 under S0. Claim sizes are heavy-tailed, so these standard errors are themselves noisy, more so under S0. Under T0 the three terms of (7.1) are 84.5%, 12.9% and 2.6% of the squared difference at 12 months and 26.0%, 73.9% and 0.1% at 60 months; the status estimate removes 42% of the portfolio factor's mean squared error at 12 months and 16% at 60 months.
+Over the five ages and three quantities the largest gap is 1.3 approximate standard errors under T0 and 2.4 under S0. Combining the two errors in quadrature ignores dependence from shared estimated parameters. Claim sizes are heavy-tailed, so these standard errors are themselves noisy, more so under S0. Under T0 the three terms of (7.1) are 84.5%, 12.9% and 2.6% of the squared difference at 12 months and 26.0%, 73.9% and 0.1% at 60 months; the status estimate removes 42% of the portfolio factor's mean squared error at 12 months and 16% at 60 months.
 
 Under S0 the measured correlation between an open claim's incurred and its remaining development is $+0.01$ at 12 months and falls to $-0.26$ at 60 months, because larger claims are reserved more adequately there. $\chi$ is therefore near zero at 12 months, $+0.14$ $(1.83)$ against a squared difference of 33.10, and negative afterwards, and (7.4) with the covariance term matches the simulation where (7.5) alone would understate the gain: at 36 months the status estimate removes 19.4% of the portfolio factor's error by (7.4), 15.0% by the formula without $\chi$, and 18.2% in the simulation. S0 breaks A3, in that development depends on current incurred, but not through a linear relation that favours the portfolio factor.
 
@@ -510,7 +516,7 @@ The study's stored S0 results, which use each portfolio's estimated factors and 
 
 ## 9. Step 8: how much of the adjustment to apply
 
-The simulation study could not separate the full adjustment from a blend that puts 75% on it and 25% on the portfolio factor. This step derives the weight that minimizes mean squared error, first under the model of steps 1 to 7 and then for accounts whose severity departs from the portfolio's.
+The original reporting sample did not clearly distinguish the full adjustment from a 75% blend. This step derives optimal weights for known parameters. The later [replication](replication/report.md) compares the two fitted methods on separate test portfolios.
 
 **Theorem 8.** Assume A0′ and (M), with $\Lambda$ and the portfolio quantities known, and $g > 0$. For the blend $W_w = w\,\hat U + (1 - w)\,B$,
 
@@ -518,17 +524,17 @@ $$
 \mathbb{E}\big[(W_w - U)^2\big] = \bar n\,\big[\,v + (1-w)^2\,g - 2\,(1-w)\,\chi\,\big], \tag{8.1}
 $$
 
-which is smallest at $w^* = 1 - \chi/g$. If $\chi = 0$, in particular under A3, the best weight is 1 and a weight $w$ costs $\bar n\,(1-w)^2 g$, that is $(1-w)^2\,g/v$ of the status estimate's own error. For several accident years of one account with known frequencies, the best weight on the total is $1 - \sum_j \bar n_j\chi_j \big/ \sum_j \bar n_j g_j$.
+which is smallest at the unrestricted weight $w^*=1-\chi/g$. For $0\le w\le1$ truncate $w^*$ to that interval. Full weight is optimal in this interval exactly when $\chi\le0$. With $g=0$ the estimates coincide almost surely and any weight works. For independent years with known frequencies, the unrestricted optimal weight on the total is $1-\sum_j\bar n_j\chi_j/\sum_j\bar n_j g_j$ when the denominator is positive.
 
 **Proof.** $W_w - U = (\hat U - U) + (1 - w)(B - \hat U)$; square, take expectations and use Theorem 7. The quadratic in $1 - w$ has its minimum at $1 - w = \chi/g$. Different accident years are independent and every error has mean zero, so the terms add over years. $\square$
 
-So within the model there is nothing to blend: the portfolio factor contributes only the error (7.1). A weight below one can help only if something in the account departs from the model. Two departures are quantified here.
+For $v>0$, the change in error relative to full weight, as a fraction of the status error, is $[(1-w)^2g-2(1-w)\chi]/v$. This reduces to $(1-w)^2g/v$ when $\chi=0$. With multiple years, sum the numerator and denominator separately with weights $\bar n_j$.
 
-*A linear relation between case incurred and development ($\chi \ne 0$).* By (8.1) the weight is $1 - \chi/g$, the same for every account size. In the baseline S0 the measured value for five accident years at 12 to 60 months is 1.018 (0.044), so this departure does not argue for a blend there. The cost of a 75% weight is $g/(16\,v)$ of the status error, 4.2% in S0 and 3.4% in T0. That is small against the sampling error of a mean squared error with heavy-tailed claims, which is why 1,000 replicate portfolios did not settle the choice.
+*Dependence within a class.* In baseline S0 the estimated unrestricted weight for five years at 12 to 60 months is 1.018 (standard error 0.044). Using this value and the rounded squared-difference ratio 0.665, a 75% weight costs about $0.665[0.25^2-2(0.25)(1-1.018)]=4.8\%$ of status error. Setting the covariance term to zero instead gives 4.2% for S0. Under T0, where A3 holds, the corresponding cost is 3.4%.
 
 *Account severity.* Let the account have a severity relativity that scales all of its claim amounts.
 
-- **A5 (account severity).** The account has a relativity $\Psi > 0$ with mean 1 and variance $\tau^2$, independent of its claim counts and of the claim paths. Every amount of every one of its claims, incurred at each date and ultimate, is $\Psi$ times the amount of a claim drawn under (M) from the portfolio's $Q$. Status and timing are unaffected. The portfolio quantities are those of $Q$.
+- **A5 (account severity).** The account has a relativity $\Psi > 0$ with mean 1 and variance $\tau^2$, independent of its claim counts and unscaled claim paths. Every amount of every one of its claims, incurred at each date and ultimate, is $\Psi$ times the amount of a claim drawn under (M) from the portfolio's $Q$. Status and timing are unaffected. The portfolio quantities are those of $Q$.
 
 **Theorem 8′.** Assume A0′, (M) for the unscaled claims, A5, and $\Lambda$ and the portfolio quantities known. For one account-year let
 
@@ -536,19 +542,19 @@ $$
 q = o\,(\sigma_O^2 + s_O^2) + (1-o)\,(\sigma_C^2 + s_C^2), \qquad \bar s = o\,s_O + (1-o)\,s_C, \qquad \lambda = (f-1)\,S\,\big(d\,o\,s_O + c\,(1-o)\,s_C\big),
 $$
 
-the second moment and the mean of reported incurred per reported claim, and the portfolio factor's charge on the status development of known claims. The weight on $\hat U$ that minimizes $\mathbb{E}[(W_w - U)^2]$ is
+the second moment and the mean of reported incurred per reported claim, and the portfolio factor's charge on the status development of known claims. When the denominator is positive, the unrestricted weight on $\hat U$ that minimizes $\mathbb{E}[(W_w - U)^2]$ is
 
 $$
 w^* = \frac{g - \chi + \tau^2\,\big[(f-1)^2 q - \lambda - \chi\big]}{g + \tau^2\,(f-1)^2\,\big(q + \bar n\,\bar s^{\,2}\big)}. \tag{8.2}
 $$
 
-With $\chi = 0$ the weight on the portfolio factor has the credibility form
+With $\chi=0$, $\tau>0$, $f\ne1$ and $\bar s\ne0$, the weight on the portfolio factor has the credibility form
 
 $$
 1 - w^* = \frac{\bar n + k_0}{\bar n + k}, \qquad k = \frac{g}{\tau^2\,(f-1)^2\,\bar s^{\,2}} + \frac{q}{\bar s^{\,2}}, \qquad k_0 = \frac{\lambda}{(f-1)^2\,\bar s^{\,2}}. \tag{8.3}
 $$
 
-For several accident years $j$ of one account, with one $\Psi$ and independent years,
+For several accident years $j$ with one $\Psi$, independent years before scaling and positive denominator,
 
 $$
 w^* = \frac{\sum_j \bar n_j\,\big[g_j - \chi_j + \tau^2\big((f_j-1)^2 q_j - \lambda_j - \chi_j\big)\big]}{\sum_j \bar n_j\,g_j + \tau^2\Big[\sum_j \bar n_j\,(f_j-1)^2 q_j + \big(\sum_j \bar n_j\,(f_j-1)\,\bar s_j\big)^2\Big]}. \tag{8.4}
@@ -569,7 +575,7 @@ $$
 
 By Theorem 7, $\mathbb{E}[\Delta^2] = \bar n g$ and $\mathbb{E}[(U^0 - B^0)\Delta] = \mathbb{E}[(U^0 - \hat U^0)\Delta] - \mathbb{E}[\Delta^2] = \bar n(\chi - g)$. $I^0$ is a compound Poisson sum with mean $\bar n\,\bar s$ and variance $\bar n\,q$, so $\mathbb{E}[(I^0)^2] = \bar n\,q + \bar n^2\bar s^{\,2}$. As in the proof of (7.3), $(f-1)\,\mathbb{E}[(U^0 - \hat U^0)\,I^0] = \bar n\,\chi$. And $(f-1)\,\mathbb{E}[\Delta\,I^0] = (f-1)\operatorname{Cov}(\Delta, I^0) = (f-1)^2\operatorname{Var}(I^0) - (f-1)\operatorname{Cov}(A, I^0)$, where the covariance of a Poisson count with the sum of the incurred of its own claims is the count's mean times the mean incurred, so $\operatorname{Cov}(A, I^0) = \Lambda(dS\,p_O s_O + cS\,p_C s_C)$ and $(f-1)\,\mathbb{E}[\Delta\,I^0] = \bar n\,[(f-1)^2 q - \lambda]$. Hence $(f-1)\,\mathbb{E}[(U^0 - B^0)\,I^0] = \bar n\,[\chi - (f-1)^2 q + \lambda]$. Substituting gives (8.2), and (8.3) follows by dividing numerator and denominator of $1 - w^*$ by $\tau^2(f-1)^2\bar s^{\,2}$. For several years the products of different years vanish in the numerator because each year's $U^0_j - B^0_j$ has mean zero, and the denominator uses $\mathbb{E}[(\sum_j Y_j)^2] = \sum_j \operatorname{Var}(Y_j) + (\sum_j \mathbb{E}[Y_j])^2$ for independent $Y_j = (f_j - 1)I^0_j$. $\square$
 
-**Reading (8.3).** The portfolio factor charges development in proportion to the account's own incurred, so it follows the account's severity; the status estimate charges the portfolio's severity per claim and does not. $\tau^2(f-1)^2\bar s^{\,2}\,\bar n^2$ is the squared error the status estimate makes on $\bar n$ claims by ignoring $\Psi$, and it grows with the square of the account's size, while the squared difference $\bar n\,g$ that the portfolio factor adds grows in proportion to it. The weight on the portfolio factor is therefore a credibility in the expected reported count, $\bar n/(\bar n + k)$ up to the constant $k_0$, with $k$ the ratio of the within-account variance $g$ to the variance $\tau^2(f-1)^2\bar s^{\,2}$ of what the portfolio factor captures, plus $q/\bar s^{\,2}$. As $\tau \to 0$, $k \to \infty$ and the weight on the status estimate is 1, which is Theorem 8. For a large account the portfolio factor gets nearly all the weight.
+**Reading (8.3).** The portfolio factor follows the account's severity through its incurred. The status estimate prices the development of counts at portfolio severity. The term $\tau^2(f-1)^2\bar s^{\,2}\bar n^2$ grows quadratically with account size while $\bar n g$ grows linearly. Under (8.3) the portfolio weight tends to one as $\bar n$ grows. As $\tau\to0$ with $g>0$, (8.2) tends to $1-\chi/g$, equal to one under (8.3). Project an unrestricted optimum onto $[0,1]$ for a convex blend. With zero squared difference any weight gives the same estimate.
 
 **Numerical check against the stored study results.** The study's runs S2-low and S2-high give each account a gamma severity relativity with coefficient of variation 0.25 and 0.5 and are otherwise the baseline, so A5 holds with $\tau = 0.25$ and $0.5$. The table compares (8.4), evaluated with the S0 class moments for five accident years at 12 to 60 months, with the least-squares weight between the stored `portfolio-factor` (`book-factor` in the code) and `status` estimates of all 1,000 portfolios of each run (standard errors from resampling whole portfolios); it is in [closed-form.md](../paper/tables/closed-form.md).
 
@@ -582,15 +588,15 @@ By Theorem 7, $\mathbb{E}[\Delta^2] = \bar n g$ and $\mathbb{E}[(U^0 - B^0)\Delt
 | S2-high, closed form | 0.95 | 0.88 | 0.79 | 0.59 | 0.42 | 0.26 | 0.13 |
 | S2-high, stored | 0.62 (0.15) | 0.83 (0.07) | 0.79 (0.07) | 0.53 (0.07) | 0.46 (0.08) | 0.28 (0.03) | 0.17 (0.03) |
 
-The fall of the weight with account size follows (8.4). For the smallest accounts the stored weights lie below the closed form, by more than their standard errors in S2-low; the closed form treats the parameters as known and the stored estimates do not, and the standard errors understate the spread with heavy-tailed claims. The closed form's own S0 value carries a standard error of 0.04 from the measured moments.
+The S2 weights generally fall with account size. For the smallest accounts the stored weights fall below the closed forms. The latter assume known parameters. Sampling variability and estimation both complicate the comparison. The S0 closed-form value itself carries a standard error of 0.04 from the measured moments.
 
-**What the choice between full weight and 75% depends on.** Three things. The covariance term $\chi$: a portfolio in which case incurred and remaining development of open claims are positively related lowers the weight, by the same amount at every size. The dispersion of account severity $\tau$ together with the account's size: for accounts of 2 to 25 expected claims a year over five years the weight by (8.4) is 1.00 to 0.84 at $\tau = 0.25$ and 0.95 to 0.59 at $\tau = 0.5$. And the cost of being wrong, $(1-w)^2 g/v$, which is a few percent of the status error near $w = 0.75$. The study's selection metric averaged 44 cells that include the S2 runs, in which a weight below one is right; that, with the small cost, is consistent with a 75% blend scoring as well as the full adjustment there.
+**Full weight or 75%?** In the known-parameter model both $\chi$ and account severity dispersion matter. For 2 to 25 expected claims per year, (8.4) gives weights from 1.00 to 0.84 at $\tau=0.25$ and 0.95 to 0.59 at $\tau=0.50$. The [32-seed replication](replication/report.md) found that the fitted full adjustment reduced test MSE relative to the 75% blend by 1.79% without exposure and 1.81% with exposure across the qualifying mix. That comparison cannot determine the optimal continuous weight.
 
 **Limits of the model.**
 
 - A5 scales case incurred and development alike, so the account's incurred carries its severity. If accounts differ instead in case reserve adequacy, incurred is low exactly where development is high and the portfolio factor is misled; (8.2) does not apply, and in the study's runs with that departure (S11) the status estimate beat both the portfolio factor and the blend.
-- $\tau$ and $\chi$ are not identified by the portfolio's three triangles. $\tau$ needs incurred by account across accounts; $\chi$ needs claim-level incurred and outcomes, or a triangle of case reserves by claim status.
-- The parameters and the expected count are taken as known. The check above shows what estimation does to the smallest accounts.
+- The three aggregate triangles do not separately identify $\tau$ and $\chi$. Estimating persistent severity differences requires account histories. Estimating within-status covariance requires information linking current incurred to subsequent claim outcomes.
+- The calculation assumes known parameters and expected counts. The comparison above does not isolate the effect of estimating them.
 - The credibility form (8.3) is for $\chi = 0$; with $\chi \ne 0$ use (8.2).
 - A severity credibility applied inside the status estimate, as the study's `status-severity` candidate does, addresses the same departure by another route; this step does not compare the two.
 
@@ -600,7 +606,7 @@ The fall of the weight with account size follows (8.4). For the smallest account
 
 ## 10. The chain in one paragraph
 
-Under Poisson arrivals and identically distributed claim paths, an account-year's open, closed and unreported claims are three independent Poisson samples from the portfolio's three class laws (step 1). So given its open and closed counts, its expected remaining development is $dS$ per open claim, $cS$ per closed claim and $rS$ per expected unreported claim, and this stays true given its reported incurred exactly when development within a class does not depend on the claim's current incurred (step 2). The portfolio factor instead loads $(f-1)$ per dollar of incurred; the difference per reported claim is $\kappa(o_\text{port} - o)$ plus an unreported term, zero on average and of order $1/\sqrt n$ for one account (step 3). The two starting intuitions are the cases $O = 0$ and $\partial/\partial O$ of the formula, and the open-ratio rule is the formula per dollar of incurred, not per claim (step 4). When the account's frequency is uncertain, the expected unreported count is a credibility blend between the exposure count and the account's own reported count (step 5). The coefficient $\kappa$ changes sign when open claims carry more than $\rho^*$ times the incurred of closed claims (step 6). The expected squared difference between the two estimates is the expected reported count times three variances of one claim, of its incurred, of its status and of the count itself, and when case incurred and remaining development are uncorrelated within a status class this is exactly the mean squared error the portfolio factor adds (step 7). Within the model the adjustment should be applied in full; when accounts differ in severity, the portfolio factor earns a credibility that grows with the account's expected reported count (step 8).
+Under A1 and A2 with known frequency, independent Poisson class counts give expected remaining development $dSO+cSC+rSM$ conditional on the open and closed counts. Adding current incurred gives a conditionally unbiased estimate of ultimate. A3 suffices for the stronger prediction given incurred as well. The portfolio factor's conditional bias has both an open-share and a reported-count component. A4 uses counts across years to update frequency. With true homogeneous parameters, $g>0$ and convex weights, full weight is optimal exactly when $\chi\le0$. Account severity differences under A5 can make the optimal weight depend on size. Fitted parameters, pooling and flooring require separate checks.
 
 ## 11. The Lean check
 
@@ -657,7 +663,7 @@ The gamma prior density is Mathlib's `ProbabilityTheory.gammaPDFReal K K θ`, wh
 | 3a | `Ldf.book_factor_bias_total_at_expected_counts` | Given (3.1) and (3.2): the right side of (3.5), evaluated at the expected counts $\Lambda p_O$, $\Lambda p_C$, is zero. | That the mean of (3.5) over account-years is its value at the expected counts (linearity of expectation) is on paper. |
 | 3b | `Ldf.book_factor_bias_per_claim` | Given $p_O + p_C + p_U = 1$, (3.2), (3.1) in the form $f\,(p_O s_O + p_C s_C) = S$, $F \ne 0$ and $O + C \ne 0$: $f$ times $(O s_O + C s_C)$ minus $(O s_O + C s_C + dSO + cSC + rS\Lambda p_U)$, divided by $O + C$, equals $\kappa\,(p_O/F - O/(O+C)) + rS\,\frac{1-F}{F}\,(1 - \Lambda F/(O + C))$. This is (3.4). | The two bracketed expressions are $\mathbb{E}[I \mid O, C]$ and $\mathbb{E}[U \mid O, C]$ by steps 1 and 2; Lean takes them as the definitions `condIncurred` and `condUltimate` and checks the algebra from there. $O$ and $C$ are real numbers in Lean, which is more general than counts. |
 | 3c | `Ldf.binomial_share_mean`, `Ldf.binomial_share_variance` | For $n \ne 0$ and any real $p$: summing over $k = 0..n$ the binomial weight times $k/n$ gives $p$, and times $(k/n - p)^2$ gives $p(1-p)/n$. | The mean and variance of the open share given $n$, once the binomial law is granted. The standard deviation of $\kappa(o_\text{port} - o)$ is $\lvert\kappa\rvert$ times the square root, not stated in Lean. |
-| 4 | `Ldf.statusEstimate_no_open`, `Ldf.statusFactor_no_open` | With $O = 0$ and $c = 0$ the estimate is $I + rSM$, and for $I \ne 0$ the factor is $1 + rSM/I$. | None for the formula. That the formula is the conditional expectation is step 2. |
+| 4 | `Ldf.statusEstimate_no_open`, `Ldf.statusFactor_no_open` | With $O = 0$ and $c = 0$ the estimate is $I + rSM$, and for $I \ne 0$ the factor is $1 + rSM/I$. | None for the formula. Step 2 gives the conditional mean interpretation for the estimate under A3. |
 | 4 | `Ldf.statusEstimate_open_shift` | The estimate at $(O + k, C - k)$ minus the estimate at $(O, C)$, same $I$ and $M$, is $(d - c)Sk$. | None for the formula; "rises exactly when $d > c$" is the sign of this expression for $S, k > 0$. |
 | 4 | `Ldf.book_balance_no_unreported` | Given (3.1) and (3.2) with $c = 0$ and $p_U = 0$: $f$ times expected incurred equals expected incurred plus $dS$ times the expected open count. This is (4.1). | None, given (3.1) and (3.2). |
 | 4 | `Ldf.open_ratio_rule_per_dollar` | Given (4.1), $I \ne 0$ and $O_\text{port} \ne 0$: the estimate with $c = 0$, $M = 0$, divided by $I$, equals $1 + (f-1)\,\frac{O/I}{O_\text{port}/I_\text{port}}$. This is (4.2). | None, given (4.1). |
@@ -705,7 +711,7 @@ No statement was weakened to make it compile. These are the hypotheses the Lean 
 | `bias_second_moment_given_count` | $n \ne 0$ | The mathematics: the open share is $k/n$. At $n = 0$ the paper proof reads the first term of (7.6) as zero. |
 | `squared_difference_closed_form`, `status_error_per_reported` | $F \ne 0$ | The mathematics: $o_\text{port} = p_O/F$ and $u = rS(1-F)/F$. |
 | `blendError_min` | $g > 0$ | The mathematics: with $g = 0$ the two estimates coincide and every weight gives the same blend. |
-| `book_factor_weight_credibility_form` | $t \ne 0$, $a \ne 0$, $g + t(b + a\bar n) \ne 0$ | The mathematics: (8.3) divides by $\tau^2(f-1)^2\bar s^{\,2}$, and (8.2) by its own denominator, which is positive in the model. |
+| `book_factor_weight_credibility_form` | $t \ne 0$, $a \ne 0$, $g + t(b + a\bar n) \ne 0$ | The mathematics: (8.3) divides by $\tau^2(f-1)^2\bar s^{\,2}$, and (8.2) by its own denominator, which must be positive for a unique optimum. |
 
 **Division by zero in Lean.** In Lean and Mathlib $x/0 = 0$ by convention, so a formula with a division is meaningful only where its denominator is known to be nonzero. Every denominator in the theorems above is covered by a hypothesis or by the proof, with two exceptions that are harmless but worth knowing. `open_ratio_rule_per_dollar` does not assume $I_\text{port} \ne 0$: if $I_\text{port} = 0$ then (4.1) forces $dS = 0$ and both sides are 1. `turning_point_forms` does not assume its two long denominators are nonzero: they are $f$ times one another, so they vanish together and both sides are then 0. In both cases the mathematical statement needs the denominator to be nonzero, and the Lean theorem is true on a slightly larger set for a reason that carries no content.
 

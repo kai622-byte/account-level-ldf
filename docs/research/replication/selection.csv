@@ -1,0 +1,25 @@
+mode,method,selected,selected_pct,low_pct,high_pct,qualified,selection_lowest_or_tied,reporting_lowest_or_tied
+without exposure,status,27,84.375,68.2458504,93.13557972,27,9,8
+without exposure,status-severity,1,3.125,0.5537860164,15.74426382,20,23,24
+without exposure,status-regression,0,0,0,10.71791983,27,9,8
+without exposure,book-factor,0,0,0,10.71791983,,0,0
+without exposure,known-count,0,0,0,10.71791983,,0,0
+without exposure,open-ratio,0,0,0,10.71791983,,0,0
+without exposure,open-dollar,4,12.5,4.970134387,28.06830548,,0,0
+without exposure,blend-0.25,0,0,0,10.71791983,,0,0
+without exposure,blend-0.5,0,0,0,10.71791983,,0,0
+without exposure,blend-0.75,0,0,0,10.71791983,,0,0
+with exposure,status,27,84.375,68.2458504,93.13557972,27,9,7
+with exposure,status-severity,1,3.125,0.5537860164,15.74426382,20,23,25
+with exposure,status-regression,0,0,0,10.71791983,27,9,7
+with exposure,book-factor,0,0,0,10.71791983,,0,0
+with exposure,known-count,0,0,0,10.71791983,,0,0
+with exposure,open-ratio,0,0,0,10.71791983,,0,0
+with exposure,open-dollar,4,12.5,4.970134387,28.06830548,,0,0
+with exposure,blend-0.25,0,0,0,10.71791983,,0,0
+with exposure,blend-0.5,0,0,0,10.71791983,,0,0
+with exposure,blend-0.75,0,0,0,10.71791983,,0,0
+with exposure,theisen-hybrid,0,0,0,10.71791983,,0,0
+with exposure,bornhuetter-ferguson,0,0,0,10.71791983,,0,0
+with exposure,benktander,0,0,0,10.71791983,,0,0
+with exposure,cape-cod,0,0,0,10.71791983,,0,0

@@ -545,7 +545,8 @@ def write_closed_form(results: Path, out: Path) -> dict:
         "",
         f"- Class moments are measured on {MOMENT_BATCHES} simulated portfolios of each scenario "
         f"(about {claims:,.0f} claims in all), separate from the test accounts. A standard "
-        "error after a closed-form value is the spread of the value over those portfolios.",
+        "error after a closed-form value is the sample standard deviation of the batch "
+        "estimates divided by the square root of the number of batches.",
         f"- Test accounts: {account_years:,} account-years of {CLAIMS_PER_YEAR:g} expected "
         "claims at each age, both estimators with the true parameters and the true expected "
         "unreported count. Amounts are in units of S squared.",
@@ -566,16 +567,18 @@ def write_closed_form(results: Path, out: Path) -> dict:
         "",
         sections["check"],
         "",
-        f"Largest gap in standard errors: {largest[THEORY_RUN]:.1f} under T0 and "
-        f"{largest[BASELINE_RUN]:.1f} under S0.",
+        f"The largest gaps were {largest[THEORY_RUN]:.1f} approximate standard errors under T0 and "
+        f"{largest[BASELINE_RUN]:.1f} under S0. Combining errors in quadrature ignores "
+        "dependence from shared estimated parameters.",
         "",
         "## The three terms, the covariance term and the weight",
         "",
         "The shares are those of the incurred-per-claim, open-share and reported-count terms "
         "of (7.1). The covariance term is (f - 1) times the class-weighted covariance of "
         "current incurred and remaining development, per account-year. The gain is one minus "
-        "status MSE over portfolio-factor MSE: 'no cov.' leaves the covariance term out, which is "
-        "the gain under A3; 'formula' is (7.4) over (7.2). The weight is the best weight of "
+        "status MSE over portfolio-factor MSE. The 'no cov.' column sets the covariance term to "
+        "zero as under A3. The 'formula' column uses one minus (7.2) divided by (7.4). "
+        "The weight is the unrestricted best weight of "
         "Theorem 8 for one account-year.",
         "",
         sections["terms"],

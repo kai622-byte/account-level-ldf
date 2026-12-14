@@ -10,9 +10,9 @@ $$
 \hat U \;=\; I \;+\; d(j)\,S\,O \;+\; c(j)\,S\,C \;+\; r(j)\,S\,M, \qquad \hat N \;=\; n + M .
 $$
 
-$O$ and $C$ are the account's open and closed counts, $I$ its reported incurred, $M$ its expected count of claims not yet reported, and $S$ the portfolio's ultimate severity for the accident year. $d$, $c$ and $r$ are development per open claim, development per closed claim and the severity of late reports, all in units of $S$. $d$ is calibrated on the portfolio's three triangles so that the portfolio's own cells return the portfolio's chain-ladder ultimates; $c$ and $r$ are stated assumptions (default 0 and 1). $M$ comes from exposure with gamma-Poisson credibility, or from the account's pooled reported counts when no exposure is supplied.
+$O$ and $C$ are the account's open and closed counts, $I$ its reported incurred, $M$ its expected count of claims not yet reported, and $S$ the portfolio's ultimate severity for the accident year. $d$, $c$ and $r$ are development per open claim, development per closed claim and the severity of late reports, all in units of $S$. $d$ is calibrated on the portfolio's three triangles to reproduce each unpooled column total before flooring when its weighted open count is positive and the unreported allocations sum to the projections. The values of $c$ and $r$ are stated assumptions (default 0 and 1). $M$ comes from exposure with gamma-Poisson credibility, or from the account's pooled reported counts when no exposure is supplied.
 
-The results proved below (P1 to P9) establish that, under Poisson arrivals and identically distributed claim paths, the estimator is the expected ultimate given the account's open and closed counts (P2); that the portfolio factor is unbiased on average but biased given those counts, by an amount whose sign is set by a coefficient that can be computed (P3); that the user's open-ratio rule is the special case of the estimator per dollar of incurred and only approximately per claim (P4); that the unreported count should not scale with the reported count when frequency is known, and is a credibility blend when it is not (P5); that the calibration preserves the portfolio (P6); that the status estimator's squared error is never larger than the portfolio factor's when development does not depend on the current incurred within a status class (P7); that the column balance cannot separate $d$, $c$ and $r$ (P8); and where the calibrated $d$ goes when $c$, $r$ or the tail is set wrong (P9).
+P1 and P2 show why the adjustment estimates the mean **remaining development** given open and closed counts. Including observed incurred gives the conditional mean of ultimate under the additional condition A3. P3 separates the portfolio factor's bias given the counts into an open-share component and a reported-count component. P4 identifies the per-dollar form of the open-ratio rule. P5 derives unreported counts under known and uncertain frequency. P6 gives the conditions for exact column balance. P7 compares mean squared errors with true parameters. P8 distinguishes calibration from identification, and P9 studies misspecified loads and tails.
 
 ## 2. Setting and notation
 
@@ -63,11 +63,11 @@ The class probabilities and conditional means are averages over the occurrence t
 ## 3. Assumptions
 
 - **A1 (arrivals).** The claims of an account-year occur as a Poisson process in time with intensity proportional to the account-year's exposure and with the same shape within the year as the portfolio's exposure. Different account-years are independent.
-- **A2 (claim paths).** Each claim's path (report delay, status over time, incurred over time, ultimate) is drawn independently of all other claims and of the arrival process, from one distribution common to all claims and accounts. The path distribution may depend on the claim's occurrence time measured from the start of the accident year, but not on its account.
+- **A2 (claim paths).** Conditional on occurrence times, claim paths are independent. Each path (report delay, status, incurred and ultimate) follows a common distribution conditional on the time of occurrence within the year. This distribution is the same across accounts and years.
 - **A3 (no development signal in the current incurred).** Within each status class at age $j$, a claim's remaining development is mean-independent of its current incurred: $\mathbb{E}[D \mid \text{class}, I_\text{claim}(j)] = \mathbb{E}[D \mid \text{class}]$.
 - **A4 (account frequency).** Each account has one frequency relativity $\Theta$, gamma distributed with mean 1 and variance $1/K$, constant across its accident years and independent of the claim paths. Given $\Theta$, A1 holds with intensity scaled by $\Theta$.
 
-Section 9 says what each assumption excludes in practice.
+We assume finite first moments, positive ultimate severity and positive expected reported incurred wherever the portfolio factor is used. Ratios require nonzero denominators. Classes of zero probability contribute zero regardless of the version of their conditional means. Section 9 discusses these assumptions.
 
 ## 4. The estimator
 
@@ -81,7 +81,7 @@ $$
 \text{loss factor} = \hat U / I \ \ (\text{not available when } I \le 0), \qquad \text{count factor} = \hat N / n \ \ (\text{not available when } n = 0).
 $$
 
-$d$ comes from the portfolio calibration of Section 7, $c$ and $r$ are stated assumptions, and $M$ comes from Section 8. The four terms are, in order, the reported incurred, development on open claims, development on closed claims and the not-yet-reported claims. An estimate below zero is floored at zero.
+$d$ comes from the portfolio calibration of Section 7, $c$ and $r$ are stated assumptions, and $M$ comes from Section 8. The four terms are, in order, the reported incurred, development on open claims, development on closed claims and the not-yet-reported claims. The implementation floors the final loss estimate at zero. The identities below concern the raw estimate before that floor.
 
 ## 5. Results and proofs
 
@@ -91,9 +91,9 @@ $d$ comes from the portfolio calibration of Section 7, $c$ and $r$ are stated as
 
 **Proof.** By A1 the occurrence times form a Poisson process on the accident year with finite mean measure $\mu$, $\mu(\text{year}) = \Lambda$. By A2 each point $u$ carries a mark, its claim path, drawn independently from a kernel $P(u, \cdot)$ that may depend on $u$. The marking theorem, with a marking kernel that may depend on the point's position (Last and Penrose 2017, Definition 5.3, p. 40, and Theorem 5.6, p. 42; Norberg 1993, eq. 3.9, p. 101), states that the marked points form a Poisson process on the product of time and mark space with mean measure $\mu(du) P(u, d\xi)$. A claim's class at age $j$ is a measurable function of its occurrence time and path, so the three classes are disjoint measurable subsets $A_O, A_C, A_U$ of the product space. The classes of a marking are independent Poisson processes (Last and Penrose 2017, Theorem 5.8, p. 43; Norberg 1993, Theorem 2, p. 104, for the settled, reported-not-settled and not-reported classes), so the counts are independent Poisson with means $\int_{A_K} \mu(du)P(u,d\xi) = \Lambda p_K(j)$. A marked Poisson process with finite mean measure is a Poisson number of independent (time, mark) pairs (Norberg 1993, Theorem 1, p. 101), so conditional on a class process having $n$ points, the points are independent with distribution $\mu(\cdot \cap A)/\mu(A)$. Applied to each $A_K$, the claims in class $K$ given its count are independent draws from the class-conditional law, and independence across classes follows from the independence of the restricted processes. Different accident years occupy disjoint time sets, so the same argument gives independence across years. $\square$
 
-**Remark.** P1 needs the frequency to be known. If the intensity is itself random (A4), the counts are mixed Poisson and the reported and unreported counts are positively correlated: given $\Theta$ they are independent, so $\operatorname{Cov}(n, N^U) = \operatorname{Var}(\Theta)\, \Lambda^2 F(1-F) > 0$. Under a Cox process, Badescu, Lin and Tang (2015, Corollary 4.1, p. 11) show that reported and unreported counts share one random intensity, and Brosius (1993, p. 9) shows that under a negative binomial the expected outstanding count rises linearly with the reported count.
+**Remark.** P1 needs the frequency to be known. If the intensity is itself random (A4), the counts are mixed Poisson and the reported and unreported counts are positively correlated when $0<F<1$ and the mixing variance is positive. In this case, given $\Theta$ they are independent, so $\operatorname{Cov}(n, N^U) = \operatorname{Var}(\Theta)\, \Lambda^2 F(1-F) > 0$. Under a Cox process, Badescu, Lin and Tang (2015, Corollary 4.1, p. 11) show that reported and unreported counts share one random intensity, and Brosius (1993, p. 9) shows that under a negative binomial the expected outstanding count rises linearly with the reported count.
 
-### P2. The estimator is the expected ultimate given the counts
+### P2. Expected remaining development given the counts
 
 **Statement.** Under A1 and A2, with known frequency,
 
@@ -113,7 +113,7 @@ By P1, given $(O, C)$ the open claims are $O$ independent draws from the open-cl
 
 For the second, condition additionally on the reported claims' individual incurred values $I_1, \dots, I_n$. Given the counts the reported claims are independent (P1), so $\mathbb{E}[D_l \mid O, C, I_1, \dots, I_n] = \mathbb{E}[D_l \mid \text{class}_l, I_l]$, which A3 makes equal to $\mathbb{E}[D \mid \text{class}_l]$. The unreported part remains independent of every reported quantity. Hence $\mathbb{E}[U - I \mid O, C, I_1, \dots, I_n] = dSO + cSC + rSM$. Since $I = \sum_l I_l$ is a function of the individual values, the tower property gives the same expectation conditional on $(O, C, I)$. $\square$
 
-Without A3 the first equality still holds: the estimator is unbiased given the counts, but it is no longer the best predictor given the incurred, because an open claim with a large case reserve then carries more development than one with a small reserve. The case-reserve ceiling in the study measures what that information is worth.
+Write $A=dSO+cSC+rSM$. Then $\mathbb E[U\mid O,C]=s_O O+s_C C+A$. The raw estimate $I+A$ has zero mean error given the counts, even when the observed $I$ differs from its conditional mean. A3 suffices for $I+A=\mathbb E[U\mid O,C,I]$. Without A3, current incurred may predict more or less development within a class.
 
 ### P3. The portfolio factor: unbiased on average, biased given the counts
 
@@ -130,9 +130,9 @@ $$
 
 where $o = O/n$ is the account-year's open share.
 
-(c) Given $n$, $o$ has mean $o_\text{port}$ and variance $o_\text{port}(1 - o_\text{port})/n$, so the first term has standard deviation $|\kappa| \sqrt{o_\text{port}(1-o_\text{port})/n}$ per reported claim.
+(c) Given $n>0$, $o$ has mean $o_\text{port}$ and variance $o_\text{port}(1 - o_\text{port})/n$, so the first term has standard deviation $|\kappa| \sqrt{o_\text{port}(1-o_\text{port})/n}$ per reported claim.
 
-(d) With $\rho = s_O / s_C$, $\kappa > 0$ if and only if $\rho < \rho^*$, where
+(d) Assume both reported classes have positive probability, $s_C>0$, $f>0$ and $cF+r(1-F)>0$. With $\rho = s_O / s_C$, $\kappa > 0$ if and only if $\rho < \rho^*$, where
 
 $$
 \rho^* = \frac{(f - 1) + (d - c)\, f F (1 - o_\text{port})}{r f (1 - F) + c f F}.
@@ -169,21 +169,21 @@ $$
 \iff \rho\,\big[(f-1) - (d-c) fF o_\text{port}\big] < (f - 1) + (d - c) fF (1 - o_\text{port}).
 $$
 
-From (2) with $S/(fF)$ substituted, $d\,o_\text{port} + c(1 - o_\text{port}) + r(1-F)/F = (f-1)/(fF)$, so $(f-1) - (d - c) fF o_\text{port} = rf(1-F) + cfF$, which is positive whenever $r > 0$ and $F < 1$ or $c > 0$. Dividing gives the threshold. Using the same identity once more, $(f - 1) + (d - c) fF(1 - o_\text{port}) = f\,[dF + r(1-F)]$, so the threshold simplifies to
+From (2) with $S/(fF)$ substituted, $d\,o_\text{port} + c(1 - o_\text{port}) + r(1-F)/F = (f-1)/(fF)$, so $(f-1) - (d - c) fF o_\text{port} = rf(1-F) + cfF$, which is positive by assumption. Dividing gives the threshold. Using the same identity once more, $(f - 1) + (d - c) fF(1 - o_\text{port}) = f\,[dF + r(1-F)]$, so the threshold simplifies to
 
 $$
 \rho^* = \frac{dF + r(1 - F)}{r(1 - F) + cF}, \qquad \text{which is } 1 + \frac{dF}{1 - F} \text{ when } c = 0,\ r = 1. \qquad \square
 $$
 
-**Reading P3.** The portfolio factor allots $(f-1)$ of development to every dollar of reported incurred. An open claim holds $s_O$ dollars and a closed claim $s_C$, so the portfolio factor already gives an open claim $(f-1)(s_O - s_C)$ more development than a closed one. The true difference is $(d - c)S$. $\kappa$ is the part of the open-closed difference the portfolio factor misses. When $\kappa > 0$ the portfolio factor overstates an account with fewer open claims than the portfolio's share and understates one with more. When open claims carry so much more incurred than closed ones that $\rho > \rho^*$, $\kappa < 0$ and the direction reverses: the portfolio factor then understates a zero-open account. The first term's standard deviation falls only with $\sqrt{n}$, so it is negligible for the portfolio and material for a ten-claim account. Theisen (1990, pp. 288-289) shows by example that portfolio factors agree with other methods in aggregate while allocating IBNR very differently across risks; P3 states the condition and the direction.
+**Reading P3.** The portfolio factor allocates $(f-1)(s_O-s_C)$ more development on average to an open claim than to a closed one. The actual difference is $(d-c)S$. At fixed $n$, replacing one closed claim by one open claim changes conditional dollar bias by $-\kappa$. A positive $\kappa$ gives a positive open-share component when $o<o_\text{port}$. Total bias also includes the count component. If $cF+r(1-F)=0$, direct substitution gives $\kappa=f s_C(d-c)F$ without a threshold ratio. For a negative denominator the threshold inequality reverses.
 
 At the generic targets used for the study's baseline scenario at 12 months ($F = 0.85$, $o_\text{port} = 0.45$, $f = 1.60$, $c = 0$, $r = 1$), equation (2) gives $d = \big((f-1)/f - r(1-F)\big)/(F o_\text{port}) = (0.375 - 0.15)/0.3825 = 0.588$, $d f F = 0.8$, and $\rho^* = (0.6 + 0.8 \times 0.55)/(1.6 \times 0.15) = 1.04/0.24 = 4.33$. The baseline sets $\rho$ near 2.5, so $\kappa > 0$ there; a scenario with many claims closed without payment pushes $\rho$ above 4.33 and reverses the sign.
 
-The second term is the unreported part. Given $n$ it is positive when the account has more reported claims than expected: the portfolio factor scales unreported claims with the reported count. In dollars it is $rS\frac{1-F}{F}(n - \bar n)$, whose mean over the account-years with a reported claim is $rSM\,\mathbb{P}(n = 0)$, not zero. The account-years with no reported claim, where the portfolio factor returns zero against an expected ultimate of $rSM$, offset it exactly, and the total is the zero of (a). P5 removes it.
+Let $u=rS(1-F)/F$. Total conditional dollar bias is $\kappa(n o_\text{port}-O)+u(n-\bar n)$, valid even for $n=0$. The second term has unconditional mean zero. Its contribution from positive counts is $\mathbb E[u(n-\bar n)\mathbf 1_{\{n>0\}}]=rSM\,\mathbb P(n=0)$. Its mean conditional on a positive count is that contribution divided by $\mathbb P(n>0)$. The zero-count accounts contribute the opposite amount unconditionally.
 
 ### P4. The open-ratio rule is the per-dollar special case
 
-**Statement.** Take an age at which no claims remain unreported ($F(j) = 1$, so $M = 0$) and $c = 0$, and suppose the portfolio's factor satisfies the balance $(f - 1)\, I_\text{port} = d\, S\, O_\text{port}$, as the calibrated $d$ does for a single-year column and as the expectations do under A1 and A2 when $f$ is the ratio of expectations. Then for an account-year of the same accident year the estimator's factor is
+**Statement.** Assume $I$, $I_\text{port}$ and $O_\text{port}$ are positive. Take an age at which no claims remain unreported ($F(j) = 1$, so $M = 0$) and $c = 0$, and suppose the portfolio's factor satisfies the balance $(f - 1)\, I_\text{port} = d\, S\, O_\text{port}$, as the calibrated $d$ does for a single-year column and as the expectations do under A1 and A2 when $f$ is the ratio of expectations. Then for an account-year of the same accident year the estimator's factor is
 
 $$
 \frac{\hat U}{I} - 1 = (f - 1)\,\frac{O / I}{O_\text{port} / I_\text{port}},
@@ -193,7 +193,7 @@ the portfolio's excess times the ratio of open claims per dollar of incurred, ac
 
 **Proof.** With $M = 0$ and $c = 0$, $\hat U / I - 1 = d S O / I$, and $dS = (f-1) I_\text{port}/O_\text{port}$ from the balance. Writing $O/I = o \cdot n/I$ and $O_\text{port}/I_\text{port} = o_\text{port}\, n_\text{port}/I_\text{port}$, the ratio equals $o/o_\text{port}$ times $(I_\text{port}/n_\text{port}) / (I/n)$, which is 1 exactly when incurred per claim is equal. $\square$
 
-The rule "development in proportion to open claims" is therefore exact per dollar of incurred and approximate per claim. The two-claim example in Section 10.2 separates the two forms. The `open-dollar` benchmark implements the per-dollar form at every age, with unreported claims folded in; `open-ratio` implements the per-claim form.
+The rule "development in proportion to open claims" is therefore exact per dollar of incurred and approximate per claim. The two-claim example in Section 10.2 separates the two forms. The `open-dollar` benchmark implements the per-dollar form at every age, with unreported claims folded in; `open-ratio` implements the per-claim form. For a mixed unpooled column with zero closed and unreported loads and positive denominators, substitution of the balance in P6 gives $\hat U_y/I_y-1=(f-1)(S_y O_y/I_y)/(\sum_i S_i O_{ik}/\sum_i I_{ik})$. Equal severity across years cancels the severity weights.
 
 ### P5. Unreported counts
 
@@ -205,9 +205,9 @@ $$
 \mathbb{E}[N^U_y \mid n_1, \dots] = g\, N^0_y\, (1 - F(j_y)), \quad g = Z\,\frac{\sum_y n_y}{A} + (1 - Z), \quad A = \sum_y N^0_y F(j_y), \quad Z = \frac{A}{A + K}.
 $$
 
-The open and closed split adds nothing to this.
+The split into open and closed counts adds no information about frequency. Conditioning on all years' open and closed counts gives expected remaining development $d_y S_y O_y+c_y S_y C_y+r_y S_y M_y$ in year $y$, with $M_y$ from (b). A3 suffices to condition additionally on reported incurred and add the observed $I_y$ to predict ultimate.
 
-(c) As $K \to \infty$, $g \to 1$ and $M_y \to N^0_y(1 - F(j_y))$, the exposure-based count. As $K \to 0$, $M_y \to N^0_y (1 - F(j_y)) \sum n / A$; with level exposure across the account's years this is the pooled count $(1 - F(j_y)) \sum_y n_y / \sum_y F(j_y)$, and for a one-year account it is the chain-ladder count $n(1-F)/F$.
+(c) For $A>0$, as $K \to \infty$, $g \to 1$ and $M_y \to N^0_y(1 - F(j_y))$, the exposure-based count. As $K \to 0$, $M_y \to N^0_y (1 - F(j_y)) \sum n / A$; with equal prior expected counts across the account's years this is the pooled count $(1 - F(j_y)) \sum_y n_y / \sum_y F(j_y)$, and for a one-year account it is the chain-ladder count $n(1-F)/F$.
 
 **Proof.** (a) is P1: $N^U$ is independent of $(O, C)$.
 
@@ -225,7 +225,7 @@ which depends on the data only through $\sum_y n_y$, so the split into open and 
 
 ### P6. The calibration preserves the portfolio
 
-**Statement.** Fix an age $j = j_k$ and calibrate $d(j)$ by the balance of Section 7 with any $c, r$. Let account rows partition every portfolio cell of that column ($\sum_a I_{aik} = I_{ik}$, $\sum_a O_{aik} = O_{ik}$, $\sum_a n_{aik} = n_{ik}$) and give each row the unreported count $M_{aik} = w_{ai}(N_i - n_{ik})$ with $\sum_a w_{ai} = 1$ (exposure shares). Then the row estimates, each using its accident year's $S_i$, sum to the portfolio's chain-ladder ultimates for the column:
+**Statement.** Use raw estimates and an unpooled column with $\sum_i S_i O_{ik}>0$. Fix an age $j = j_k$ and calibrate $d(j)$ by the balance of Section 7 with any $c, r$. Let account rows partition every portfolio cell of that column ($\sum_a I_{aik} = I_{ik}$, $\sum_a O_{aik} = O_{ik}$, $\sum_a n_{aik} = n_{ik}$) and give each row the unreported count $M_{aik} = w_{ai}(N_i - n_{ik})$ with $\sum_a w_{ai} = 1$ (exposure shares). Then the row estimates, each using its accident year's $S_i$, sum to the portfolio's chain-ladder ultimates for the column:
 
 $$
 \sum_{i} \sum_a \hat U_{aik} = \sum_i U_i .
@@ -237,9 +237,17 @@ $$
 \Delta = r \sum_i S_i \Big[ (1 - F(j))\, N_i \sum_a w_{ai}(g_a - 1) \;+\; \big(n_{ik} - F(j) N_i\big) \Big].
 $$
 
-Under A1, A2 and A4 with the true reporting pattern, each bracketed part has expectation zero: $\mathbb{E}[g_a] = \mathbb{E}[\Theta_a] = 1$ by the tower property, and $\mathbb{E}[n_{ik}] = F(j)\,\mathbb{E}[N_i]$ with $N_i$ the ultimate count.
+For fixed true prior means and reporting probabilities, the posterior mean satisfies $\mathbb E[g_a]=1$. That argument does not cover the fitted $N_i$, $S_i$ and $g_a$ in this discrepancy. The identity gives no zero-mean guarantee for the fitted calculation.
 
 **Proof.** The estimator is linear in $I$, $O$, $C$ and $M$. For each accident year, $\sum_a \hat U_{aik} = I_{ik} + d S_i O_{ik} + c S_i C_{ik} + r S_i (N_i - n_{ik})$, the estimator applied to the portfolio cell. Summing over the accident years of the column, the calibration equation (Section 7) says the total is $\sum_i U_i$. For the credibility rows, $\sum_a M_{aik} = (1 - F(j)) N_i \sum_a w_{ai} g_a$, and subtracting $N_i - n_{ik}$ and rearranging gives the bracket. $\square$
+
+**Counterexample with a fitted prior.** Take one year and two independent A4 accounts with $K=1$, exposure shares $1/4,3/4$, prior ultimate count means 2 and 6, and $F=1/2$. Every claim costs one unit. Every report is open with incurred one. Both true tail factors are 2, $c=0$ and $r=1$. Mixing the Poisson reported counts with their exponential relativities gives independent geometric counts $a,b$ on the nonnegative integers with means 1 and 3. Write $n=a+b$. For $n>0$, the fitted count is $2n$, $S=1$ and $d=0$. The second term of the discrepancy vanishes. The first becomes
+
+$$
+\Delta=n\left[\frac{1}{4}\frac{1+a}{1+n/4}+\frac{3}{4}\frac{1+b}{1+3n/4}-1\right].
+$$
+
+Weighting by $2^{-a-1}(3/4)^b/4$ for $0\le a,b\le299$ with $n>0$ and dividing by $\mathbb P(n>0)=7/8$ gives $\mathbb E[\Delta\mid n>0]\simeq-0.0168302$. The bound $|\Delta|\le n$ and the geometric tails limit truncation error to less than $10^{-32}$. Thus even with correct tail factors the fitted discrepancy can have nonzero mean.
 
 **A chain-ladder identity.** With volume-weighted factors on a triangle observed to one valuation date, every age column satisfies
 
@@ -253,7 +261,7 @@ The balance holds for each age column, not for each accident year. The differenc
 
 ### P7. Squared error
 
-**Statement.** Under A1, A2 and A3, with known frequency, let $\hat U^*$ be the estimator with the true $d, c, r$, $S$ and $M$. For any estimator $B$ computed from the account-year's reported data $(I, O, C)$ and exposure, in particular the portfolio factor $B = fI$,
+**Statement.** Under A1, A2 and A3, with known frequency and finite second moments, let $\hat U^*$ be the estimator with the true $d, c, r$, $S$ and $M$. For any estimator $B$ computed from the account-year's reported data $(I, O, C)$ and exposure, in particular the portfolio factor $B = fI$,
 
 $$
 \mathbb{E}[(B - U)^2] = \mathbb{E}[(\hat U^* - U)^2] + \mathbb{E}[(B - \hat U^*)^2].
@@ -269,41 +277,35 @@ with $v_O, v_C$ the variances of $D$ in the open and closed classes.
 
 **Proof.** By P2, $\hat U^* = \mathbb{E}[U \mid \mathcal G]$ with $\mathcal G$ generated by $(O, C, I)$, and $B - \hat U^*$ is $\mathcal G$-measurable. Expanding $(B - U)^2 = (B - \hat U^*)^2 + (\hat U^* - U)^2 + 2(B - \hat U^*)(\hat U^* - U)$, the cross term has expectation $\mathbb{E}[(B - \hat U^*)\,\mathbb{E}[\hat U^* - U \mid \mathcal G]] = 0$, the orthogonality of conditional expectation in $L^2$ (Durrett 2019, Theorem 4.1.15, p. 213). For the variance, by P1 the three sums in the proof of P2 are independent given the counts; the first two are sums of $O$ and $C$ independent terms, and the third is compound Poisson with variance $\mathbb{E}[N^U]\,\mathbb{E}[X^2 \mid \text{unreported}]$. $\square$
 
-The same holds for several years of one account together, because the years are independent and the sum of conditional expectations is the conditional expectation of the sum. (Added 11 December 2026: steps 7 and 8 of [adjustment-proof.md](adjustment-proof.md) evaluate both terms of the decomposition for the portfolio factor in closed form, show that for $B = fI$ it needs only zero covariance between current incurred and remaining development within each status class, which A3 implies, and derive the weight between the two estimates.) Without A3 the decomposition fails, because $\hat U^*$ is then not the conditional expectation given $I$; the cross term is the quantity checked numerically.
+The decomposition also holds for a sum over independent years with known frequency. For the particular comparator $B=fI$, zero within-class covariance between incurred and remaining development suffices. A3 implies that condition. Without A3 the cross term need not vanish. See steps 7 and 8 of [the adjustment proof](adjustment-proof.md).
 
 ### P8. The column balance cannot separate $d$, $c$ and $r$
 
-**Statement.** (a) For any $r(j)$ and $c(j)$ such that the portfolio's open count at $j$ is positive, the balance of Section 7 yields a $d(j)$ with which the estimator reproduces the column total. The column total therefore carries no information about $c$ and $r$ separately from $d$.
+**Statement.** (a) For any $r(j)$ and $c(j)$ such that the unpooled column has $\sum_i S_i O_{ik}>0$, the balance of Section 7 yields a $d(j)$ with which the raw estimator with P6's allocation reproduces the column total. The column total therefore carries no information about $c$ and $r$ separately from $d$.
 
-(b) Separating the three requires the accident years of the column to differ in their mix of open, closed and unreported claims, through the regression $U_i - I_{ik} = d S_i O_{ik} + c S_i C_{ik} + r S_i (N_i - n_{ik}) + \varepsilon_i$ across $i$. Under A1 and A2, when every accident year's exposure grows in proportion to $w$, the error of the separating combinations does not shrink as $w$ grows, while the error of the column total does.
+(b) For a regression without intercept on accident years, form $X$ with rows $S_i(O_{ik},C_{ik},N_i-n_{ik})$ and $y$ with entries $U_i-I_{ik}$. The least-squares coefficient vector $(d,c,r)$ is unique exactly when $X$ has rank three.
 
 **Proof.** (a) The balance is one linear equation in $d$ with coefficient $\sum_i S_i O_{ik} > 0$. For any $(c, r)$ it has the solution of Section 7, and by construction the estimator then sums to $\sum_i U_i$ over the column.
 
-(b) Let $x_i = S_i(O_{ik}, C_{ik}, N_i - n_{ik})$ and $y_i = U_i - I_{ik}$, and write $\theta = (d, c, r)$. Under A1 and A2 each accident year's counts are Poisson with means proportional to $w$, and by the central limit theorem $x_i = w\mu + \sqrt{w}\, z_i$ and $y_i = \theta \cdot x_i + \sqrt{w}\, e_i$, where $\mu$ is the common expected mix (the same for every accident year at age $j$) and $z_i$, $e_i$ converge in distribution to non-degenerate limits not depending on $w$. The variance of $e_i$ stays bounded by P7. Write any candidate parameter as $\theta + \delta$ with $\delta = \alpha\,\mu/(|\mu|^2 \sqrt{w}) + \beta$, $\beta \perp \mu$. The least-squares residual for accident year $i$ is
+(b) With rank three, $X^\top X$ is positive definite and the normal equations have a unique solution. Otherwise there is a nonzero vector $v$ with $Xv=0$. Adding any multiple of $v$ to a minimizer leaves every fitted value unchanged. $\square$
 
-$$
-y_i - (\theta + \delta)\cdot x_i = \sqrt{w}\,\big[e_i - \alpha - \beta\cdot z_i\big] - \alpha\,\frac{\mu \cdot z_i}{|\mu|^2},
-$$
-
-since $\beta \cdot \mu = 0$. As $w$ grows the last term is negligible against the first, so the least-squares $(\hat\alpha, \hat\beta)$ converge in distribution to the least-squares fit of $e_i$ on $(1, z_i^\perp)$ across the accident years, a non-degenerate limit that does not depend on $w$. Hence the component $\hat\beta$ orthogonal to the common mix, which is what separates $d$, $c$ and $r$, has error of order 1 for every $w$, while the component along $\mu$, which carries the column total, has error of order $1/\sqrt{w}$. With $m$ accident years in a column the limit fit has $m$ observations, so the separation also degrades at the late ages that few accident years reach. $\square$
-
-The open, closed and unreported mix of different accident years at one age differ only by chance, and chance shrinks in relative terms as the portfolio grows. A larger portfolio makes the balance more precise but not the split.
+Rank alone does not establish recovery of structural parameters or an asymptotic distribution. For example, let every claim cost one unit with incurred one from report onward, and use matching loss and count tails. Then $I_{ik}=n_{ik}$, $U_i=N_i$ and $S_i=1$ wherever defined. The third column equals $y$, so every full-rank fit returns $(0,0,1)$ exactly. A1 and A2 alone cannot imply a nondegenerate limit for the fitted split. In practice near-collinearity can still make estimates imprecise.
 
 ### P9. Where the calibrated $d$ goes when $c$, $r$ or the tail is wrong
 
-**Statement.** Under A1 and A2 with exposure proportional to $w \to \infty$, with true values $d^*, c^*, r^*$, calibration at assumed $c, r$ and correct tails gives
+**Statement.** Under A1 and A2 with a fixed set of years, positive expected triangle denominators, $p_O(j)>0$ and each year's exposure proportional to $w \to \infty$, with true values $d^*, c^*, r^*$, calibration at assumed $c, r$ and correct tails gives
 
 $$
 \hat d(j) \to d^* + (c^* - c)\,\frac{1 - o_\text{port}}{o_\text{port}} + (r^* - r)\,\frac{1 - F}{F\, o_\text{port}} .
 $$
 
-If instead the incurred tail is set to $\tau$ times the true tail (count tail correct), then
+If instead the incurred tail is set to $\tau>0$ times the true tail (count tail correct), then
 
 $$
 \hat d(j) \to \frac{d^* p_O + (c^* - \tau c)\, p_C + (r^* - \tau r)\, p_U - (1 - \tau)}{\tau\, p_O},
 $$
 
-and with $c = c^*$, $r = r^*$ and $\tau < 1$ this is below $d^*$ at every age.
+and with $c = c^*$, $r = r^*$ and $0<\tau < 1$ this is below $d^*$ at every age with positive open probability.
 
 **Proof.** Under A2 every accident year shares one development pattern, so by the law of large numbers the volume-weighted chain-ladder factors converge to the true ratios of expectations, $U_i / \mathbb{E}[U_i] \to \tau$ (with $\tau = 1$ for a correct tail), $N_i/\mathbb{E}[N_i] \to 1$, $S_i \to \tau S$, and per unit of $\Lambda_i = \mathbb{E}[N_i]$, $O_{ik} \to p_O$, $C_{ik} \to p_C$, $N_i - n_{ik} \to p_U$, $I_{ik} \to S(1 - d^* p_O - c^* p_C - r^* p_U)$ (P2 averaged over the counts). Substituting into $\hat d = \sum_i [U_i - I_{ik} - c S_i C_{ik} - r S_i (N_i - n_{ik})] / \sum_i S_i O_{ik}$ and dividing by $\sum_i \Lambda_i S$:
 
@@ -313,15 +315,15 @@ $$
 
 With $\tau = 1$ this is $d^* + (c^* - c)p_C/p_O + (r^* - r) p_U/p_O$, and $p_C/p_O = (1-o_\text{port})/o_\text{port}$, $p_U/p_O = (1-F)/(F o_\text{port})$. With $c = c^*$, $r = r^*$ the numerator is $\tau d^* p_O + (1-\tau) d^* p_O - (1 - \tau)(1 - c p_C - r p_U)$, so for $\tau < 1$ the limit is below $d^*$ exactly when $d^* p_O < 1 - c p_C - r p_U$, that is when $d^* p_O + c p_C + r p_U < 1$, which says the expected remaining development per ultimate claim is less than the expected ultimate, i.e. $\mathbb{E}[I] > 0$. $\square$
 
-So reopenings ($c^* > c = 0$) or late reports more severe than assumed ($r^* > r = 1$) make the calibrated $d$ too high; the error is absorbed by $d$ and falls on accounts whose open count is out of proportion to their closed and unreported counts. A tail factor that is too low pushes $d$ down at every age.
+An understated closed load or late-report severity pushes the limiting $d$ up when the affected class has positive probability and the other assumptions are correct. The allocation error falls on accounts whose open count is out of proportion to the other counts. An understated incurred tail pushes the limit down under the stated conditions.
 
 ## 6. The two stated intuitions
 
-**No open claims.** By P2, development on known claims is $dSO + cSC$. With $O = 0$ and no closed-claim load ($c = 0$) it is zero, and the factor is $\hat U / I = 1 + rSM/I$: one plus the not-yet-reported cost over reported incurred. P4 says the same thing at an age with nothing unreported: the factor is then exactly 1. On an accident-year basis at 12 months, claims not yet reported still add to the ultimate, so "a factor of 1" holds for the known claims only.
+**No open claims.** With $O=0$, $c=0$ and $I>0$, the raw factor is $1+rSM/I$. It equals one when $rSM=0$. Unreported claims can still add to the estimated ultimate even when every report is closed.
 
-**More open claims, higher factor.** Hold $n$ and $I$ fixed and raise $O$ by $\Delta O$, so $C$ falls by $\Delta O$. By P2 the expected ultimate rises by $(d - c) S\, \Delta O$, and so does the estimator; since $I$ is fixed the factor rises by $(d - c)S\,\Delta O / I$. This is positive exactly when $d > c$, which at the default $c = 0$ is $d > 0$. Two account-years identical except for open counts of 2 and 6 differ by $4(d-c)S$. P4 states the per-dollar form: at an age with nothing unreported, the factor's excess over 1 is proportional to open claims per dollar of incurred.
+**More open claims, higher factor.** Hold $n$, $M$ and $I>0$ fixed and raise $O$ by $\Delta O>0$, so $C$ falls by $\Delta O$. The raw estimate changes by $(d-c)S\,\Delta O$ and the factor by $(d-c)S\,\Delta O/I$. Both rise exactly when $d>c$. Under A3 and true parameters the change in the estimate also describes the change in the conditional mean of ultimate for feasible observations.
 
-**Which way the portfolio factor errs.** By P3, across accounts at age $j$ the portfolio factor overstates accounts with fewer open claims than the portfolio's share and understates those with more when $\kappa(j) > 0$, and the reverse when $\kappa(j) < 0$. The magnitude per claim falls with the square root of the account's reported count.
+**Which way the portfolio factor errs.** For $\kappa>0$ and $n=\bar n$, an open share below the portfolio's gives positive bias and one above gives negative bias. The direction reverses for $\kappa<0$. At other counts include the reported-count term in P3. Only the standard deviation of the open-share component per claim is proportional to $1/\sqrt n$ at fixed $n$.
 
 ## 7. Calibration on the portfolio
 
@@ -331,7 +333,7 @@ $$
 d(j) = \frac{\sum_i \big[ U_i - I_{ik} - c(j) S_i C_{ik} - r(j) S_i (N_i - n_{ik}) \big]}{\sum_i S_i O_{ik}} .
 $$
 
-This is the dollar balance of the column: with $N_i - n_{ik}$ as the projected unreported count of accident year $i$ at age $j$, the estimator applied to the column's portfolio cells returns $\sum_i U_i$. The weighting is the one the dollar balance requires, not the minimum-variance one.
+With a positive denominator, the projected unreported counts $N_i-n_{ik}$ make the raw cell estimates sum to $\sum_i U_i$ before pooling. This weighting is determined by the column's dollar balance.
 
 **Thin support.** Let $\text{support}(j) = \sum_i O_{ik}$, the portfolio's open count in the column. If it is below a minimum (10 by default) the age is pooled with the adjacent earlier age, and the window extends toward earlier ages until its total support reaches the minimum or the first age is reached. The thin age's $d$ is the window's summed numerators over its summed denominators; ages with enough support keep their own $d$, so their balance is unaffected. A column inside a window with zero open claims contributes no numerator, because it has no open claims to carry development; its column residual, the numerator, is reported as unallocated. For every age the calibration reports the residual $\text{numerator} - d \times \text{denominator}$, which is zero for an age with its own $d$. The support and the pooled support are shown beside every $d$.
 
@@ -357,7 +359,7 @@ $$
 M_y = (1 - F(j_y))\, \frac{\sum_y n_y}{\sum_y F(j_y)} .
 $$
 
-If there is no exposure and no reported claim in any year, $M_y = 0$ with a warning: nothing in the inputs measures the account's frequency.
+If there is no exposure and no reported claim in any year, $M_y=0$ with a warning because the inputs provide no estimate of frequency. The credibility ratio with exposure requires $A>0$. The equivalent $(K+\sum_y n_y)/(K+A)$ is also defined at $A=0$ for $K>0$.
 
 ## 9. What each assumption excludes in practice
 
@@ -370,7 +372,7 @@ The failure modes below are the documented ways conditioning on open counts goes
   - *Different severity or mix.* $S$ and $d(j)$ are portfolio averages over a mixture of classes (Norberg 1993, Theorem 3, p. 111); Berquist and Sherman (1977, pp. 129 and 177) advise reviewing large risks separately.
   - *Calendar-year shocks* that move all open claims together: law changes, court rulings, claims-department changes (Mack 1993, p. 215; Schnieper 1991, p. 115; Schlemmer and Tarkowski 2013, p. 2).
   - *Counts recorded differently.* Closing rules, small-claim file thresholds and reinsurance change what an open count means (Berquist and Sherman 1977, pp. 128-131 and 180; Taylor and Xu 2016, pp. 76 and 118). Portfolio and account must count claims, including those closed without payment, the same way.
-- **A3, no development signal in the current incurred.** Excludes case reserves that track final size, the usual situation, where an open claim with a large reserve carries more development than one with a small reserve. Claims open at later ages are the more severe ones (Adler and Kline 1988, abstract; Fisher and Lange 1973, p. 193; Taylor and Xu 2016, p. 86; Korn 2015, p. 11; Bradley 2011), which the estimator absorbs through $d(j)$ by age, but within an age an account with one large open claim departs from $d(j)$. P2 still holds given the counts, so the estimator remains unbiased; what is lost is efficiency, and P7 no longer orders the estimators. The study's baseline scenario deliberately violates A3, and the case-reserve ceiling measures the loss.
+- **A3, no development signal in current incurred.** A3 concerns the conditional mean of remaining development. A large reserve can predict a large ultimate even under A3. If the mean remaining development also varies with incurred, the counts-only statement in P2 still holds, but P7 need no longer order the estimators. The baseline scenario allows this dependence.
 - **A4, one gamma frequency relativity per account.** Excludes frequency that drifts across an account's years and a dispersion of account frequencies different from the one implied by $K$.
 
 Two further failure modes sit in the parameters rather than the assumptions:
@@ -429,7 +431,7 @@ It differs from `status` only through the account's open share, so the gap betwe
 
 **`open-dollar`** (the user's rule per dollar). All of the portfolio's development at the age spread per open claim in units of severity: $\hat U = I + d_0(j)\, S\, O$ with $d_0(j) = \sum_i (U_i - I_{ik}) / \sum_i S_i O_{ik}$, the balance with $c = r = 0$ and no unreported term. $\hat N = n/F$. By P4 its factor is $1 + (f - 1)\,(SO/I)/(\sum_i S_i O_{ik} / \sum_i I_{ik})$ when the column is one accident year.
 
-**`blend`.** $\max\{0,\; w\,(I + D_\text{status}) + (1 - w)\, f I\}$ for $w \in \{0.25, 0.5, 0.75\}$, where $D_\text{status} = dSO + cSC + rSM$ is the status development before its floor at zero, and the same weights on the counts. This differs from blending the floored status estimate only when the status estimate is negative, which needs negative development per open claim.
+**`blend`.** $\max\{0,\; w\,(I + D_\text{status}) + (1 - w)\, f I\}$ for $w \in \{0.25, 0.5, 0.75\}$, where $D_\text{status} = dSO + cSC + rSM$ is the raw development before flooring the total estimate, and the same weights on the counts. This differs from blending the floored status estimate only when the status estimate is negative.
 
 The following need exposure. The account-year's expected ultimate at portfolio rates is $\text{EL}_y = E_y\, U_{i_y}/E_{i_y}$ and its expected count $\text{EN}_y = E_y\, N_{i_y}/E_{i_y}$.
 
@@ -501,7 +503,7 @@ The per-claim form overstates because the account's incurred per claim (300) exc
 The planning document gave the formulas this note proves. Three points differ or are made precise here.
 
 1. **`known-count`.** Planning described it as `status` with the account's open share replaced by the portfolio's, "so only the unreported part differs from `book-factor`". Replacing the open share leaves the known-claim development proportional to the account's reported count, while the portfolio factor's is proportional to its reported incurred. The two agree in expectation for an account whose incurred per reported claim is the portfolio's, not exactly. The definition here follows the first half of the planning description, which also makes `known-count` and `status` coincide when the account's open share equals the portfolio's.
-2. **P6 with credibility counts.** Planning said the column differs "by an amount that is zero in expectation". The difference has two parts, the credibility relativities and the departure of each older accident year's reporting from the chain-ladder pattern; both are zero in expectation, the second only when the reporting pattern is the true one. Both are stated above.
+2. **P6 with credibility counts.** The planning note anticipated zero mean discrepancy. P6 gives the exact discrepancy and a counterexample when the portfolio supplies fitted prior means.
 3. **P9 and the tail.** Planning said a tail factor that is too low pushes $d$ down at every age. The limit is stated and proved above; it holds for every age provided $c$ and $r$ are right, by the argument at the end of P9.
 
 ## Appendix: numerical checks

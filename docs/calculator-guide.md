@@ -11,17 +11,21 @@ The page opens in your browser with the simulated example files loaded. Replace 
 
 ## What it computes
 
-For each account accident year at valuation age $j$:
+For each account accident year at valuation age $j$, the calculator first computes
 
 $$
-\text{ultimate loss} = I + d(j)\,S\,O + c\,S\,C + r\,S\,M, \qquad \text{ultimate count} = n + M,
+\text{raw ultimate loss} = I + d(j)\,S\,O + c\,S\,C + r\,S\,M, \qquad \text{ultimate count} = n + M,
 $$
 
-where $I$ is the account's reported incurred, $n$ its reported count, $O$ and $C = n - O$ its open and closed counts, $S$ the portfolio's ultimate severity for that accident year (chain-ladder ultimate loss over ultimate count), $d(j)$ the development per open claim calibrated on the portfolio, $c$ and $r$ the closed-claim load and late-report relativity you set, and $M$ the account's expected count of claims not yet reported. The derivation, the proofs and the assumptions are in [research/methodology.md](research/methodology.md).
+where $I$ is the account's reported incurred, $n$ its reported count, $O$ and $C = n - O$ its open and closed counts, $S$ the portfolio's ultimate severity for that accident year (chain-ladder ultimate loss over ultimate count), $d(j)$ the development per open claim calibrated on the portfolio, $c$ and $r$ the closed-claim load and late-report relativity you set, and $M$ the account's expected count of claims not yet reported. The derivation, the proofs and the assumptions are in [research/methodology.md](research/methodology.md). The calculator floors the total loss estimate for each row at zero. If a row would be negative, its displayed ultimate exceeds the sum of the four raw components by the amount of the floor adjustment.
 
-The estimator in force is `status` with or without exposure. It is the one the simulation study selected under its fixed rule; the study is in [research/simulation-findings.md](research/simulation-findings.md). On the simulated qualifying scenarios it had about 36% less mean squared error than the portfolio factor on five-year totals for accounts of 2 to 25 expected claims a year, and it removes the portfolio factor's bias by open share.
+The calculator uses `status` with or without exposure. The [original study](research/simulation-findings.md) selected it under a fixed rule. For accounts with 2 to 25 expected claims a year and no exposure data, it reduced normalized mean squared error relative to the portfolio factor by **35.82% on the selection portfolios and 30.58% on the separate reporting portfolios**. These figures use the geometric mean of error ratios across the qualifying scenarios and account sizes.
+
+In a [supplementary study](research/replication/report.md), the same rule selected `status` on 27 of 32 fresh seeds. Always using `status` reduced test error relative to the portfolio factor by 32.84% without exposure and 32.89% with exposure. These are simulation averages for five-year totals. An individual account can still have substantial error or bias.
 
 ## Inputs
+
+Use finite numeric values throughout. Leave optional exposure fields blank when unavailable. Nonnumeric entries can be treated as missing, and some non-finite values can pass validation. With exposure and $K=0$, the expected number of reports must be positive. Zero exposure in every account year can otherwise produce an undefined estimate. Without exposure and with no reports in any account year, the pooled calculation gives zero unreported claims. The data then contain no basis for estimating the account's frequency.
 
 ### Portfolio triangles
 
@@ -109,8 +113,8 @@ From the simulation study (see the findings for the numbers):
 - **Case reserves redundant across the portfolio.** When development is negative and proportional to case size, the portfolio factor, which scales with incurred, did better than development per open claim.
 - **The account keeps claims open longer than the portfolio after their development is done.** Its open count then overstates what is left to develop. In the strong version of this scenario the adjustment still beat the portfolio factor but did worse than developing the account's claims at the portfolio's open share.
 - **One large open claim dominates the account.** Where case reserves on large claims are as inadequate in proportion as on small ones, development per open claim understates that claim. In the study a handful of such accounts carried much of the adjustment's squared error.
-- **How much of the adjustment to apply is not settled.** The full adjustment beat a 75% blend with the portfolio factor on one half of the replicate portfolios but not, beyond noise, on the other. If one of the conditions above may apply, weigh the portfolio factor's answer, which the page shows beside the adjustment.
-- **Conditions the inputs cannot show:** a different claim department, settlement speed or reserving practice at the account; a portfolio whose closure rate or reserving changed over time; claims that are larger or smaller than the portfolio's. The study simulated each of these, and in every one the adjustment still beat the portfolio factor; only the strong closure-lag case made it worse than developing at the portfolio's open share.
-- **Everything here is conditional on the simulated claim process.** The calculator was not fitted to real triangles.
+- **How much weight to give the adjustment.** Across the 32 replications, full weight reduced test error relative to a 75% blend by 1.79% without exposure and 1.81% with it. The study did not estimate an optimal weight for your account.
+- **Differences between accounts.** A high reported incurred amount per claim can reflect case reserving, timing or chance. In a scenario with persistent differences in expected ultimate cost per claim, a separately tuned severity adjustment improved test error by about 7%. A high reported average by itself does not identify that scenario.
+- **Scope of the evidence.** The estimator was selected on simulated accounts. A later simulation, R1, matched patterns from public portfolio triangles. No comparison used actual account-level outcomes.
 
 The adjustment matters most for small accounts whose open share differs from the portfolio's at the young ages, and little for lines that report and settle quickly.

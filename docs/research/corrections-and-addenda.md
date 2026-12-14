@@ -1,6 +1,26 @@
 # Corrections and addenda
 
-Dated notes on the project's documents, written after the simulation study. Nothing here changes a stored result, the selection rule or its outcome. The two documents the notes concern, [simulation-parameters.md](simulation-parameters.md) and [simulation-findings.md](simulation-findings.md), are left as they were: the first is the pre-registered protocol, whose SHA-256 (`39d5df0651583d91...`) is recorded in every run's manifest and still matches the file, and the second is generated from the stored results.
+The [original protocol](simulation-parameters.md) and [generated findings](simulation-findings.md) are preserved. These notes do not change the original results, rule or calculator selection. The protocol still has SHA-256 `39d5df0651583d91fcb9cd8c9ad0e3445c39e6cd703974e6e4034130cdf9ae2e`.
+
+## 13 December 2026
+
+The [revised paper](../paper/paper.pdf) incorporates the corrections below. The [previous GitHub edition](https://github.com/kai622-byte/account-level-ldf/blob/b3c99acc30078c820f313e2988873a40546f224d/docs/paper/paper.pdf) remains available for comparison. Proposition numbers here follow the paper.
+
+### What the proofs establish
+
+- **Propositions 2 and 6.** At true parameters the adjustment estimates expected remaining development given the open and closed counts. Adding observed incurred gives a conditionally unbiased estimate of ultimate. A3 suffices for the stronger conditional mean given incurred as well. With shared frequency, condition on all years' status counts.
+- **Propositions 3 and 4.** The open-share coefficient governs the effect of changing the mix at fixed count. Total bias also includes the reported-count term. The revised proof distinguishes the contribution of positive-count accounts from the mean conditional on a positive count and covers a zero threshold denominator.
+- **Propositions 5 and 11.** A mixed column weights open counts by the corresponding accident year's severity. Exact calibration concerns the raw, unpooled column with positive support and allocations summing to projected unreported counts. Fitted credibility can change the mean discrepancy. See the two-account counterexample in P6 of the [methodology](methodology.md).
+- **Propositions 7 to 10.** The revised text states moment and denominator conditions, gives the covariance term in the cost of blending, and distinguishes unrestricted from convex weights. The [detailed proof](adjustment-proof.md) and the paper distinguish algebra checked in Lean from assumptions about claims and fitted parameters.
+- **Propositions 12 and 13.** The column total alone cannot separate the three loads. A unique least-squares split requires rank three. The earlier universal claim about its limiting distribution is withdrawn. The revised text specifies the conditions for the large-portfolio calibration limit.
+
+### What the evidence establishes
+
+The original 35.82% improvement over the portfolio factor without exposure was measured on the selection half. The reduction on the reporting half was 30.58%. Both are geometric comparisons of normalized mean squared errors. The revised paper also identifies the pilot reuse, corrects the description of the closed-form standard errors and compares statutory data for the same accident year across valuations.
+
+A [separate replication](replication/report.md) repeated all 11 qualifying scenarios on 32 new master seeds. The rule chose `status` in 27 runs, tuned severity in one and the open-dollar fallback in four. Tuned severity's average advantage over `status` was below 0.2% and the paired intervals included zero. In S2-high, a scenario with persistent variation in expected **ultimate** loss per claim, it reduced test error by 7.19% without exposure and 7.20% with exposure. Its observable input is **reported incurred** per reported claim relative to the portfolio. This subgroup result is exploratory.
+
+The fallback is ranked by error alone. In all three runs triggered by the S13 slope check, the fallback also failed that check on the selection sample. The rule was left intact so its original behavior can be evaluated. The calculator continues to use `status`.
 
 ## 11 December 2026
 
