@@ -18,6 +18,20 @@ The paper and the notes say portfolio. The code's names say book for the same th
 
 Everything under `examples/` and `results/` is simulated. `data/filings/` holds triangles reproduced from public statutory filings; they are not covered by the MIT license (see [data/filings](data/filings/README.md)).
 
+## LDF Lite
+
+- [Download the offline example](https://raw.githubusercontent.com/kai622-byte/account-level-ldf/main/examples/ldf-lite-example.html). Save the HTML file and open it in a browser to edit a simulated account. The youngest year starts at 17 months.
+- [Download the Python ZIP](https://raw.githubusercontent.com/kai622-byte/account-level-ldf/main/downloads/ldf-lite.zip) for the module, CSV examples and integration guide. The original CSV starts at 12 months.
+
+[The one-file Python module](src/ldf/ldf_lite.py) runs on Python 3.13+ with no third-party packages. Calibrate a portfolio once, then reuse it for each account. The [integration guide](docs/ldf-lite.md) covers the inputs, the calculation and a worked example.
+
+```bash
+python -S tools/try_lite.py --age 17
+python -S tools/try_lite.py --benchmark
+```
+
+With the full development environment installed, `uv run python tools/check_lite.py` compares both implementations across the simulation scenarios at the original ages and at intermediate months.
+
 ## Calculator
 
 New users: follow [Getting started](docs/getting-started.md). From a terminal:

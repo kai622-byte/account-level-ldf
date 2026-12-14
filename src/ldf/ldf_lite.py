@@ -1,0 +1,427 @@
+"""Account loss development by claim status. Copy this file alone, Python 3.13+.
+
+Calibrate once per portfolio and assumption set. Estimate one account's years
+together. All amounts are untrended, in the same units as the portfolio.
+"""
+
+from bisect import bisect_left
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from math import isfinite, pow
+from types import MappingProxyType
+
+
+@dataclass(frozen=True, slots=True)
+class PortfolioYear:
+    """One row of all three triangles, without the unobserved trailing cells."""
+
+    year: int
+    incurred: tuple[float, ...]
+    reported: tuple[float, ...]
+    open: tuple[float, ...]
+    exposure: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AccountYear:
+    year: int
+    age: int  # months
+    incurred: float
+    reported: float
+    open: float
+    exposure: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AgeFactors:
+    loss_factor: float
+    count_factor: float
+    open_development: float
+
+    @property
+    def reported_share(self) -> float:
+        return 1 / self.count_factor
+
+
+@dataclass(frozen=True, slots=True)
+class FittedAge(AgeFactors):
+    support: float
+    pooled_support: float
+    pool_start: int
+    residual: float
+
+
+@dataclass(frozen=True, slots=True)
+class Interval:
+    """Split one observed link at a valuation month strictly inside it."""
+
+    lower: int
+    age: int
+    upper: int
+
+    @property
+    def weight(self) -> float:
+        return (self.age - self.lower) / (self.upper - self.lower)
+
+    def factor(self, left: float, right: float) -> float:
+        # A constant compounded monthly link preserves the observed full link.
+        if not (isfinite(left) and isfinite(right) and left > 0 and right > 0):
+            raise ValueError(f"Age {self.age} requires positive bracketing factors")
+        return right * pow(left / right, 1 - self.weight)
+
+    def linear(self, left: float, right: float) -> float:
+        return left + self.weight * (right - left)
+
+    @property
+    def warning(self) -> str:
+        return (
+            f"Age {self.age} interpolated between {self.lower} and {self.upper} months "
+            "using compounded links and linear open-claim development."
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class YearFactors:
+    severity: float
+    frequency: float | None
+    reported: tuple[float, ...]  # for the account's share of portfolio claims
+
+
+@dataclass(frozen=True, slots=True)
+class Portfolio:
+    ages: tuple[int, ...]
+    by_age: Mapping[int, FittedAge]
+    by_year: Mapping[int, YearFactors]
+    closed_load: float
+    late_relativity: float
+    warnings: tuple[str, ...]
+
+    def at_age(self, age: int) -> AgeFactors:
+        """Return age-to-ultimate factors and development per open claim."""
+        return self._lookup(age)[0]
+
+    def link_ratios(self, start: int, end: int) -> tuple[float, float]:
+        """Return incurred and reported-count links from start to end, in months."""
+        if not self.ages[0] <= start < end <= self.ages[-1]:
+            raise ValueError("Choose two increasing ages within the observed range")
+        a, b = self.at_age(start), self.at_age(end)
+        if a.loss_factor <= 0 or b.loss_factor <= 0:
+            raise ValueError("Link ratios require positive loss factors")
+        return a.loss_factor / b.loss_factor, a.count_factor / b.count_factor
+
+    def _lookup(self, age: int) -> tuple[AgeFactors, int, Interval | None]:
+        if type(age) is not int or age < self.ages[0]:
+            raise ValueError(f"Use a whole month at or above the first age {self.ages[0]}")
+        k = min(bisect_left(self.ages, age), len(self.ages) - 1)
+        right = self.by_age[self.ages[k]]
+        if age >= self.ages[k]:
+            return right, k, None
+        interval = Interval(self.ages[k - 1], age, self.ages[k])
+        left = self.by_age[interval.lower]
+        factors = AgeFactors(
+            interval.factor(left.loss_factor, right.loss_factor),
+            interval.factor(left.count_factor, right.count_factor),
+            interval.linear(left.open_development, right.open_development),
+        )
+        return factors, k, interval
+
+
+@dataclass(frozen=True, slots=True)
+class Totals:
+    incurred: float
+    reported: float
+    ultimate_loss: float
+    ultimate_count: float
+    portfolio_loss: float
+
+    @property
+    def loss_factor(self) -> float | None:
+        return self.ultimate_loss / self.incurred if self.incurred > 0 else None
+
+    @property
+    def count_factor(self) -> float | None:
+        return self.ultimate_count / self.reported if self.reported > 0 else None
+
+
+@dataclass(frozen=True, slots=True)
+class DevelopedYear(Totals):
+    year: int
+    age: int
+    open_development: float
+    closed_development: float
+    unreported: float
+    unreported_count: float
+    portfolio_loss_factor: float
+    portfolio_count_factor: float
+    floored: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Estimate:
+    rows: tuple[DevelopedYear, ...]
+    totals: Totals
+    mode: str
+    warnings: tuple[str, ...]
+
+
+def _finite(*values: float) -> None:
+    if not all(
+        isinstance(v, (int, float)) and not isinstance(v, bool) and isfinite(v) for v in values
+    ):
+        raise ValueError("Expected finite numbers. Check missing values and units.")
+
+
+def _check_counts(year: int, reported: float, opened: float) -> None:
+    if not 0 <= opened <= reported:
+        raise ValueError(f"{year} requires 0 <= open count <= reported count")
+
+
+def _factors(
+    triangle: list[tuple[float, ...]], ages: tuple[int, ...], tail: float, label: str
+) -> list[float]:
+    # Only origins observed at both ages contribute to each volume-weighted link.
+    factors = [tail] * len(ages)
+    product = 1.0
+    for k in range(len(ages) - 2, -1, -1):
+        pairs = triangle[: len(triangle) - k - 1]
+        base = sum(row[k] for row in pairs)
+        if base <= 0:
+            raise ValueError(f"Undefined {label} link at age {ages[k]} (nonpositive base)")
+        product *= sum(row[k + 1] for row in pairs) / base
+        factors[k] = product * tail
+    _finite(*factors)
+    return factors
+
+
+def calibrate(
+    ages: tuple[int, ...],
+    years: Sequence[PortfolioYear],
+    *,
+    tail_incurred: float = 1.0,
+    tail_count: float = 1.0,
+    closed_load: float = 0.0,
+    late_relativity: float = 1.0,
+    minimum_support: float = 10.0,
+) -> Portfolio:
+    """Fit reusable factors from oldest to newest year, with increasing ages."""
+    _finite(tail_incurred, tail_count, closed_load, late_relativity, minimum_support)
+    if tail_incurred <= 0 or tail_count < 1 or late_relativity < 0 or minimum_support < 0:
+        raise ValueError("Invalid tail, late-report relativity or minimum support")
+    if not 1 <= len(ages) <= len(years):
+        raise ValueError("Need at least one age and at least as many years as ages")
+    for labels in (ages, tuple(y.year for y in years)):
+        if any(type(v) is not int for v in labels) or sorted(set(labels)) != list(labels):
+            raise ValueError("Years and ages must be strictly increasing whole numbers")
+    for i, y in enumerate(years):
+        size = min(len(ages), len(years) - i)
+        if any(len(row) != size for row in (y.incurred, y.reported, y.open)):
+            raise ValueError(f"Expected {size} observed cells in each triangle for {y.year}")
+        _finite(*y.incurred, *y.reported, *y.open)
+        for n, o in zip(y.reported, y.open, strict=True):
+            _check_counts(y.year, n, o)
+        if (y.exposure is None) != (years[0].exposure is None):
+            raise ValueError("Provide portfolio exposure for all years or none")
+        if y.exposure is not None:
+            _finite(y.exposure)
+            if y.exposure <= 0:
+                raise ValueError(f"Portfolio exposure must be positive for {y.year}")
+
+    loss = _factors([y.incurred for y in years], ages, tail_incurred, "incurred")
+    count = _factors([y.reported for y in years], ages, tail_count, "reported count")
+    warnings = []
+    if len(ages) > 1 and tail_incurred == 1 and loss[-2] > 1.005:
+        warnings.append(f"Last incurred link is {loss[-2]:.4f}. A tail factor may be needed.")
+
+    # Project each origin's latest observed cell to get its cost per ultimate claim.
+    by_year = {}
+    ultimate_loss = []
+    ultimate_count = []
+    for y in years:
+        k = len(y.incurred) - 1
+        amount = y.incurred[k] * loss[k]
+        claims = y.reported[k] * count[k]
+        _finite(amount, claims)
+        if claims <= 0:
+            raise ValueError(f"No ultimate claims to estimate severity for {y.year}")
+        ultimate_loss.append(amount)
+        ultimate_count.append(claims)
+        frequency = None if y.exposure is None else claims / y.exposure
+        if frequency is not None:
+            _finite(frequency)
+        by_year[y.year] = YearFactors(amount / claims, frequency, tuple(y.reported))
+
+    # Assign the balance after closed and late claims to open claims. Thin ages
+    # borrow preceding ages. A column with no opens retains its own residual.
+    by_age = {}
+    support: list[float] = []
+    denominators: list[float] = []
+    carried: list[float] = []
+    previous_late = 1.0
+    for k, age in enumerate(ages):
+        if count[k] <= 0:
+            raise ValueError(f"Nonpositive count factor at age {age}")
+        share = 1 / count[k]
+        late = (1 - share) * late_relativity
+        if share > 1 + 1e-12 or late > 1 or late > previous_late + 1e-12:
+            raise ValueError(f"Inconsistent reported or late share at age {age}")
+        previous_late = late
+        development = closed_cost = late_cost = denominator = opens = 0.0
+        for i, y in enumerate(years[: len(years) - k]):
+            severity = by_year[y.year].severity
+            development += ultimate_loss[i] - y.incurred[k]
+            closed_cost += severity * (y.reported[k] - y.open[k])
+            late_cost += severity * (ultimate_count[i] - y.reported[k])
+            denominator += severity * y.open[k]
+            opens += y.open[k]
+        balance = development - closed_load * closed_cost - late_relativity * late_cost
+        support.append(opens)
+        denominators.append(denominator)
+        carried.append(balance if opens else 0.0)
+        start = k
+        pooled = opens
+        while start and pooled < minimum_support:
+            start -= 1
+            pooled += support[start]
+        base = sum(denominators[start:])
+        d = sum(carried[start:]) / base if base > 0 else 0.0
+        residual = balance - d * denominator
+        _finite(share, d, residual, pooled)
+        by_age[age] = FittedAge(loss[k], count[k], d, opens, pooled, ages[start], residual)
+        if start < k:
+            warnings.append(f"Age {age} pooled from age {ages[start]} ({pooled:g} open claims)")
+        if opens == 0:
+            warnings.append(f"Age {age} has no open claims. Residual {residual:,.0f} unallocated.")
+        if d < 0:
+            warnings.append(
+                f"Age {age} has negative open development {d:.4f} at r={late_relativity:g}"
+            )
+    return Portfolio(
+        tuple(ages),
+        MappingProxyType(by_age),
+        MappingProxyType(by_year),
+        closed_load,
+        late_relativity,
+        tuple(warnings),
+    )
+
+
+def estimate(
+    portfolio: Portfolio,
+    rows: Sequence[AccountYear],
+    *,
+    credibility: float = 10.0,
+    policy_year: bool = False,
+) -> Estimate:
+    """Develop one account and line. Pool across all supplied years before splitting."""
+    if not 1 <= len(rows) <= 10:
+        raise ValueError("Supply one to ten years of account history")
+    if len({r.year for r in rows}) != len(rows):
+        raise ValueError("Duplicate account year")
+    _finite(credibility)
+    if credibility < 0:
+        raise ValueError("Credibility constant must be nonnegative")
+
+    warnings = list(portfolio.warnings)
+    last = portfolio.ages[-1]
+    has_exposure = rows[0].exposure is not None
+    use_exposure = False
+    prepared = []
+    reported = expected = portfolio_reports = 0.0
+    for row in rows:
+        if type(row.year) is not int or type(row.age) is not int:
+            raise ValueError("Year and age must be whole numbers")
+        _finite(row.incurred, row.reported, row.open)
+        _check_counts(row.year, row.reported, row.open)
+        if (row.exposure is not None) != has_exposure:
+            raise ValueError("Provide account exposure for all years or none")
+        if row.exposure is not None:
+            _finite(row.exposure)
+            if row.exposure < 0:
+                raise ValueError(f"Negative account exposure for {row.year}")
+        origin = portfolio.by_year.get(row.year)
+        if origin is None:
+            raise ValueError(f"Year {row.year} is absent from the portfolio")
+        factors, k, interval = portfolio._lookup(row.age)
+        if row.age > last:
+            warnings.append(f"Age {row.age} exceeds the last age. Using age {last} and the tail.")
+        if interval:
+            warnings.append(interval.warning)
+        if interval and k < len(origin.reported):
+            portfolio_reports += interval.linear(origin.reported[k - 1], origin.reported[k])
+        else:
+            portfolio_reports += origin.reported[min(k, len(origin.reported) - 1)]
+        # Without exposure, every year has unit weight in the pooled frequency.
+        prior = 1.0
+        if row.exposure is not None and origin.frequency is not None:
+            use_exposure = True
+            prior = row.exposure * origin.frequency
+        reported += row.reported
+        expected += prior * factors.reported_share
+        prepared.append((row, factors, origin.severity, prior))
+
+    # Credibility-weighted observed/expected simplifies to this single ratio.
+    # With no exposure, unit priors and K=0 give the pooled count per year.
+    k_prior = credibility if use_exposure else 0.0
+    _finite(reported + k_prior, expected + k_prior)
+    if expected + k_prior == 0:
+        raise ValueError("Zero expected reports require positive credibility constant K")
+    scale = (reported + k_prior) / (expected + k_prior)
+    if not use_exposure:
+        if has_exposure:
+            warnings.append("Portfolio has no exposure. Pooled the account's years.")
+        if reported == 0:
+            warnings.append("No exposure and no reported claims. Unreported count is zero.")
+
+    results = []
+    for row, f, severity, prior in prepared:
+        missing = scale * prior * (1 - f.reported_share)
+        opened = f.open_development * severity * row.open
+        closed = portfolio.closed_load * severity * (row.reported - row.open)
+        late = portfolio.late_relativity * severity * missing
+        raw = row.incurred + (opened + closed + late)
+        benchmark = row.incurred + (f.loss_factor - 1) * row.incurred
+        _finite(raw, benchmark, missing)
+        if raw < 0:
+            warnings.append(f"Ultimate loss floored at zero for {row.year}")
+        results.append(
+            DevelopedYear(
+                incurred=row.incurred,
+                reported=row.reported,
+                ultimate_loss=max(raw, 0.0),
+                ultimate_count=row.reported + max(missing, 0.0),
+                portfolio_loss=max(benchmark, 0.0),
+                year=row.year,
+                age=row.age,
+                open_development=opened,
+                closed_development=closed,
+                unreported=late,
+                unreported_count=missing,
+                portfolio_loss_factor=f.loss_factor,
+                portfolio_count_factor=f.count_factor,
+                floored=raw < 0,
+            )
+        )
+
+    totals = Totals(
+        sum(r.incurred for r in results),
+        reported,
+        sum(r.ultimate_loss for r in results),
+        sum(r.ultimate_count for r in results),
+        sum(r.portfolio_loss for r in results),
+    )
+    _finite(
+        totals.incurred,
+        reported,
+        totals.ultimate_loss,
+        totals.ultimate_count,
+        totals.portfolio_loss,
+    )
+    if policy_year:
+        warnings.append("Policy years treated as accident years. Exposure timing may differ.")
+    if portfolio_reports > 0 and reported / portfolio_reports > 0.20:
+        warnings.append(
+            f"Account holds {reported / portfolio_reports:.0%} of portfolio reports in these "
+            "cells. Calibration partly reflects its own experience."
+        )
+    mode = "with exposure" if use_exposure else "without exposure"
+    return Estimate(tuple(results), totals, mode, tuple(dict.fromkeys(warnings)))

@@ -38,7 +38,7 @@ $S_i$ is the portfolio's ultimate severity for accident year $i$. Expressing dev
 
 ### 2.2 The account
 
-One account supplies, for each of its accident years $y$ (one to ten rows, five typical), the age $j_y$ at its valuation, reported incurred $I_y$, reported count $n_y$, open count $O_y$ and optionally exposure $E_y$. The account's accident years must be accident years of the portfolio, and its ages must be ages of the portfolio's grid (or above the last one).
+One account supplies, for each of its accident years $y$ (one to ten rows, five typical), the age $j_y$ at its valuation, reported incurred $I_y$, reported count $n_y$, open count $O_y$ and optionally exposure $E_y$. The account's accident years must be accident years of the portfolio, and the study evaluates ages on the portfolio grid. The [calculator](../calculator-guide.md#ages-between-portfolio-columns) also supports intermediate months by interpolation and uses the last age and tail for older rows. The interpolation is an additional assumption outside the study.
 
 ### 2.3 Claim-level quantities
 

@@ -5,6 +5,7 @@ from functools import cached_property
 import numpy as np
 
 from ldf.features.development import Calibration
+from ldf.ldf_lite import Interval
 from ldf.shared import AccountRows
 
 
@@ -78,12 +79,17 @@ class Context:
         row_age = np.asarray(self.rows.age)
         k = np.clip(np.searchsorted(ages, row_age), 0, len(ages) - 1)
         beyond = row_age > ages[-1]
-        off_grid = (ages[k] != row_age) & ~beyond
-        if off_grid.any():
-            age = row_age[off_grid][0]
-            where = "below the first" if age < ages[0] else "between two"
-            raise EstimatorInputError(f"account age {age} is {where} triangle ages")
-        k = np.where(beyond, len(ages) - 1, k)
+        below = row_age < ages[0]
+        if below.any():
+            raise EstimatorInputError(f"account age {row_age[below][0]} is below the first age")
+        self.intervals: list[tuple[int, Interval]] = []
+        for age in np.unique(row_age[(ages[k] != row_age) & ~beyond]):
+            if not np.isfinite(age) or age != int(age):
+                raise EstimatorInputError("account ages must be whole months")
+            upper = int(np.searchsorted(ages, age))
+            interval = Interval(int(ages[upper - 1]), int(age), int(ages[upper]))
+            self.intervals.append((upper, interval))
+            self.location_warnings.append(interval.warning)
         for age in np.unique(row_age[beyond]):
             self.location_warnings.append(
                 f"account age {age} is above the last triangle age {ages[-1]}; "
@@ -111,8 +117,25 @@ class Context:
     def closed(self) -> np.ndarray:
         return self.reported - self.open
 
-    def at_age(self, values: np.ndarray) -> np.ndarray:
-        return np.asarray(values)[self.age_index]
+    def at_age(self, values: np.ndarray, *, factor: bool = False) -> np.ndarray:
+        out = np.asarray(values, dtype=float)[self.age_index]
+        for k, interval in self.intervals:
+            interpolate = interval.factor if factor else interval.linear
+            try:
+                out[self.rows.age == interval.age] = interpolate(values[k - 1], values[k])
+            except ValueError as error:
+                raise EstimatorInputError(str(error)) from None
+        return out
+
+    def at_cell(self, values: np.ndarray) -> np.ndarray:
+        """Read observed portfolio cells, capping each row at its latest observation."""
+        i = self.origin_index
+        latest = self.calibration.development.latest_age_index[i]
+        out = np.asarray(values, dtype=float)[i, np.minimum(self.age_index, latest)]
+        for k, interval in self.intervals:
+            mask = (self.rows.age == interval.age) & (latest >= k)
+            out[mask] = interval.linear(values[i[mask], k - 1], values[i[mask], k])
+        return out
 
     def at_origin(self, values: np.ndarray) -> np.ndarray:
         return np.asarray(values)[self.origin_index]
@@ -123,11 +146,15 @@ class Context:
 
     @cached_property
     def to_ultimate(self) -> np.ndarray:
-        return self.at_age(self.calibration.development.to_ultimate)
+        return self.at_age(self.calibration.development.to_ultimate, factor=True)
+
+    @cached_property
+    def count_to_ultimate(self) -> np.ndarray:
+        return self.at_age(self.calibration.development.count_to_ultimate, factor=True)
 
     @cached_property
     def reported_share(self) -> np.ndarray:
-        return self.at_age(self.calibration.development.reported_share)
+        return 1.0 / self.count_to_ultimate
 
     @property
     def has_exposure(self) -> bool:

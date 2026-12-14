@@ -153,10 +153,6 @@ def check_account(book: BookTriangles, account: AccountRows) -> None:
                 f"account age {age} for accident year "
                 f"{year} is below the first triangle age {ages[0]}"
             )
-        if age <= ages[-1] and age not in ages:
-            raise InputError(
-                f"account age {age} for accident year {year} falls between triangle ages"
-            )
         if reported < 0:
             raise InputError(f"account reported count for accident year {year} is negative")
         if open_ < 0:

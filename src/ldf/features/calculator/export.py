@@ -33,6 +33,8 @@ def export_workbook(result: CalculatorResult, book: BookTriangles, account: Acco
         }
     )
     sheets["calibration"] = result.calibration
+    if not result.interpolation.empty:
+        sheets["interpolated links"] = result.interpolation
     sheets["latest diagonal"] = result.diagonal
     sheets["results"] = result.rows
     sheets["totals"] = result.totals.rename("value").rename_axis("item").reset_index()

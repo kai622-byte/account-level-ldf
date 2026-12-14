@@ -209,3 +209,42 @@ def test_benchmark_in_force_says_no_open_claim_adjustment_qualified(monkeypatch)
     )
     row = sheet.set_index("item").loc["open-claim adjustment qualified", "value"]
     assert not bool(row)
+
+
+def test_month_17_splits_the_observed_links_and_updates_the_account():
+    result = compute(_book(), _account([3], [17], [400], [8], [2]), LOOSE)
+    links = result.interpolation.iloc[0]
+    assert (links["from"], links["age"], links["to"]) == (12, 17, 24)
+    # 12 -> 24 links in this fixture are 800/500 and 10/8.
+    for kind, link in (("loss", 1.6), ("count", 1.25)):
+        first = links[f"{kind} link to age"]
+        last = links[f"{kind} link after age"]
+        assert first == pytest.approx(link ** (5 / 12))
+        assert last == pytest.approx(link ** (7 / 12))
+        assert first * last == pytest.approx(link)
+    row = result.rows.iloc[0]
+    assert row["age"] == 17
+    assert row["portfolio loss factor"] == pytest.approx(1.6 ** (7 / 12) * 1.25)
+    assert row["portfolio-factor ultimate loss"] == pytest.approx(
+        400 * row["portfolio loss factor"]
+    )
+    assert row["portfolio count factor"] == pytest.approx(1.25 ** (7 / 12))
+    missing = 8 * (1.25 ** (7 / 12) - 1)
+    d = 0.75 + (1 - 0.75) * 5 / 12
+    assert row["not-yet-reported count"] == pytest.approx(missing)
+    assert row["ultimate loss"] == pytest.approx(400 + 110 * (2 * d + missing))
+    assert any("17 interpolated between 12 and 24" in w for w in result.warnings)
+    assert result.calibration["age"].tolist() == [12, 24, 36]
+
+
+def test_interpolated_share_uses_observed_cells_and_latest_when_upper_is_unobserved():
+    result = compute(_book(), _account([2, 3], [18, 18], [500, 500], [4, 4], [2, 2]), LOOSE)
+    assert len(result.interpolation) == 1
+    # Year 2 has 8 and 10 reports. Only the 8 reports at month 12 are known in year 3.
+    assert any("47%" in w for w in result.warnings)  # 8 / (9 + 8)
+
+
+def test_no_credibility_with_zero_prior_cannot_produce_an_estimate():
+    rows = _account([3], [17], [100.0], [2], [1], [0.0])
+    with pytest.raises(InputError, match="positive credibility"):
+        compute(_book(), rows, Assumptions(credibility=0))

@@ -5,7 +5,7 @@ import pandas as pd
 
 from ldf.features.calculator.inputs import InputError, check_account
 from ldf.features.development import DEFAULT_MINIMUM_SUPPORT, BookInputError, calibrate
-from ldf.features.estimators import EstimatorInputError, EstimatorSettings, estimate_many
+from ldf.features.estimators import ESTIMATORS, Context, EstimatorInputError, EstimatorSettings
 from ldf.shared import AccountRows, BookTriangles
 
 WITHOUT_EXPOSURE = "without exposure"
@@ -52,6 +52,7 @@ class CalculatorResult:
     totals: pd.Series
     calibration: pd.DataFrame
     diagonal: pd.DataFrame
+    interpolation: pd.DataFrame
     assumptions: pd.DataFrame
     warnings: tuple[str, ...]
     limitations: tuple[str, ...] = field(default=LIMITATIONS)
@@ -91,17 +92,35 @@ def _assumption_table(assumptions: Assumptions, mode: str) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=["Assumption", "Value"])
 
 
-def _large_share_warning(book: BookTriangles, account: AccountRows) -> str | None:
-    origins = list(np.asarray(book.origins))
-    ages = np.asarray(book.ages)
-    reported = book.reported_counts.values
-    book_total = 0.0
-    for origin, age in zip(account.origin, account.age, strict=True):
-        i = origins.index(int(origin))
-        observed = np.flatnonzero(~np.isnan(reported[i]))
-        k = min(int(np.searchsorted(ages, min(age, ages[-1]))), int(observed[-1]))
-        book_total += reported[i, k]
-    share = float(np.sum(account.reported) / book_total) if book_total > 0 else 0.0
+def _interpolation(context: Context) -> pd.DataFrame:
+    """Show split links separately so estimated points never look like observed cells."""
+    records = []
+    dev = context.calibration.development
+    for k, interval in context.intervals:
+        i = np.flatnonzero(context.rows.age == interval.age)[0]
+        loss = context.to_ultimate[i]
+        count = context.count_to_ultimate[i]
+        d = context.calibration.open_development
+        records.append(
+            {
+                "from": interval.lower,
+                "age": interval.age,
+                "to": interval.upper,
+                "loss link to age": dev.to_ultimate[k - 1] / loss,
+                "loss link after age": loss / dev.to_ultimate[k],
+                "portfolio loss factor": loss,
+                "count link to age": dev.count_to_ultimate[k - 1] / count,
+                "count link after age": count / dev.count_to_ultimate[k],
+                "portfolio count factor": count,
+                "development per open claim d": interval.linear(d[k - 1], d[k]),
+            }
+        )
+    return pd.DataFrame(records)
+
+
+def _large_share_warning(context: Context) -> str | None:
+    book_total = context.at_cell(context.calibration.book.reported_counts.values).sum()
+    share = float(np.sum(context.reported) / book_total) if book_total > 0 else 0.0
     if share > LARGE_SHARE:
         return (
             f"the account holds {share:.0%} of the portfolio's reported claims in its cells; the "
@@ -133,17 +152,12 @@ def compute(
     )
     name = SELECTED_ESTIMATOR[mode]
     try:
-        results = estimate_many(
-            [name, "book-factor"],
-            cal,
-            account,
-            EstimatorSettings(credibility=assumptions.credibility),
-        )
-        result, book_factor = results[name], results["book-factor"]
+        context = Context(cal, account, EstimatorSettings(credibility=assumptions.credibility))
+        result = ESTIMATORS[name].function(context)
+        book_factor = ESTIMATORS["book-factor"].function(context)
     except EstimatorInputError as error:
         raise InputError(str(error)) from None
 
-    k = np.searchsorted(cal.ages, np.minimum(account.age, cal.ages[-1]))
     rows = pd.DataFrame(
         {
             "accident year": account.origin,
@@ -157,9 +171,9 @@ def compute(
             "ultimate loss": result.loss,
             "ultimate count": result.count,
             "loss factor": result.loss_factor,
-            "portfolio loss factor": cal.development.to_ultimate[k],
+            "portfolio loss factor": context.to_ultimate,
             "count factor": result.count_factor,
-            "portfolio count factor": cal.development.count_to_ultimate[k],
+            "portfolio count factor": context.count_to_ultimate,
             "reported": result.reported,
             "development on open claims": result.open_development,
             "development on closed claims": result.closed_development,
@@ -212,7 +226,7 @@ def compute(
             "policy-year account read as accident years of the same label; exposure within a "
             "policy year is spread differently from an accident year's"
         )
-    share_warning = _large_share_warning(book, account)
+    share_warning = _large_share_warning(context)
     if share_warning:
         warnings.append(share_warning)
     return CalculatorResult(
@@ -223,6 +237,7 @@ def compute(
         totals=totals,
         calibration=calibration,
         diagonal=diagonal,
+        interpolation=_interpolation(context),
         assumptions=_assumption_table(assumptions, mode),
         warnings=tuple(warnings),
     )
