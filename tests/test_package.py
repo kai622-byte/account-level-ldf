@@ -1,18 +1,18 @@
-import importlib
+import tomllib
 
-import numpy as np
-import pytest
-
-from ldf.shared import Triangle
+from ldf import account_level_ldf as model
+from tools.build_package import ROOT, readme_example, stage
 
 
-def test_runtime_and_oracle_packages_import():
-    for name in ("numpy", "pandas", "scipy", "streamlit", "openpyxl", "chainladder"):
-        importlib.import_module(name)
+def test_readme_example_prints_what_it_shows(tmp_path, capsys, monkeypatch):
+    stage(tmp_path)
+    monkeypatch.syspath_prepend(tmp_path)
+    code, expected = readme_example()
+    exec(code, {})
+    assert capsys.readouterr().out == expected
 
 
-def test_triangle_rejects_values_that_do_not_match_its_labels():
-    with pytest.raises(ValueError, match="shape"):
-        Triangle(
-            origins=np.array([2020, 2021]), ages=np.array([12, 24, 36]), values=np.zeros((2, 2))
-        )
+def test_public_names_exist_and_the_package_needs_nothing_else():
+    assert all(hasattr(model, name) for name in model.__all__)
+    project = tomllib.loads((ROOT / "package/pyproject.toml").read_text())["project"]
+    assert project["dependencies"] == [] and project["requires-python"] == ">=3.10"

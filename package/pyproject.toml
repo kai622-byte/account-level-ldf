@@ -1,0 +1,46 @@
+[project]
+name = "account-level-ldf"
+version = "0.1.0"
+description = "Adjusts portfolio loss development factors to one account using its open and reported claim counts."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "kai622-byte" }]
+requires-python = ">=3.10"
+dependencies = []
+keywords = [
+    "actuarial",
+    "chain ladder",
+    "insurance",
+    "ldf",
+    "loss development factor",
+    "reserving",
+    "underwriting",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/kai622-byte/account-level-ldf"
+Documentation = "https://github.com/kai622-byte/account-level-ldf/blob/main/docs/account-level-ldf.md"
+Paper = "https://github.com/kai622-byte/account-level-ldf/blob/main/docs/paper/paper.pdf"
+Issues = "https://github.com/kai622-byte/account-level-ldf/issues"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["account_level_ldf"]

@@ -1,4 +1,4 @@
-"""Account loss development by claim status. Copy this file alone, Python 3.10+.
+"""Account loss development by claim status. Standard library only, Python 3.10+.
 
 Calibrate once per portfolio and assumption set. Estimate one account's years
 together. All amounts are untrended, in the same units as the portfolio.
@@ -9,6 +9,19 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from math import isfinite, pow
 from types import MappingProxyType
+
+__all__ = [
+    "AccountYear",
+    "AgeFactors",
+    "DevelopedYear",
+    "Estimate",
+    "Portfolio",
+    "PortfolioYear",
+    "ReserveAdjustment",
+    "Totals",
+    "calibrate",
+    "estimate",
+]
 
 
 @dataclass(frozen=True, slots=True)

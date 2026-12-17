@@ -50,6 +50,8 @@ uv run streamlit run src/ldf/features/calculator/app.py
 
 After editing the portable module, demo script, CSV examples or integration guide, run `python tools/build_download.py` to refresh the download before testing.
 
+The PyPI package is built from the same module with the metadata in [package](package/README.md). `python tools/build_package.py` builds it into `dist/pypi` and checks that it installs and runs on Python 3.10 and 3.15. To release, raise the version in `package/pyproject.toml`, then run the **Publish to PyPI** workflow with **Upload to PyPI** ticked.
+
 ```bash
 uv sync
 uv run pytest
