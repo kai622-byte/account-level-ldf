@@ -8,6 +8,7 @@ from ldf.features.calculator.inputs import (
     InputError,
     account_from_frame,
     check_account,
+    read_account_csv,
     read_book_csv,
     read_book_workbook,
 )
@@ -143,6 +144,18 @@ def test_account_exposure_column_is_optional():
     with_exposure = account_from_frame(_account(exposure=[40.0, 30.0]))
     assert without.exposure is None
     np.testing.assert_array_equal(with_exposure.exposure, [40.0, 30.0])
+
+
+def test_case_reserve_keeps_blank_and_known_zero_distinct():
+    assert read_account_csv(_csv(_account())).case_reserve is None
+    account = read_account_csv(_csv(_account(case_reserve=["", "0"])))
+    assert account.case_reserve.tolist() == [None, 0.0]
+
+
+@pytest.mark.parametrize("bad", ["not numeric", "nan", "inf", "1e309", "True"])
+def test_case_reserve_rejects_non_numeric_and_non_finite_values(bad):
+    with pytest.raises(InputError, match="row 2.*case_reserve"):
+        read_account_csv(_csv(_account(case_reserve=["", bad])))
 
 
 @pytest.mark.parametrize("value", [np.nan, 0.0, -100.0])

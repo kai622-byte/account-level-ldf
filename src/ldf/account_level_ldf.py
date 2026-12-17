@@ -1,4 +1,4 @@
-"""Account loss development by claim status. Copy this file alone, Python 3.13+.
+"""Account loss development by claim status. Copy this file alone, Python 3.10+.
 
 Calibrate once per portfolio and assumption set. Estimate one account's years
 together. All amounts are untrended, in the same units as the portfolio.
@@ -6,7 +6,7 @@ together. All amounts are untrended, in the same units as the portfolio.
 
 from bisect import bisect_left
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import isfinite, pow
 from types import MappingProxyType
 
@@ -30,6 +30,7 @@ class AccountYear:
     reported: float
     open: float
     exposure: float | None = None
+    case_reserve: float | None = None  # outstanding on open claims, already in incurred
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,6 +134,13 @@ class Totals:
     ultimate_loss: float
     ultimate_count: float
     portfolio_loss: float
+    base_ultimate_loss: float = field(kw_only=True)
+    reserve_adjustment: float = field(kw_only=True)
+
+    @property
+    def reserve_impact(self) -> float:
+        """Actual change in ultimate after the annual zero floors."""
+        return self.ultimate_loss - self.base_ultimate_loss
 
     @property
     def loss_factor(self) -> float | None:
@@ -174,6 +182,70 @@ def _finite(*values: float) -> None:
 def _check_counts(year: int, reported: float, opened: float) -> None:
     if not 0 <= opened <= reported:
         raise ValueError(f"{year} requires 0 <= open count <= reported count")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ReserveAdjustment:
+    """Extra open-claim correction relative to the portfolio's reserving practice.
+
+    Choose one basis. percent=20 adds 20% of booked outstanding case reserves.
+    per_open=500 adds 500 currency units per open claim. through_age is inclusive.
+    """
+
+    percent: float = 0.0
+    per_open: float = 0.0
+    through_age: int | None = None
+
+    def __post_init__(self) -> None:
+        _finite(self.percent, self.per_open)
+        if self.percent and self.per_open:
+            raise ValueError("Choose either a reserve percentage or an amount per open claim")
+        if self.percent < -100:
+            raise ValueError("Reserve adjustment cannot reduce booked reserves by more than 100%")
+        if self.through_age is not None and (
+            type(self.through_age) is not int or self.through_age < 1
+        ):
+            raise ValueError("Reserve adjustment age must be a positive whole number of months")
+
+    @property
+    def active(self) -> bool:
+        return bool(self.percent or self.per_open)
+
+    def amount(
+        self,
+        *,
+        year: int,
+        age: int,
+        incurred: float,
+        open_count: float,
+        case_reserve: float | None,
+    ) -> float:
+        """Return the signed correction before the annual ultimate loss floor."""
+        if case_reserve is not None:
+            _finite(case_reserve)
+            if case_reserve < 0 or case_reserve > max(incurred, 0.0):
+                raise ValueError(f"{year} case reserve must be nonnegative and within incurred")
+            if case_reserve and not open_count:
+                raise ValueError(f"{year} has a case reserve but no open claims")
+        if (
+            not self.active
+            or not open_count
+            or (self.through_age is not None and age > self.through_age)
+        ):
+            return 0.0
+        if case_reserve is None and (self.percent or self.per_open < 0):
+            raise ValueError(f"{year} needs a booked case reserve for this adjustment")
+        if self.percent:
+            change = case_reserve * (self.percent / 100)
+        else:
+            change = self.per_open * open_count
+            if case_reserve is not None and change < -case_reserve:
+                # Three releases of 0.10 can exceed a 0.30 balance by one binary ulp.
+                if -change - case_reserve > 1e-9:
+                    raise ValueError(f"{year} reserve reduction exceeds the booked case reserve")
+                change = -case_reserve
+        _finite(change)
+        return change
 
 
 def _factors(
@@ -311,8 +383,11 @@ def estimate(
     *,
     credibility: float = 10.0,
     policy_year: bool = False,
+    reserve_adjustment: ReserveAdjustment = ReserveAdjustment(),
 ) -> Estimate:
     """Develop one account and line. Pool across all supplied years before splitting."""
+    if not isinstance(reserve_adjustment, ReserveAdjustment):
+        raise ValueError("Supply the reserve assumption as a ReserveAdjustment")
     if not 1 <= len(rows) <= 10:
         raise ValueError("Supply one to ten years of account history")
     if len({r.year for r in rows}) != len(rows):
@@ -378,7 +453,15 @@ def estimate(
         opened = f.open_development * severity * row.open
         closed = portfolio.closed_load * severity * (row.reported - row.open)
         late = portfolio.late_relativity * severity * missing
-        raw = row.incurred + (opened + closed + late)
+        base = row.incurred + (opened + closed + late)
+        adjustment = reserve_adjustment.amount(
+            year=row.year,
+            age=row.age,
+            incurred=row.incurred,
+            open_count=row.open,
+            case_reserve=row.case_reserve,
+        )
+        raw = base + adjustment
         benchmark = row.incurred + (f.loss_factor - 1) * row.incurred
         _finite(raw, benchmark, missing)
         if raw < 0:
@@ -390,6 +473,8 @@ def estimate(
                 ultimate_loss=max(raw, 0.0),
                 ultimate_count=row.reported + max(missing, 0.0),
                 portfolio_loss=max(benchmark, 0.0),
+                base_ultimate_loss=max(base, 0.0),
+                reserve_adjustment=adjustment,
                 year=row.year,
                 age=row.age,
                 open_development=opened,
@@ -408,6 +493,8 @@ def estimate(
         sum(r.ultimate_loss for r in results),
         sum(r.ultimate_count for r in results),
         sum(r.portfolio_loss for r in results),
+        base_ultimate_loss=sum(r.base_ultimate_loss for r in results),
+        reserve_adjustment=sum(r.reserve_adjustment for r in results),
     )
     _finite(
         totals.incurred,
@@ -415,7 +502,11 @@ def estimate(
         totals.ultimate_loss,
         totals.ultimate_count,
         totals.portfolio_loss,
+        totals.base_ultimate_loss,
+        totals.reserve_adjustment,
     )
+    if reserve_adjustment.active and not any(r.reserve_adjustment for r in results):
+        warnings.append("No eligible open claim amount for the selected reserve adjustment.")
     if policy_year:
         warnings.append("Policy years treated as accident years. Exposure timing may differ.")
     if portfolio_reports > 0 and reported / portfolio_reports > 0.20:

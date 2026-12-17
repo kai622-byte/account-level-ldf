@@ -14,10 +14,10 @@ The page opens in your browser with the simulated example files loaded. Replace 
 For each account accident year at valuation age $j$, the calculator first computes
 
 $$
-\text{raw ultimate loss} = I + d(j)\,S\,O + c\,S\,C + r\,S\,M, \qquad \text{ultimate count} = n + M,
+\text{raw ultimate loss} = I + d(j)\,S\,O + c\,S\,C + r\,S\,M + A, \qquad \text{ultimate count} = n + M,
 $$
 
-where $I$ is the account's reported incurred, $n$ its reported count, $O$ and $C = n - O$ its open and closed counts, $S$ the portfolio's ultimate severity for that accident year (chain-ladder ultimate loss over ultimate count), $d(j)$ the development per open claim calibrated on the portfolio, $c$ and $r$ the closed-claim load and late-report relativity you set, and $M$ the account's expected count of claims not yet reported. The derivation, the proofs and the assumptions are in [research/methodology.md](research/methodology.md). The calculator floors the total loss estimate for each row at zero. If a row would be negative, its displayed ultimate exceeds the sum of the four raw components by the amount of the floor adjustment.
+where $I$ is the account's reported incurred, $n$ its reported count, $O$ and $C = n - O$ its open and closed counts, $S$ the portfolio's ultimate severity for that accident year (chain-ladder ultimate loss over ultimate count), $d(j)$ the development per open claim calibrated on the portfolio, $c$ and $r$ the closed-claim load and late-report relativity you set, $M$ the account's expected count of claims not yet reported, and $A$ the optional reserve correction (zero by default). The derivation, the proofs and the assumptions are in [research/methodology.md](research/methodology.md). The calculator floors the total loss estimate for each row at zero. If a row would be negative, its displayed ultimate exceeds the sum of the raw components by the amount of the floor adjustment.
 
 The calculator uses `status` with or without exposure. The [original study](research/simulation-findings.md) selected it under a fixed rule. For accounts with 2 to 25 expected claims a year and no exposure data, it reduced normalized mean squared error relative to the portfolio factor by **35.82% on the selection portfolios and 30.58% on the separate reporting portfolios**. These figures use the geometric mean of error ratios across the qualifying scenarios and account sizes.
 
@@ -54,7 +54,19 @@ One to ten rows (five is typical), one per accident year, as a CSV or typed into
 | `reported_incurred` | the account's reported incurred |
 | `reported_count` | every claim ever reported for that year, the portfolio's definition |
 | `open_count` | claims open at the valuation |
-| `exposure` | optional; in the portfolio's exposure unit |
+| `exposure` | Optional, in the portfolio's exposure unit |
+| `case_reserve` | Optional outstanding balance on open claims, already included in reported incurred |
+
+### Reserve adequacy
+
+Use **Reserve adequacy** in the sidebar to test a carrier-specific assumption. The default of zero leaves the original estimate in force. The calculator already accounts for normal development. A positive correction represents additional weakness relative to the portfolio at the same age. A negative correction represents redundancy relative to the portfolio. A third-party administrator's authority limits may prompt a review, but the calculator never infers a correction automatically.
+
+1. Choose **Percent of case reserves** to multiply the booked balance by a signed percentage. With 100,000 booked, entering 20 adds 20,000 to the base projection. To move an 80,000 balance to a comparable 100,000 level, enter 25.
+2. Alternatively choose **Amount per open claim**. A positive amount works even when balances are unknown or zero. Reductions and nonzero percentages require the outstanding balance for each affected year. A release cannot exceed the booked balance.
+3. Set **Apply through age (months)** to limit the correction to younger years. Month 24 includes ages up to and including 24. Leave it blank to include every year with open claims.
+4. Check the base estimate, reserve impact and revised ultimate. Clear the adjustment by entering zero. The portfolio LDF estimate, reported incurred and count results stay unchanged.
+
+The annual zero floor applies once after including the correction. The workbook records the signed adjustment, actual impact after flooring, the original estimate and the assumptions. This manual adjustment is separate from the study results above.
 
 ### Ages between portfolio columns
 
@@ -84,7 +96,7 @@ The portfolio's triangles cannot separate $d$ from $c$ and $r$: any $c$ and $r$ 
 
 **Portfolio development.** By age: the age-to-ultimate factor, the share of counts reported $F$, the portfolio's open share, $d$, the portfolio's open-claim support and pooled support, whether the age was pooled, whether its residual is unallocated (no open claims), and the column residual. The balance holds for each age column, not for each accident year; the second table shows the difference by accident year along the latest diagonal.
 
-**Account results.** For each year: ultimate loss and count, the adjusted loss and count factors beside the portfolio's, and the split of the ultimate into reported, development on open claims, development on closed claims and not-yet-reported claims. Factors show as not available when reported incurred or count is zero; the ultimates are still given. Totals give the five-year factor as total ultimate over total reported, not an average of yearly factors.
+**Account results.** For each year: ultimate loss and count, the adjusted loss and count factors beside the portfolio's, and the split of ultimate into reported loss, development on open and closed claims, not-yet-reported loss and any reserve correction. Factors show as not available when reported incurred or count is zero; the ultimates are still given. Totals give the five-year factor as total ultimate over total reported, not an average of yearly factors.
 
 **Warnings, assumptions and limitations** are printed with the results. **Export workbook** writes the inputs, the calibration, the results, the totals, the estimator, the assumptions, the warnings and the limitations to one file.
 

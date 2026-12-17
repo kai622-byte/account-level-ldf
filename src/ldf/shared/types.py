@@ -43,6 +43,7 @@ class AccountRows:
     reported: np.ndarray
     open: np.ndarray
     exposure: np.ndarray | None = None
+    case_reserve: np.ndarray | None = None
 
     def __len__(self) -> int:
         return len(self.account)

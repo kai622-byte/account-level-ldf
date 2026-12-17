@@ -1,0 +1,26 @@
+Account-Level LDF Calculator for Windows  |  Local laptop check
+
+1. In File Explorer, right-click the ZIP and choose Extract All.
+2. Open the extracted folder. Double-click Account-Level-LDF.exe (the Application).
+   Keep WebView2Loader.dll beside it. No terminal or Python is needed.
+3. Wait for "Account-Level LDF Calculator - Windows check passed" in the title bar.
+   The demo should show $2,475,816 as the adjusted ultimate.
+
+The check uses simulated data. It tests the calculation, the connection to
+WebView2 and temporary JSON and CSV writes and reads. No account is needed.
+
+Check the Windows file dialogs with the same example
+
+1. Enter 20 in Change (%) and leave Through age at 24. Expect $2,495,364.
+2. Choose Save case and save a new JSON file in an approved folder.
+3. Click Reset to zero, then Open case and select your saved JSON.
+   Confirm replacement of the demo. Check that $2,495,364 returns.
+4. Choose Export CSV. In the Total row, ultimate_loss should round to $2,495,364.
+
+If something goes wrong
+
+* If you see an error, record its code or the exact Windows message.
+* If your organization blocks the unsigned app, follow your IT policy.
+  The native app requires x64 Windows and Microsoft Edge WebView2 Runtime.
+* If approved for your laptop, open the included Account-Level-LDF.html directly in
+  Edge for the same offline calculator. It does not test the Windows app.

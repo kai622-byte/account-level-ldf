@@ -30,6 +30,7 @@ def export_workbook(result: CalculatorResult, book: BookTriangles, account: Acco
             "reported count": account.reported,
             "open count": account.open,
             **({"exposure": account.exposure} if account.exposure is not None else {}),
+            **({"case reserve": account.case_reserve} if account.case_reserve is not None else {}),
         }
     )
     sheets["calibration"] = result.calibration

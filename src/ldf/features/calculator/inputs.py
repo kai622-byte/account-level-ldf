@@ -18,6 +18,7 @@ ACCOUNT_COLUMNS = {
     "reported": ("reported_count", "reported", "reported count"),
     "open": ("open_count", "open", "open count"),
     "exposure": ("exposure",),
+    "case_reserve": ("case_reserve", "case reserve"),
 }
 
 
@@ -96,7 +97,7 @@ def account_from_frame(frame: pd.DataFrame) -> AccountRows:
     picked = {}
     for key, aliases in ACCOUNT_COLUMNS.items():
         found = next((columns[a] for a in aliases if a in columns), None)
-        if found is None and key != "exposure":
+        if found is None and key not in {"exposure", "case_reserve"}:
             raise InputError(f"the account rows have no {aliases[0]!r} column")
         picked[key] = found
     n_rows = len(frame)
@@ -105,6 +106,17 @@ def account_from_frame(frame: pd.DataFrame) -> AccountRows:
     values = {}
     for key, column in picked.items():
         if column is None:
+            continue
+        if key == "case_reserve":
+            # Leave unknown balances distinct from a known zero reserve.
+            text = frame[column].astype("string").str.strip()
+            blank = text.isna() | text.eq("")
+            amounts = pd.to_numeric(text, errors="coerce").to_numpy(dtype=float)
+            invalid = ~blank & ~np.isfinite(amounts)
+            if invalid.any():
+                row = int(np.flatnonzero(invalid)[0]) + 1
+                raise InputError(f"account row {row} needs a finite number in {column!r}")
+            values[key] = np.where(blank, None, amounts)
             continue
         series = pd.to_numeric(frame[column], errors="coerce")
         if series.isna().any():
@@ -130,11 +142,12 @@ def account_from_frame(frame: pd.DataFrame) -> AccountRows:
         reported=values["reported"],
         open=values["open"],
         exposure=values.get("exposure"),
+        case_reserve=values.get("case_reserve"),
     )
 
 
 def read_account_csv(source) -> AccountRows:
-    return account_from_frame(pd.read_csv(source))
+    return account_from_frame(pd.read_csv(source, keep_default_na=False, na_values=[""]))
 
 
 def check_account(book: BookTriangles, account: AccountRows) -> None:
@@ -163,3 +176,5 @@ def check_account(book: BookTriangles, account: AccountRows) -> None:
             )
     if account.exposure is not None and np.any(account.exposure < 0):
         raise InputError("account exposure is negative")
+    if account.case_reserve is not None and np.shape(account.case_reserve) != (len(account),):
+        raise InputError("provide one case reserve per account year or leave it blank")

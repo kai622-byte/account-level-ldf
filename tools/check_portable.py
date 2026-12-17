@@ -1,11 +1,11 @@
-"""Run with .venv/bin/python tools/check_lite.py to audit the standalone scorer."""
+"""Run with .venv/bin/python tools/check_portable.py to audit the standalone scorer."""
 
 from dataclasses import replace
 from math import isclose, isnan
 
 import numpy as np
 
-from ldf import ldf_lite as lite
+from ldf import account_level_ldf as model
 from ldf.features.development import calibrate
 from ldf.features.estimators import estimate
 from ldf.features.simulator import SCENARIOS
@@ -19,7 +19,7 @@ def profile_from(book):
         return tuple(row[~np.isnan(row)].tolist())
 
     years = tuple(
-        lite.PortfolioYear(
+        model.PortfolioYear(
             int(year),
             observed(book.incurred, i),
             observed(book.reported_counts, i),
@@ -28,7 +28,7 @@ def profile_from(book):
         )
         for i, year in enumerate(book.origins)
     )
-    return lite.calibrate(tuple(book.ages.tolist()), years)
+    return model.calibrate(tuple(book.ages.tolist()), years)
 
 
 def check(actual, expected, maxima, case):
@@ -66,7 +66,7 @@ def audit(rows, cal, profile, name, maxima):
         case = (name, int(account), "with exposure" if rows.exposure is not None else "pooled")
         assert len(indices) == SCORED_YEARS, case
         history = [
-            lite.AccountYear(
+            model.AccountYear(
                 int(rows.origin[i]),
                 int(rows.age[i]),
                 float(rows.incurred[i]),
@@ -76,7 +76,7 @@ def audit(rows, cal, profile, name, maxima):
             )
             for i in indices
         ]
-        result = lite.estimate(profile, history)
+        result = model.estimate(profile, history)
         for i, row in zip(indices, result.rows, strict=True):
             expected = {key: values[i] for key, values in reference.items()}
             check(row, expected, maxima, (*case, rows.origin[i]))

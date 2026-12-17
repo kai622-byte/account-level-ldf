@@ -91,15 +91,16 @@ You can instead give three CSV files with the same layout; choose *Three CSV fil
 
 One row per accident year, up to ten rows, as a CSV (copy `examples\account_history.csv`):
 
-| accident_year | age | reported_incurred | reported_count | open_count | exposure |
-|---|---|---|---|---|---|
-| 2021 | 60 | 135,227.50 | 9 | 0 | 200 |
-| 2022 | 48 | 231,664.17 | 16 | 1 | 200 |
-| 2023 | 36 | 865,662.44 | 13 | 4 | 200 |
+| accident_year | age | reported_incurred | reported_count | open_count | exposure | case_reserve |
+|---|---|---|---|---|---|---|
+| 2021 | 60 | 135,227.50 | 9 | 0 | 200 | 0 |
+| 2022 | 48 | 231,664.17 | 16 | 1 | 200 | 4,997.36 |
+| 2023 | 36 | 865,662.44 | 13 | 4 | 200 | 26,003.01 |
 
 - `age` is months from the start of the accident year to the account's valuation, in whole months. Enter 17 if the account is 17 months old. The calculator automatically splits the link between the surrounding portfolio ages, such as 12 and 24.
 - `reported_count` counts every claim ever reported, the same way the portfolio counts them.
 - `exposure` is optional. Leave the column out if you have none.
+- `case_reserve` is the outstanding amount already included in reported incurred. Leave unknown amounts blank. You can omit this column for a neutral estimate or a positive amount per open claim.
 
 In Excel, save it with **File → Save As → CSV (Comma delimited)**. Type numbers without commas or currency signs.
 
@@ -110,6 +111,14 @@ In Excel, save it with **File → Save As → CSV (Comma delimited)**. Type numb
 1. Under **Portfolio triangles**, choose **One workbook** and drag your workbook onto the upload box (or choose *Three CSV files*).
 2. Under **Account rows**, choose **Upload CSV** and drop your account file. For a quick try you can also choose **Type rows** and edit the rows on the page.
 3. If something in the files is wrong, a red message names the cell or row. Fix it in Excel, save, and upload again.
+
+### Try a reserve adjustment
+
+1. Leave the example loaded. In the sidebar under **Reserve adequacy**, choose **Percent of case reserves**.
+2. Enter **20** and set **Apply through age (months)** to **24**. This example assumes reserves are booked more slowly than usual in the two youngest years.
+3. The estimated ultimate should increase by **19,548.16**. The portfolio comparison stays unchanged. Enter **0** to return to the base estimate.
+
+For your own account, choose a correction only for the difference from the portfolio's usual reserving practice. For a positive adjustment without a reserve split, select **Amount per open claim**.
 
 ### Set the assumptions
 
@@ -128,7 +137,7 @@ The [calculator guide](calculator-guide.md) explains every assumption in detail.
 
 - **Interpolated development factors** appears only for ages between portfolio columns. It shows both parts of each loss and count link and the remaining factors to ultimate. The export includes these on the *interpolated links* sheet.
 - **Account results table**: for each accident year, the **ultimate loss**, the **loss factor** (ultimate over reported) and the **portfolio loss factor** beside it. Where the two differ, the account's mix of open and closed claims differs from the portfolio's at that age.
-- **How each ultimate splits**: reported incurred, plus expected development on the account's open claims, on its closed claims, and on claims not yet reported.
+- **How each ultimate splits**: reported incurred, plus expected development on the account's open claims, on its closed claims and on claims not yet reported, plus any reserve adjustment.
 - **Totals**: the five-year factor is total ultimate over total reported, not an average of the yearly factors.
 - **Warnings** (yellow boxes) flag inputs that need a second look, such as an account that makes up a large share of the portfolio.
 - **When the adjustment is unreliable**: the page lists the situations where the portfolio factor did better in testing. Read these before relying on a result.

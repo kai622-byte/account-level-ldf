@@ -4,8 +4,8 @@ from functools import cached_property
 
 import numpy as np
 
+from ldf.account_level_ldf import Interval
 from ldf.features.development import Calibration
-from ldf.ldf_lite import Interval
 from ldf.shared import AccountRows
 
 

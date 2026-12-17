@@ -1,3 +1,4 @@
+from ldf.account_level_ldf import ReserveAdjustment
 from ldf.features.calculator.compute import (
     LIMITATIONS,
     SELECTED_ESTIMATOR,
@@ -24,6 +25,7 @@ __all__ = [
     "Assumptions",
     "CalculatorResult",
     "InputError",
+    "ReserveAdjustment",
     "account_from_frame",
     "compute",
     "export_workbook",

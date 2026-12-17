@@ -8,6 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 from ldf.features.calculator import (
     Assumptions,
+    ReserveAdjustment,
     compute,
     export_workbook,
     read_account_csv,
@@ -163,6 +164,55 @@ def test_exported_workbook_holds_inputs_calibration_results_and_warnings():
     assert sheets["warnings"]["warning"].tolist() == list(result.warnings)
     np.testing.assert_allclose(sheets["account rows"]["reported incurred"], account.incurred)
     assert "1.2" in sheets["assumptions"]["Value"].astype(str).tolist()
+
+
+def test_sidebar_switches_reserve_basis_and_limits_the_adjustment_by_age():
+    at = _page()
+    _number_input(at, "Reserve adjustment (%)").set_value(20.0).run()
+    _number_input(at, "Apply through age").set_value(12).run()
+    assert not at.exception and not at.error
+    expected = 0.2 * 69_369.89
+    np.testing.assert_allclose(_results(at)["reserve impact"], [0, 0, 0, 0, expected])
+    metrics = {metric.label: metric.value for metric in at.metric}
+    assert metrics["Reserve impact"] == f"{expected:+,.2f}"
+    assert _assumption(at, "Reserve adjustment (% of booked case reserves)") == "20"
+    assert _assumption(at, "Reserve adjustment through age") == "12"
+    at.sidebar.selectbox[0].select("Amount per open claim").run()
+    _number_input(at, "Amount per open claim").set_value(500.0).run()
+    assert not at.exception and not at.error
+    np.testing.assert_allclose(_results(at)["reserve impact"], [0, 0, 0, 0, 1500])
+    assert _assumption(at, "Reserve adjustment per open claim") == "500"
+
+
+def test_missing_reserve_with_percentage_explains_the_missing_balance():
+    at = _page()
+    at.radio[1].set_value("Type rows").run()
+    at.text_area[0].input(
+        "accident_year,age,reported_incurred,reported_count,open_count\n2025,17,50000,4,2"
+    ).run()
+    assert _results(at) is not None
+    _number_input(at, "Reserve adjustment (%)").set_value(10.0).run()
+    assert not at.exception
+    assert "2025 needs a booked case reserve" in at.error[0].value
+    assert _results(at) is None
+
+
+def test_workbook_audits_reserve_basis_base_estimate_and_impact():
+    book, account = _example_inputs()
+    adjustment = ReserveAdjustment(percent=-20, through_age=24)
+    result = compute(book, account, Assumptions(reserve_adjustment=adjustment))
+    sheets = pd.read_excel(io.BytesIO(export_workbook(result, book, account)), sheet_name=None)
+    np.testing.assert_allclose(
+        sheets["account rows"]["case reserve"], account.case_reserve.astype(float)
+    )
+    expected = -0.2 * (69_369.89 + 28_370.92)
+    totals = sheets["totals"].set_index("item")["value"]
+    assert totals["reserve adjustment"] == pytest.approx(expected)
+    assert totals["ultimate loss"] - totals["base ultimate loss"] == pytest.approx(expected)
+    assert sheets["results"]["reserve impact"].sum() == pytest.approx(expected)
+    assumptions = sheets["assumptions"].set_index("Assumption")["Value"]
+    assert float(assumptions["Reserve adjustment (% of booked case reserves)"]) == -20
+    assert float(assumptions["Reserve adjustment through age (months)"]) == 24
 
 
 def test_page_says_when_no_open_claim_adjustment_qualified(monkeypatch):

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reserve adjustments in four simulated account scenarios</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground,#182c41);font-variant-numeric:tabular-nums;--line:var(--border,#dce3e8);--faint:var(--muted-foreground,#546777);--plus:var(--chart-2,#077e72);--minus:var(--chart-1,#5566c4)}
+main{max-width:860px;margin:0 auto}
+.filters,.heading,.legend,.series,.slider{display:flex;align-items:center;gap:10px}
+.filters{flex-wrap:wrap;gap:6px 8px}
+.slider{flex:1;min-width:168px}
+input{width:82px;min-width:64px;flex:1;accent-color:var(--plus)}
+select{font:inherit;font-size:12px;color:inherit;background:var(--background,#fff);border:1px solid var(--line);padding:6px 4px;border-radius:6px;min-width:0}
+.heading{justify-content:space-between;margin:16px 0 5px}
+h2{font-size:15px;line-height:1.35;margin:0;letter-spacing:-.15px}
+p,.small,summary,.legend{color:var(--faint);font-size:12px}
+p{margin:5px 0 0}
+table{width:100%;border-collapse:collapse;font-size:13px;text-align:right}
+th,td{padding:9px 4px;border-bottom:1px solid var(--line)}
+th{font-size:12px;font-weight:550;color:var(--faint)}
+th:first-child,td:first-child{padding-left:0;text-align:left}
+td:first-child{font-weight:520}
+td:last-child,th:last-child{padding-right:0}
+th span,.legend span{display:inline-flex;align-items:center;gap:5px}
+.mark{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--minus)}
+.add{background:var(--plus)}
+.charts{display:grid;grid-template-columns:minmax(114px,26%) 1fr;align-items:center;font-size:12px;gap:5px 4px;margin-bottom:8px}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--faint)}
+.chart{position:relative;height:40px}
+.chart:before{content:"";height:100%;background:var(--faint);position:absolute;left:50%;width:1px;opacity:.55}
+.series{height:20px;position:relative}
+.series i{position:absolute;display:block;height:9px;border-radius:2px}
+.series b{position:absolute;white-space:nowrap;font-weight:550;font-size:11.5px}
+details{margin-top:9px;border-top:1px solid var(--line);padding-top:8px}
+summary{font-weight:550;cursor:pointer}
+@media(max-width:560px){
+  .filters>*{flex:1 1 42%}.slider{min-width:135px}
+  .heading{gap:4px;flex-wrap:wrap}
+  table{font-size:11px}th{font-size:10px}th,td{padding:7px 2px}
+  .charts{grid-template-columns:90px 1fr;font-size:11px}
+  .series b{font-size:10px}.axis{font-size:10px}
+  .legend{font-size:11px}
+  .mark{width:7px;height:7px}
+  h2{font-size:14px}
+}
+</style>
+</head>
+<body>
+<main>
+<div class="filters">
+  <label class="slider"><b id="month">17 mo</b><input aria-label="Age of youngest year in months" type="range" min="12" max="24" value="17" id="age"></label>
+  <select id="limit" aria-label="Age limit"><option value="24">Through month 24</option><option value="all">All ages</option></select>
+  <select id="scope" aria-label="Account years"><option value="five_year_total">Five-year total</option><option value="youngest_year">Latest year</option></select>
+  <select id="exposure" aria-label="Exposure mode"><option value="True">With exposure</option><option value="False">No exposure</option></select>
+</div>
+<div class="heading">
+  <h2 id="metricTitle">Mean absolute error per account</h2>
+  <select id="metric" aria-label="Metric"><option value="0">Dollar error</option><option value="1">Mean estimate</option><option value="2">Bias</option><option value="3">Within 10%</option><option value="4">Closer to final</option></select>
+</div>
+<table>
+  <thead><tr><th>Scenario</th><th>Portfolio LDF</th><th>Account-level · 0%</th><th><span><i class="mark"></i>−20%</span></th><th><span><i class="mark add"></i>+20%</span></th></tr></thead>
+  <tbody id="values"></tbody>
+</table>
+<p id="note"></p>
+<div class="heading">
+  <h2>Reduction in mean absolute error vs. account-level at 0%</h2>
+  <div class="legend"><span><i class="mark"></i>−20%</span><span><i class="mark add"></i>+20%</span></div>
+</div>
+<div class="charts" id="bars" role="img"></div>
+<p id="info" aria-live="polite"></p>
+<p>Each scenario uses the same 1,000 simulated accounts. Adjustments apply to booked case reserves on open claims. The portfolio control applies each year’s portfolio LDF to incurred loss.</p>
+<details><summary>Scenario assumptions and scoring</summary>
+<p>Scenario 1 accelerates settlement. Scenario 2 slows settlement. At month 17 their latest years have 0.21 and 6.60 open claims per account, respectively. Scenarios 3 and 4 share the same paid amounts and claim counts. A separate 20,000-account simulation sets the reserve multipliers. The coverage targets are 120% of outstanding open loss in scenario 3 and 25% at month 12 rising to 75% at month 72 in scenario 4.</p>
+<p>The 20% settings are sensitivity tests. Each account’s error is the absolute difference between estimated and simulated final loss, averaged over the 1,000 accounts. Each chart label shows the percentage reduction in this average from the unadjusted estimate. Bias is total signed error divided by total final loss. Within 10% excludes zero final losses. The same accounts are revalued each month.</p>
+</details>
+</main>
+<script>
+const data = /* DATA */;
+const $ = id => document.getElementById(id);
+const names = ["Few open claims","Many open claims","Redundant reserves","Inadequate reserves"];
+const keys = ["few","many","redundant","inadequate"];
+const money = n => "$" + Math.round(n).toLocaleString("en-US");
+const pct = n => (n < 0 ? "−" : n > 0 ? "+" : "") + Math.abs(n).toFixed(2) + "%";
+function render() {
+  const m = +$("age").value, limit = $("limit").value, scope = $("scope").value;
+  const rows = data[[m,$("exposure").value,scope].join("/")];
+  const methods = ["portfolio","base","minus20_"+limit,"plus20_"+limit], metric = +$("metric").value;
+  $("month").textContent = m + " mo";
+  $("metricTitle").textContent = ["Mean absolute error per account","Average estimated ultimate loss","Aggregate bias vs. final loss","Estimates within 10% of final loss","Accounts closer than the unadjusted estimate"][metric];
+  const notes = ["Lower dollar error is better.","The mean final loss was "+money(rows.few.base[6])+".","Positive values indicate overestimation.","Higher percentages are better.","Out of 1,000 accounts. Ties to the cent are excluded."];
+  $("note").textContent = notes[metric];
+  const score = (s, j) => metric <= 1 ? money(s[metric]) : metric === 2 ? pct(s[2]) : metric === 3 ? s[3].toFixed(1)+"%" : j === 1 ? "—" : s[4].toLocaleString("en-US");
+  $("values").replaceChildren();
+  const gains = keys.map((key,i) => {
+    const tr = $("values").insertRow();
+    tr.insertCell().textContent = names[i];
+    methods.forEach((method,j) => { tr.insertCell().textContent = score(rows[key][method],j); });
+    return methods.slice(2).map(k => rows[key][k][5]);
+  });
+  const max = Math.max(5,Math.ceil(Math.max(...gains.flat().map(Math.abs))/5)*5);
+  const bars = $("bars");
+  bars.innerHTML = '<div></div><div class="axis"><span>← Worse</span><span>Better →</span></div>';
+  const narrow = window.innerWidth < 560;
+  const alt = [];
+  gains.forEach((pair,i) => {
+    const name = document.createElement("div"), chart = document.createElement("div");
+    name.textContent = names[i]; chart.className = "chart";
+    pair.forEach((g,j) => {
+      const row = document.createElement("div"), bar = document.createElement("i"), label = document.createElement("b");
+      row.className = "series"; bar.className = "mark" + (j ? " add" : "");
+      const width = Math.abs(g)/max*(narrow ? 26 : 37), side = g >= 0 ? "left" : "right";
+      bar.style[side] = "50%"; bar.style.width = width + "%"; bar.style.minWidth = g === 0 ? "0" : "1px";
+      label.style[side] = "calc(" + (50+width) + "% + 4px)";
+      label.textContent = pct(g);
+      row.title = names[i] + (j ? ", +20%" : ", −20%") + " reserve change, " + pct(g) + " reduction in error";
+      alt.push(row.title);
+      row.append(bar,label); chart.append(row);
+    });
+    bars.append(name,chart);
+  });
+  bars.setAttribute("aria-label",alt.join(". "));
+  const included = scope === "youngest_year" ? [m] : [m,m+12,m+24,m+36,m+48].filter(x => limit === "all" || x <= 24);
+  $("info").textContent = "Adjusted ages in this view · " + included.join(", ") + " months. " +
+    (scope === "youngest_year" ? "Both age limits cover the latest year." : "Positive chart values mean less error.");
+}
+document.querySelectorAll("input, select").forEach(el => el.oninput=render);
+window.addEventListener("resize",render);
+render();
+</script>
+</body>
+</html>

@@ -1,8 +1,9 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 import pandas as pd
 
+from ldf.account_level_ldf import ReserveAdjustment
 from ldf.features.calculator.inputs import InputError, check_account
 from ldf.features.development import DEFAULT_MINIMUM_SUPPORT, BookInputError, calibrate
 from ldf.features.estimators import ESTIMATORS, Context, EstimatorInputError, EstimatorSettings
@@ -41,6 +42,7 @@ class Assumptions:
     policy_year: bool = False
     book_basis: str = ""
     account_basis: str = ""
+    reserve_adjustment: ReserveAdjustment = ReserveAdjustment()
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,7 @@ class CalculatorResult:
 
 
 def _assumption_table(assumptions: Assumptions, mode: str) -> pd.DataFrame:
+    reserve = assumptions.reserve_adjustment
     rows = [
         ("Incurred tail factor", f"{assumptions.tail_incurred:g}"),
         ("Count tail factor", f"{assumptions.tail_count:g}"),
@@ -68,6 +71,9 @@ def _assumption_table(assumptions: Assumptions, mode: str) -> pd.DataFrame:
             "Minimum portfolio open claims per age before pooling",
             f"{assumptions.minimum_support:g}",
         ),
+        ("Reserve adjustment (% of booked case reserves)", f"{reserve.percent:.15g}"),
+        ("Reserve adjustment per open claim", f"{reserve.per_open:.15g}"),
+        ("Reserve adjustment through age (months)", str(reserve.through_age or "All ages")),
     ]
     if mode == WITH_EXPOSURE:
         rows.append(
@@ -129,11 +135,31 @@ def _large_share_warning(context: Context) -> str | None:
     return None
 
 
+def _reserve_amounts(account: AccountRows, reserve: ReserveAdjustment) -> np.ndarray:
+    if not isinstance(reserve, ReserveAdjustment):
+        raise InputError("reserve_adjustment must be a ReserveAdjustment")
+    amounts = np.zeros(len(account))
+    for i in range(len(account)):
+        booked = None if account.case_reserve is None else account.case_reserve[i]
+        try:
+            amounts[i] = reserve.amount(
+                year=int(account.origin[i]),
+                age=int(account.age[i]),
+                incurred=float(account.incurred[i]),
+                open_count=float(account.open[i]),
+                case_reserve=booked.item() if isinstance(booked, np.generic) else booked,
+            )
+        except (ValueError, OverflowError) as error:
+            raise InputError(str(error)) from None
+    return amounts
+
+
 def compute(
     book: BookTriangles, account: AccountRows, assumptions: Assumptions | None = None
 ) -> CalculatorResult:
     assumptions = assumptions or Assumptions()
     check_account(book, account)
+    adjustment = _reserve_amounts(account, assumptions.reserve_adjustment)
     try:
         cal = calibrate(
             book,
@@ -158,6 +184,26 @@ def compute(
     except EstimatorInputError as error:
         raise InputError(str(error)) from None
 
+    base_loss = result.loss
+    warnings = list(dict.fromkeys(cal.warnings + result.warnings))
+    if assumptions.reserve_adjustment.active:
+        # Start with the unfloored projection so the zero floor applies only once.
+        with np.errstate(over="ignore", invalid="ignore"):
+            raw = result.reported + result.development + adjustment
+            loss = np.maximum(raw, 0.0)
+            sums = (base_loss.sum(), adjustment.sum(), loss.sum())
+            if not np.isfinite(raw).all() or not np.isfinite(sums).all():
+                raise InputError("reserve adjustment produces a non-finite amount or loss")
+        floored = raw < 0
+        if np.any(floored != result.floored):
+            # The estimator's warnings describe the base projection.
+            warnings = [w for w in warnings if "ultimate below zero floored at zero" not in w]
+            for year in account.origin[floored]:
+                warnings.append(f"Ultimate loss floored at zero for accident year {year}")
+        if not np.any(adjustment):
+            warnings.append("No eligible open claim amount for the selected reserve adjustment.")
+        result = replace(result, loss=loss, floored=floored)
+
     rows = pd.DataFrame(
         {
             "accident year": account.origin,
@@ -165,9 +211,15 @@ def compute(
             "reported incurred": account.incurred,
             "reported count": account.reported,
             "open count": account.open,
+            "case reserve": np.nan
+            if account.case_reserve is None
+            else np.asarray(account.case_reserve, dtype=float),
             "exposure": np.full(len(account), np.nan)
             if account.exposure is None
             else account.exposure,
+            "base ultimate loss": base_loss,
+            "reserve adjustment": adjustment,
+            "reserve impact": result.loss - base_loss,
             "ultimate loss": result.loss,
             "ultimate count": result.count,
             "loss factor": result.loss_factor,
@@ -189,6 +241,9 @@ def compute(
         {
             "reported incurred": total_reported,
             "reported count": total_count,
+            "base ultimate loss": float(base_loss.sum()),
+            "reserve adjustment": float(adjustment.sum()),
+            "reserve impact": float(result.loss.sum() - base_loss.sum()),
             "ultimate loss": float(result.loss.sum()),
             "ultimate count": float(result.count.sum()),
             "loss factor": float(result.loss.sum() / total_reported)
@@ -220,7 +275,6 @@ def compute(
             "difference on the latest diagonal": cal.diagonal_difference,
         }
     )
-    warnings = list(dict.fromkeys(cal.warnings + result.warnings))
     if assumptions.policy_year:
         warnings.append(
             "policy-year account read as accident years of the same label; exposure within a "

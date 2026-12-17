@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account-Level LDF Calculator</title>
+<!-- LICENSE -->
+<style>/* STYLES */</style>
+</head>
+<body>
+<header>
+  <nav>
+    <svg width="31" height="31" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect width="32" height="32" rx="8" fill="#66e1cb"/>
+      <path d="M7 8v17h18M12 19l5-6 4 2 5-8" stroke="#132f40" stroke-width="2.7" stroke-linejoin="round"/>
+    </svg>
+    <strong>Account-Level LDF Calculator</strong><span class="local">Offline</span><span class="spacer"></span>
+    <button id="help">Guide</button>
+    <button id="openCase">Open case</button><input hidden id="caseFile" type="file" accept=".json">
+    <button id="saveCase">Save case</button>
+    <button class="primary" id="export">Export CSV</button>
+  </nav>
+</header>
+<main>
+  <div class="line top">
+    <input id="accountName" aria-label="Account name" maxlength="70" placeholder="Account name" autocomplete="off">
+    <button class="link" id="new">New account</button>
+    <button class="link" id="example">Load example</button>
+    <button id="portfolio" title="Choose portfolio files"></button>
+  </div>
+  <div role="alert" id="fileError" hidden></div>
+  <section class="metrics" aria-label="Account results" aria-live="polite">
+    <div><span>Adjusted ultimate</span><b id="adjusted">—</b><small id="ldf"></small></div>
+    <div><span>Unadjusted estimate</span><b id="base">—</b><small id="baseFactor"></small></div>
+    <div><span>Reserve impact</span><b id="impact">—</b><small id="impactPct"></small></div>
+    <div><span id="benchmarkTitle">Portfolio LDF estimate</span><b id="benchmark">—</b><small id="difference"></small></div>
+  </section>
+  <section class="panel controls">
+    <div class="line">
+      <h2>Reserve adequacy</h2>
+      <span class="tag" id="ruleStatus">Neutral</span>
+      <span class="spacer"></span><button class="link" id="reset">Reset to zero</button>
+    </div>
+    <div class="lever">
+      <label>Apply to
+        <select id="basis"><option value="percent">Case reserves (%)</option><option value="per_open">Open claims ($ each)</option></select>
+      </label>
+      <div class="track">
+        <div class="line"><span>Release</span><span class="spacer"></span><span>Strengthen</span></div>
+        <input id="range" aria-label="Reserve adjustment slider" type="range" min="-100" max="100" step="1" value="0">
+      </div>
+      <label><span id="unit">Change (%)</span><input class="num" id="amount" value="0" type="text" inputmode="text" autocomplete="off"></label>
+      <label>Through age (months)<input id="cutoff" class="num" placeholder="All ages" inputmode="numeric" value="24" autocomplete="off"></label>
+    </div>
+    <p id="eligibility"></p>
+  </section>
+  <section class="panel history">
+    <div class="line toolbar">
+      <h2>Account history</h2>
+      <span class="spacer"></span>
+      <label class="check"><input type="checkbox" id="exposure" checked><span id="expLabel">Use exposure</span></label>
+      <button class="link" data-template="account_history">Template</button>
+      <button id="import">Import CSV</button><input hidden id="accountFile" type="file" accept=".csv">
+      <button id="add">+ Year</button>
+    </div>
+    <div class="scroll">
+      <table id="years">
+        <colgroup><col style="width:8%"><col style="width:8%"><col style="width:17%"><col style="width:10%"><col style="width:8%"><col class="exp" style="width:11%"><col style="width:16%"><col><col><col></colgroup>
+        <thead><tr><th>Year</th><th>Age (mo)</th><th>Incurred ($)</th><th>Reported</th><th>Open</th><th class="exp">Exposure</th><th>Case reserve ($)</th><th>LDF</th><th>Ultimate ($)</th><th></th></tr></thead>
+        <tbody id="inputs"></tbody><tfoot id="totals"></tfoot>
+      </table>
+    </div>
+    <div id="error" role="alert" hidden></div>
+    <p class="inset" id="summary"></p>
+  </section>
+  <details class="panel" id="details">
+    <summary>Development by year</summary>
+    <div class="scroll"><table>
+      <thead><tr><th>Year</th><th>Open ($)</th><th>Closed ($)</th><th>Unreported ($)</th><th>Base ($)</th><th>Impact ($)</th><th>Ultimate ($)</th><th>Ult. count</th><th>Portfolio ($)</th></tr></thead>
+      <tbody id="breakdown"></tbody>
+    </table></div>
+    <p class="inset">Open, closed and unreported show estimated development beyond incurred. Base and adjusted losses are floored at zero by year.</p>
+  </details>
+  <details class="panel" id="notes"><summary id="noteTitle">Calculation notes</summary><ul id="warnings"></ul></details>
+  <footer>Incurred includes the booked case reserve. A positive adjustment adds to ultimate loss. The portfolio estimate stays fixed.</footer>
+</main>
+<dialog id="bookDialog">
+  <h2>Portfolio calibration</h2>
+  <p id="currentBook"></p>
+  <p>Choose three matching cumulative triangles, oldest year first. Include exposure for frequency estimates. Use the templates to check the layout.</p>
+  <div id="bookFiles"></div>
+  <div id="bookError" role="alert" hidden></div>
+  <div class="line end"><button data-close>Cancel</button><button class="primary" id="applyBook">Use portfolio</button></div>
+</dialog>
+<dialog id="guide">
+  <h2>Start an estimate</h2>
+  <ol>
+    <li>Try the simulated account first. Change an age to 17 months to interpolate the portfolio factors between 12 and 24 months.</li>
+    <li>Choose <b>Portfolio</b> to load your own triangles. Choose <b>New account</b> to start empty, or <b>Import CSV</b> to replace the account. Check that years match your portfolio. Account exposure is optional.</li>
+    <li>Enter incurred including booked reserves. Reported includes open and closed claims. Enter open case reserves separately to use percentage adjustments.</li>
+    <li>With evidence of slow reserving, try a positive adjustment. Use a negative amount for redundant reserves. A blank age limit covers all ages. Always compare with the unadjusted estimate.</li>
+    <li>Expand <b>Development by year</b> to see the components. <b>Save case</b> stores the portfolio, account and settings locally as JSON. Reopen it via <b>Open case</b>. <b>Export CSV</b> saves the results for a spreadsheet.</li>
+  </ol>
+  <p>Files contain your inputs in plain text. Store them in an approved location. Changes are held in memory until you save.</p>
+  <div class="line end"><button class="primary" data-close>Done</button></div>
+</dialog>
+<dialog id="confirm">
+  <h2>Replace the current inputs?</h2><p>Unsaved changes will be lost. Cancel to save a copy first.</p>
+  <div class="line end"><button data-close>Cancel</button><button class="primary" id="replace">Replace</button></div>
+</dialog>
+<script>/* SCRIPT */</script>
+</body>
+</html>

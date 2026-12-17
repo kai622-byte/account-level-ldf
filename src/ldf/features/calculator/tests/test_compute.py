@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -6,6 +8,7 @@ from ldf.features.calculator import (
     WITHOUT_EXPOSURE,
     Assumptions,
     InputError,
+    ReserveAdjustment,
     compute,
 )
 from ldf.shared import AccountRows, BookTriangles, Triangle
@@ -248,3 +251,92 @@ def test_no_credibility_with_zero_prior_cannot_produce_an_estimate():
     rows = _account([3], [17], [100.0], [2], [1], [0.0])
     with pytest.raises(InputError, match="positive credibility"):
         compute(_book(), rows, Assumptions(credibility=0))
+
+
+@pytest.mark.parametrize("percent", [25, -25])
+def test_manual_reserve_uses_booked_balance_at_or_below_cutoff_only(percent):
+    rows = _account([1, 2, 3], [24, 17, 12], [300, 200, 100], [4, 3, 1], [1, 2, 0])
+    rows = replace(rows, case_reserve=np.array([None, 80, None]))
+    base = compute(_book(), rows, LOOSE)
+    reserve = ReserveAdjustment(percent=percent, through_age=17)
+    adjusted = compute(_book(), rows, replace(LOOSE, reserve_adjustment=reserve))
+    delta = 80 * percent / 100
+    np.testing.assert_allclose(adjusted.rows["reserve adjustment"], [0, delta, 0])
+    np.testing.assert_allclose(adjusted.rows["base ultimate loss"], base.rows["ultimate loss"])
+    assert adjusted.totals["ultimate loss"] == pytest.approx(base.totals["ultimate loss"] + delta)
+    assert adjusted.totals["loss factor"] == pytest.approx(adjusted.totals["ultimate loss"] / 600)
+    assert adjusted.rows.loc[1, "loss factor"] == pytest.approx(
+        base.rows.loc[1, "loss factor"] + delta / 200
+    )
+    assert adjusted.calibration.equals(base.calibration)
+    for col in (
+        "reported incurred",
+        "ultimate count",
+        "not-yet-reported claims",
+        "development on open claims",
+        "portfolio-factor ultimate loss",
+    ):
+        assert adjusted.rows[col].equals(base.rows[col])
+
+
+def test_per_open_requires_no_balance_for_increase_and_warns_when_no_year_is_eligible():
+    rows = _account([2, 3], [29, 17], [300, 200], [4, 3], [1, 2])
+    applied = compute(_book(), rows, Assumptions(reserve_adjustment=ReserveAdjustment(per_open=25)))
+    assert applied.totals["reserve impact"] == pytest.approx(75)
+    too_old = ReserveAdjustment(percent=20, through_age=16)
+    result = compute(_book(), rows, Assumptions(reserve_adjustment=too_old))
+    assert result.totals["reserve impact"] == 0
+    assert any("No eligible" in warning for warning in result.warnings)
+
+
+@pytest.mark.parametrize(
+    "adjustment, balance, message",
+    [
+        (None, None, "ReserveAdjustment"),
+        (ReserveAdjustment(percent=10), None, "booked case reserve"),
+        (ReserveAdjustment(per_open=-1), None, "booked case reserve"),
+        (ReserveAdjustment(per_open=-11), np.array([10.0]), "exceeds"),
+        (ReserveAdjustment(), np.array([-10.0]), "nonnegative"),
+        (ReserveAdjustment(), np.array([110.0]), "within incurred"),
+        (ReserveAdjustment(), np.array([0.0, 1.0]), "one case reserve"),
+    ],
+)
+def test_bad_reserve_inputs_raise_calculator_errors(adjustment, balance, message):
+    rows = replace(_account([3], [17], [100], [1], [1]), case_reserve=balance)
+    with pytest.raises(InputError, match=message):
+        compute(_book(), rows, Assumptions(reserve_adjustment=adjustment))
+
+
+def test_nonfinite_total_reserve_adjustment_blocks():
+    rows = _account([2, 3], [29, 17], [300, 200], [4, 3], [1, 1])
+    with pytest.raises(InputError, match="non-finite"):
+        compute(_book(), rows, Assumptions(reserve_adjustment=ReserveAdjustment(per_open=1e308)))
+
+
+def test_manual_reserve_applies_before_floor_and_removes_obsolete_floor_warning():
+    rows = _account([2], [24], [50.0], [1], [1])
+    # This portfolio/assumption produces -700 development before the correction.
+    assumptions = Assumptions(
+        minimum_support=1, closed_load=2.0, reserve_adjustment=ReserveAdjustment(per_open=1500)
+    )
+    result = compute(_book(), rows, assumptions)
+    assert result.totals["base ultimate loss"] == 0.0
+    assert result.totals["reserve adjustment"] == 1500.0
+    assert result.totals["reserve impact"] == pytest.approx(850.0)
+    assert result.totals["ultimate loss"] == pytest.approx(850.0)
+    assert not result.rows["floored at zero"].iloc[0]
+    assert not any("floored at zero" in w for w in result.warnings)
+
+
+def test_reserve_reduction_clipped_by_floor_discloses_the_effective_change():
+    rows = replace(_account([2], [24], [750.0], [1], [1]), case_reserve=np.array([200.0]))
+    settings = Assumptions(
+        minimum_support=1, closed_load=2.0, reserve_adjustment=ReserveAdjustment(percent=-50)
+    )
+    result = compute(_book(), rows, settings)
+    assert result.totals["base ultimate loss"] == pytest.approx(50.0)
+    assert result.totals["reserve adjustment"] == -100.0
+    assert result.totals["reserve impact"] == pytest.approx(-50.0)
+    assert result.totals["ultimate loss"] == result.totals["loss factor"] == 0
+    assert result.rows["floored at zero"].iloc[0]
+    assert any("floored at zero" in w for w in result.warnings)

@@ -1,4 +1,4 @@
-"""Run the CSV example with Python 3.13+ and no installed packages."""
+"""Run the CSV example with Python 3.10+ and no installed packages."""
 
 import argparse
 import csv
@@ -9,11 +9,11 @@ from statistics import median
 from timeit import Timer
 
 ROOT = Path(__file__).resolve().parent
-if not (ROOT / "ldf_lite.py").is_file():  # Running from the source tree.
+if not (ROOT / "account_level_ldf.py").is_file():  # Running from the source tree.
     ROOT = ROOT.parent
     sys.path.insert(0, str(ROOT / "src" / "ldf"))
 
-from ldf_lite import AccountYear, PortfolioYear, calibrate, estimate  # noqa: E402
+from account_level_ldf import AccountYear, PortfolioYear, ReserveAdjustment, calibrate, estimate  # noqa: E402
 
 
 def _table(path: Path) -> tuple[list[str], list[list[str]]]:
@@ -73,8 +73,15 @@ def load_portfolio(directory: Path) -> tuple[tuple[int, ...], list[PortfolioYear
 def load_account(directory: Path) -> list[AccountYear]:
     header, rows = _table(directory / "account_history.csv")
     required = ["accident_year", "age", "reported_incurred", "reported_count", "open_count"]
-    if header not in (required, [*required, "exposure"]):
-        raise ValueError(f"account_history.csv needs {','.join(required)} and optional exposure")
+    if header[:5] != required or not set(header[5:]) <= {"exposure", "case_reserve"}:
+        raise ValueError(
+            f"account_history.csv needs {','.join(required)} and optional exposure, case_reserve"
+        )
+
+    def optional(row: list[str], name: str) -> float | None:
+        value = row[header.index(name)] if name in header else ""
+        return float(value) if value else None
+
     return [
         AccountYear(
             int(row[0]),
@@ -82,7 +89,8 @@ def load_account(directory: Path) -> list[AccountYear]:
             float(row[2]),
             float(row[3]),
             float(row[4]),
-            float(row[5]) if len(row) == 6 and row[5] else None,
+            exposure=optional(row, "exposure"),
+            case_reserve=optional(row, "case_reserve"),
         )
         for row in rows
     ]
@@ -102,8 +110,25 @@ def main() -> None:
     option.add_argument(
         "--benchmark", action="store_true", help="time calculations without CSV I/O"
     )
+    basis = parser.add_mutually_exclusive_group()
+    basis.add_argument(
+        "--reserve-percent", type=float, default=0.0, help="signed %% of booked case reserves"
+    )
+    basis.add_argument(
+        "--reserve-per-open", type=float, default=0.0, help="signed amount per open claim"
+    )
+    parser.add_argument(
+        "--reserve-through-age", type=int, help="apply the correction through this month inclusive"
+    )
     args = parser.parse_args()
     try:
+        adjustment = ReserveAdjustment(
+            percent=args.reserve_percent,
+            per_open=args.reserve_per_open,
+            through_age=args.reserve_through_age,
+        )
+        if args.age is not None and (adjustment.active or adjustment.through_age is not None):
+            parser.error("--age looks up portfolio factors only. Omit it to adjust an account.")
         ages, years = load_portfolio(args.directory)
         portfolio = calibrate(ages, years)
         if args.age is not None:
@@ -123,19 +148,23 @@ def main() -> None:
             print(f"Development per open claim  {point.open_development:.6f}")
             return
         account = load_account(args.directory)
-        result = estimate(portfolio, account)
+        result = estimate(portfolio, account, reserve_adjustment=adjustment)
     except (OSError, csv.Error, ValueError) as exc:
         parser.error(str(exc))
 
     print(f"Untrended losses ({result.mode})")
     print(f"Reported incurred           {result.totals.incurred:16,.2f}")
+    if adjustment.active:
+        print(f"Base account ultimate       {result.totals.base_ultimate_loss:16,.2f}")
+        print(f"Reserve adjustment          {result.totals.reserve_adjustment:+16,.2f}")
+        print(f"Net change after floors     {result.totals.reserve_impact:+16,.2f}")
     print(f"Account-adjusted ultimate   {result.totals.ultimate_loss:16,.2f}")
     print(f"Portfolio-factor ultimate   {result.totals.portfolio_loss:16,.2f}")
     for warning in result.warnings:
         print(f"Warning: {warning}")
     if args.benchmark:
         calibration = _microseconds(lambda: calibrate(ages, years))
-        scoring = _microseconds(lambda: estimate(portfolio, account))
+        scoring = _microseconds(lambda: estimate(portfolio, account, reserve_adjustment=adjustment))
         print("Median of 5 runs, excluding file reads")
         print(f"Calibrate one portfolio     {calibration:12,.2f} microseconds")
         print(f"Score one {len(account)}-year account    {scoring:12,.2f} microseconds")

@@ -1,28 +1,30 @@
 import io
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
 
 from ldf.features.calculator import (
     WITH_EXPOSURE,
     Assumptions,
     InputError,
-    account_from_frame,
+    ReserveAdjustment,
     compute,
     export_workbook,
+    read_account_csv,
     read_book_csv,
     read_book_workbook,
 )
 from ldf.features.calculator.display import styled
 
 EXAMPLES = Path(__file__).resolve().parents[4] / "examples"
-RESULT_COLUMNS = [
+ACCOUNT_COLUMNS = [
     "accident year",
     "age",
     "reported incurred",
     "reported count",
     "open count",
+]
+RESULT_COLUMNS = [
     "ultimate loss",
     "ultimate count",
     "loss factor",
@@ -81,29 +83,72 @@ def _account():
         "Account rows", ["Example account", "Upload CSV", "Type rows"], horizontal=True
     )
     if source == "Example account":
-        return account_from_frame(pd.read_csv(EXAMPLES / "account_history.csv"))
+        return read_account_csv(EXAMPLES / "account_history.csv")
     if source == "Upload CSV":
         upload = st.file_uploader(
-            "Account CSV: accident_year, age, reported_incurred, reported_count, open_count, "
-            "and optionally exposure",
+            "Account CSV with accident_year, age, reported_incurred, reported_count and "
+            "open_count. Optional columns are exposure and case_reserve.",
             type=["csv"],
             key="account csv",
         )
         if upload is None:
             st.info("Upload the account rows to continue.")
             st.stop()
-        return account_from_frame(pd.read_csv(upload))
+        return read_account_csv(upload)
     text = st.text_area(
         "Account rows as CSV",
         value=(EXAMPLES / "account_history.csv").read_text(),
         height=180,
     )
-    return account_from_frame(pd.read_csv(io.StringIO(text)))
+    return read_account_csv(io.StringIO(text))
+
+
+def _reserve_adjustment() -> ReserveAdjustment:
+    st.subheader("Reserve adequacy")
+    st.caption(
+        "Adjust only for differences from the portfolio. Use a positive value for slower "
+        "reserve booking by this carrier or TPA, a negative value for excess reserves, "
+        "or zero to keep the base estimate."
+    )
+    basis = st.selectbox("Adjustment basis", ["Percent of case reserves", "Amount per open claim"])
+    percent = per_open = 0.0
+    if basis == "Percent of case reserves":
+        percent = st.number_input(
+            "Reserve adjustment (%)",
+            value=0.0,
+            min_value=-100.0,
+            step=5.0,
+            help="Enter 20 to add 20% of booked outstanding case reserves on eligible open claims.",
+        )
+    else:
+        per_open = st.number_input(
+            "Amount per open claim",
+            value=0.0,
+            step=100.0,
+            help="Use the same currency units as incurred losses.",
+        )
+    through_age = st.number_input(
+        "Apply through age (months)",
+        value=None,
+        min_value=1,
+        step=1,
+        placeholder="All ages",
+        help="Include years up to and including this age. Leave blank for all ages.",
+    )
+    st.caption(
+        "For a percentage or a reduction, supply case_reserve for eligible years with open "
+        "claims. This is the outstanding amount already included in reported incurred."
+    )
+    try:
+        return ReserveAdjustment(percent=percent, per_open=per_open, through_age=through_age)
+    except ValueError as error:
+        raise InputError(str(error)) from None
 
 
 def _assumptions() -> Assumptions:
     default = Assumptions()
     with st.sidebar:
+        reserve_adjustment = _reserve_adjustment()
         st.header("Assumptions")
         tail_incurred = st.number_input(
             "Incurred tail factor",
@@ -153,14 +198,15 @@ def _assumptions() -> Assumptions:
         policy_year=policy_year,
         book_basis=book_basis,
         account_basis=account_basis,
+        reserve_adjustment=reserve_adjustment,
     )
 
 
 def main() -> None:
     st.set_page_config(page_title="Account loss development", layout="wide")
     st.title("Account loss development by claim status")
-    assumptions = _assumptions()
     try:
+        assumptions = _assumptions()
         book = _book()
         account = _account()
         result = compute(book, account, assumptions)
@@ -191,19 +237,42 @@ def main() -> None:
             else "No open-claim adjustment qualified in the simulation study for this mode."
         )
     )
-    st.dataframe(styled(result.rows[RESULT_COLUMNS]), hide_index=True)
     totals = result.totals
-    columns = st.columns(4)
-    columns[0].metric("Ultimate loss", f"{totals['ultimate loss']:,.0f}")
-    columns[1].metric("Ultimate count", f"{totals['ultimate count']:,.1f}")
-    columns[2].metric(
+    shown = ACCOUNT_COLUMNS.copy()
+    split = SPLIT_COLUMNS.copy()
+    if account.case_reserve is not None:
+        shown.append("case reserve")
+    if assumptions.reserve_adjustment.active:
+        shown.extend(["base ultimate loss", "reserve impact"])
+        split.insert(-1, "reserve adjustment")
+        st.caption(
+            "The reserve adjustment is a separate underwriting assumption. "
+            "The portfolio estimate and claim counts stay unchanged."
+        )
+        comparison = st.columns(3)
+        comparison[0].metric("Base ultimate loss", f"{totals['base ultimate loss']:,.2f}")
+        comparison[1].metric("Reserve impact", f"{totals['reserve impact']:+,.2f}")
+        comparison[2].metric("Adjusted ultimate loss", f"{totals['ultimate loss']:,.2f}")
+        if abs(totals["reserve impact"] - totals["reserve adjustment"]) > 0.005:
+            st.caption(
+                f"The signed adjustment of {totals['reserve adjustment']:+,.2f} applies before "
+                "the annual zero floor. Reserve impact shows the change after the floor."
+            )
+    st.dataframe(styled(result.rows[shown + RESULT_COLUMNS]), hide_index=True)
+    if assumptions.reserve_adjustment.active:
+        columns = st.columns(3)
+    else:
+        loss, *columns = st.columns(4)
+        loss.metric("Ultimate loss", f"{totals['ultimate loss']:,.0f}")
+    columns[0].metric("Ultimate count", f"{totals['ultimate count']:,.1f}")
+    columns[1].metric(
         "Loss factor (total ultimate / total reported)", f"{totals['loss factor']:.3f}"
     )
-    columns[3].metric(
+    columns[2].metric(
         "Portfolio-factor ultimate loss", f"{totals['portfolio-factor ultimate loss']:,.0f}"
     )
     st.markdown("How each ultimate splits:")
-    st.dataframe(styled(result.rows[SPLIT_COLUMNS]), hide_index=True)
+    st.dataframe(styled(result.rows[split]), hide_index=True)
 
     for warning in result.warnings:
         st.warning(warning)

@@ -3,7 +3,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ldf.features.simulator import SCENARIOS
+from ldf.features.simulator import SCENARIOS, simulate_book
+from ldf.features.snapshots import FIRST_ORIGIN
 from ldf.features.study.runner import MASTER_SEED, observe
 
 EXAMPLE_RUN = "S0"
@@ -31,6 +32,17 @@ def _triangle_frame(triangle, scale: float = 1.0, digits: int = 2) -> pd.DataFra
     )
     frame.insert(0, "accident_year", triangle.origins)
     return frame
+
+
+def _case_reserves(master_seed: int, account: int, years: np.ndarray) -> np.ndarray:
+    # Replay the example only. Research observations omit the paid / reserve split.
+    scenario = SCENARIOS[EXAMPLE_RUN]
+    seed = np.random.SeedSequence(master_seed, spawn_key=EXAMPLE_SPAWN_KEY)
+    events = simulate_book(scenario, seed).events
+    known = events[(events.account == account) & (events.time <= scenario.valuation_time)]
+    latest = known.sort_values("time", kind="stable").drop_duplicates("claim", keep="last")
+    balances = latest.groupby("origin")["outstanding"].sum()
+    return balances.reindex(years - FIRST_ORIGIN, fill_value=0.0).to_numpy()
 
 
 def write_examples(out: Path, master_seed: int = MASTER_SEED) -> int:
@@ -62,6 +74,9 @@ def write_examples(out: Path, master_seed: int = MASTER_SEED) -> int:
             "reported_count": rows.reported[mine].astype(int),
             "open_count": rows.open[mine].astype(int),
             "exposure": rows.exposure[mine].round(2),
+            "case_reserve": (
+                _case_reserves(master_seed, account, rows.origin[mine]) * MONEY_UNIT
+            ).round(2),
         }
     ).to_csv(out / "account_history.csv", index=False)
     return account
