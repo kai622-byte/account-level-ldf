@@ -56,7 +56,7 @@ th:last-child,td:last-child{padding-right:15px}
 td input{width:100%;text-align:right;background:transparent;padding:6px 5px;border:1px solid #e5ebef;border-radius:5px;min-width:55px}
 td:nth-child(3) input,td:nth-child(7) input{min-width:98px}
 td input:hover{border-color:#80b4b1;background:#f5fbfb}
-td:nth-child(9){font-weight:650;color:var(--teal)}
+#years td:nth-child(9),#breakdown td:nth-child(8){font-weight:650;color:var(--teal)}
 td button{background:transparent;border:0;color:#70889a;padding:3px 5px;font-size:17px}
 td button:hover{color:#93360f;background:#ffede9}
 tfoot{background:#f4fafa;font-weight:650}
@@ -76,6 +76,9 @@ dialog p,dialog li{font-size:14px;margin-bottom:10px}
 #bookFiles .line{border-top:1px solid var(--line);padding:12px 0;flex-wrap:wrap}
 #bookFiles label{flex:1;font-size:13px;font-weight:600}
 #bookFiles input{width:54%;font-size:12px;border:none;padding:0}
+.tails{margin:12px 0}
+.tails label{flex:1;min-width:0;font-size:13px;font-weight:600}
+.tails input{width:100%;margin-top:4px;font-weight:400}
 @media(max-width:950px){
   nav,main{padding-inline:14px}
   .lever{gap:12px;grid-template-columns:1.4fr 1.2fr .76fr 1fr}

@@ -64,6 +64,7 @@ def _compare(book, account, assumptions):
         tail_incurred=assumptions.tail_incurred,
         tail_count=assumptions.tail_count,
         minimum_support=assumptions.minimum_support,
+        sparse_method=assumptions.sparse_method,
         closed_load=assumptions.closed_load,
         late_relativity=assumptions.late_relativity,
     )
@@ -88,6 +89,7 @@ def _compare(book, account, assumptions):
         "portfolio_loss_factor": "portfolio loss factor",
         "portfolio_count_factor": "portfolio count factor",
         "open_development": "development on open claims",
+        "incurred_development": "development on positive incurred",
         "closed_development": "development on closed claims",
         "unreported": "not-yet-reported claims",
         "unreported_count": "not-yet-reported count",
@@ -230,9 +232,94 @@ def test_invalid_reserve_data_rejected(year, settings):
         )
 
 
+@pytest.mark.parametrize(("tail", "ultimate"), [(1, 100), (1.05, 109.50), (0.98, 96.20)])
+def test_mature_year_preserves_signed_tail_without_borrowing_younger_ages(tail, ultimate):
+    account = [model.AccountYear(1, 36, 100, 1, 1, case_reserve=40)]
+    profile = model.calibrate(AGES, TRIANGLE, tail_incurred=tail)
+    row = model.estimate(profile, account).rows[0]
+    assert row.ultimate_loss == pytest.approx(ultimate)
+    assert row.portfolio_loss == pytest.approx(100 * tail)
+    assert row.open_development == pytest.approx(0.1 * 1000 * (tail - 1))
+    assert row.incurred_development == pytest.approx(0.9 * 100 * (tail - 1))
+    assert profile.by_age[36].residual == pytest.approx(0, abs=1e-10)
+    correction = model.ReserveAdjustment(percent=25)
+    adjusted = model.estimate(profile, account, reserve_adjustment=correction).rows[0]
+    assert adjusted.base_ultimate_loss == row.ultimate_loss
+    assert adjusted.ultimate_loss == pytest.approx(ultimate + 10)
+    if tail == 1:
+        study = model.calibrate(AGES, TRIANGLE, sparse_method="pooled")
+        assert model.estimate(study, account).totals.ultimate_loss == pytest.approx(176.436781609)
+
+
+@pytest.mark.parametrize("opens", [0, 1, 4, 9, 10])
+def test_sparse_rates_reconcile_after_late_and_closed_costs(opens):
+    years = (replace(TRIANGLE[0], open=(3, 1, opens)), *TRIANGLE[1:])
+    profile = model.calibrate(
+        AGES, years, tail_incurred=1.08, tail_count=1.02, closed_load=0.01, late_relativity=1.2
+    )
+    age = profile.by_age[36]
+    severity = 1080 / 10.2
+    balance = 80 - severity * (0.01 * (10 - opens) + 1.2 * 0.2)
+    assert age.incurred_rate * 1000 == pytest.approx((1 - opens / 10) * balance)
+    assert age.open_development * severity * opens == pytest.approx(opens / 10 * balance)
+    assert age.residual == pytest.approx(0, abs=1e-10)
+    assert profile.at_age(30).incurred_rate == pytest.approx(
+        (profile.at_age(24).incurred_rate + age.incurred_rate) / 2
+    )
+    if not opens:
+        assert age.open_development == 0
+        assert not any("unallocated" in w for w in profile.warnings)
+
+
+def test_ten_year_caution_is_based_on_portfolio_support_and_valuation_age():
+    account = [model.AccountYear(1, 125, 100, 1, 1)]
+    for last in (108, 120, 132):
+        profile = model.calibrate((12, 24, last), TRIANGLE)
+        assert any("10 years" in w for w in profile.warnings) == (last >= 120)
+        warnings = [w for w in model.estimate(profile, account).warnings if "10 years" in w]
+        assert len(warnings) == 1 and "with caution" in warnings[0]
+    years = (replace(TRIANGLE[0], open=(3, 1, 10)), *TRIANGLE[1:])
+    supported = model.calibrate((12, 24, 120), years)
+    assert not any("10 years" in w for w in model.estimate(supported, account).warnings)
+
+
+def test_five_and_ten_year_histories_with_one_last_open_claim():
+    book = read_book_csv(
+        *[
+            EXAMPLES / f"book_{key}.csv"
+            for key in ("incurred", "open_counts", "reported_counts", "exposure")
+        ]
+    )
+    opens = book.open_counts.values.copy()
+    opens[0, -1] = 1
+    book = replace(book, open_counts=replace(book.open_counts, values=opens))
+    years = read_account_csv(EXAMPLES / "account_history.csv")
+    for length in (5, 10):
+        rows = replace(
+            years,
+            origin=book.origins[-length:],
+            age=book.ages[:length][::-1],
+            account=np.zeros(length, dtype=int),
+            incurred=np.full(length, 100_000.0),
+            reported=np.full(length, 5.0),
+            open=np.ones(length),
+            exposure=None,
+            case_reserve=None,
+        )
+        current = _compare(book, rows, Assumptions())
+        original = _compare(book, rows, Assumptions(sparse_method="pooled"))
+        assert current.rows[-5:] == original.rows[-5:]
+        if length == 10:
+            assert current.rows[0].ultimate_loss == 100_000
+            assert original.rows[0].ultimate_loss > 100_000
+            assert current.rows[1:] == original.rows[1:]
+
+
 def test_pool_excludes_residual_at_zero_support_and_keeps_signed_development():
     triangle = (replace(TRIANGLE[0], open=(3, 1, 0)), *TRIANGLE[1:])
-    profile = model.calibrate(AGES, triangle, tail_incurred=1.1, closed_load=0.3)
+    profile = model.calibrate(
+        AGES, triangle, tail_incurred=1.1, closed_load=0.3, sparse_method="pooled"
+    )
     book = three_by_three_book()
     book.open_counts.values[0, 2] = 0
     reference = calibrate(book, tail_incurred=1.1, closed_load=0.3)

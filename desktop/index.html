@@ -77,19 +77,26 @@
   <details class="panel" id="details">
     <summary>Development by year</summary>
     <div class="scroll"><table>
-      <thead><tr><th>Year</th><th>Open ($)</th><th>Closed ($)</th><th>Unreported ($)</th><th>Base ($)</th><th>Impact ($)</th><th>Ultimate ($)</th><th>Ult. count</th><th>Portfolio ($)</th></tr></thead>
+      <thead><tr><th>Year</th><th>Open ($)</th><th>By incurred ($)</th><th>Closed ($)</th><th>Unreported ($)</th><th>Base ($)</th><th>Impact ($)</th><th>Ultimate ($)</th><th>Ult. count</th><th>Portfolio ($)</th></tr></thead>
       <tbody id="breakdown"></tbody>
     </table></div>
-    <p class="inset">Open, closed and unreported show estimated development beyond incurred. Base and adjusted losses are floored at zero by year.</p>
+    <p class="inset">Add the four development amounts to incurred to get the base. With few open claims at a later age, “By incurred” shows the portion allocated in proportion to positive incurred at that age. Base and adjusted losses are floored at zero by year.</p>
   </details>
-  <details class="panel" id="notes"><summary id="noteTitle">Calculation notes</summary><ul id="warnings"></ul></details>
+  <details class="panel" id="notes" open><summary id="noteTitle">Calculation notes</summary><ul id="warnings"></ul></details>
   <footer>Incurred includes the booked case reserve. A positive adjustment adds to ultimate loss. The portfolio estimate stays fixed.</footer>
 </main>
 <dialog id="bookDialog">
   <h2>Portfolio calibration</h2>
   <p id="currentBook"></p>
-  <p>Choose three matching cumulative triangles, oldest year first. Include exposure for frequency estimates. Use the templates to check the layout.</p>
+  <p>Choose matching triangles of cumulative incurred, cumulative reports and open counts at each valuation, oldest year first. Include exposure for frequency estimates. Use the templates to check the layout.</p>
   <div id="bookFiles"></div>
+  <h3>Development beyond the last age</h3>
+  <p>Leave the files blank to change just the tails. A factor of 1 assumes no further net development. Review these assumptions for each new portfolio.</p>
+  <div class="line tails">
+    <label>Incurred tail<input class="num" id="tailIncurred" inputmode="decimal" autocomplete="off"></label>
+    <label>Count tail<input class="num" id="tailCount" inputmode="decimal" autocomplete="off"></label>
+  </div>
+  <p>Few open claims at 10 years or later make the tail uncertain. Review the remaining claims and use affected account factors with caution.</p>
   <div id="bookError" role="alert" hidden></div>
   <div class="line end"><button data-close>Cancel</button><button class="primary" id="applyBook">Use portfolio</button></div>
 </dialog>

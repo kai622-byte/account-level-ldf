@@ -137,7 +137,8 @@ The [calculator guide](calculator-guide.md) explains every assumption in detail.
 
 - **Interpolated development factors** appears only for ages between portfolio columns. It shows both parts of each loss and count link and the remaining factors to ultimate. The export includes these on the *interpolated links* sheet.
 - **Account results table**: for each accident year, the **ultimate loss**, the **loss factor** (ultimate over reported) and the **portfolio loss factor** beside it. Where the two differ, the account's mix of open and closed claims differs from the portfolio's at that age.
-- **How each ultimate splits**: reported incurred, plus expected development on the account's open claims, on its closed claims and on claims not yet reported, plus any reserve adjustment.
+- **How each ultimate splits** shows incurred, development on open and closed claims, development allocated by incurred, unreported losses and any reserve adjustment.
+- **Read the warnings** whenever you update a portfolio. If the first age has fewer than ten open claims under the default settings, the estimate stays unchanged and the calculator flags it. Later ages with few open claims allocate some development by incurred. **At 120 months or later, review the tail and remaining claims and use affected account factors with caution.**
 - **Totals**: the five-year factor is total ultimate over total reported, not an average of the yearly factors.
 - **Warnings** (yellow boxes) flag inputs that need a second look, such as an account that makes up a large share of the portfolio.
 - **When the adjustment is unreliable**: the page lists the situations where the portfolio factor did better in testing. Read these before relying on a result.

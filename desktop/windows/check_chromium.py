@@ -111,6 +111,51 @@ def check_files(page):
     page.fill("#amount", "0")  # Trigger replacement confirmation on first scenario.
 
 
+def check_sparse_portfolio(page):
+    # Two portfolio claims at the first age and one at the 10-year endpoint.
+    case = json.loads(export(page, "#saveCase", ".json"))
+    case.update(
+        book={
+            "name": "Sparse portfolio",
+            "ages": [12, 120],
+            "years": [
+                dict(year=1, incurred=[500, 1000], reported=[10, 10], open=[1, 1]),
+                dict(year=2, incurred=[500], reported=[10], open=[1]),
+            ],
+        },
+        rows=[dict(year=1, age=120, incurred=100, reported=1, open=1)],
+        exposure=False,
+        rule={"percent": 0},
+    )
+    upload(page, "#openCase", "Sparse.json", json.dumps(case).encode())
+    page.click("#replace")
+    expect(page.locator("#adjusted")).to_have_text("$100")
+    expect(page.locator("#warnings")).to_be_visible()
+    expect(page.locator("#warnings")).to_contain_text("no earlier age to pool with")
+    expect(page.locator("#warnings")).to_contain_text("Use affected account LDFs with caution")
+    page.click("#portfolio")
+    page.fill("#tailCount", "0.95")
+    page.click("#applyBook")
+    expect(page.locator("#bookError")).to_be_visible()
+    page.fill("#tailCount", "1")
+    page.fill("#tailIncurred", "1.05")
+    page.click("#applyBook")
+    saved = export(page, "#saveCase", ".json")
+    assert json.loads(saved)["book"]["tail_incurred"] == 1.05
+    upload(page, "#openCase", "Tailed.json", saved.encode())
+    page.click("#replace")
+    rows = list(csv.DictReader(io.StringIO(export(page, "#export", ".csv"))))
+    for row in rows:
+        assert float(row["incurred_development"]) == 4.5
+        assert float(row["open_development"]) == 5
+        assert float(row["ultimate_loss"]) == 109.5
+        assert float(row["portfolio_loss"]) == 105
+        assert row["sparse_method"] == "same_age"
+        assert float(row["tail_incurred"]) == 1.05 and float(row["tail_count"]) == 1
+    page.fill("#amount", "0")
+    print("PASS Sparse support warnings, tail selection, saved settings and CSV allocation")
+
+
 def check_cases(page, cases):
     with ZipFile(cases) as archive:
         files = [name for name in archive.namelist() if name.endswith(".json")]
@@ -197,6 +242,7 @@ def main():
             page.click("#details summary")
         print("PASS Embedded self-test, controls and page width at four laptop viewport sizes")
         check_files(page)
+        check_sparse_portfolio(page)
         if options.cases:
             check_cases(page, options.cases)
         check_fallback(page)

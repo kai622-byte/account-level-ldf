@@ -240,5 +240,8 @@ def test_type_intermediate_age_and_export_split_links():
     account.age[-1] = 17
     result = compute(book, account)
     saved = io.BytesIO(export_workbook(result, book, account))
-    exported = pd.read_excel(saved, sheet_name="interpolated links")
+    # Excel stores the example's all-zero rate as an integer.
+    exported = pd.read_excel(
+        saved, sheet_name="interpolated links", dtype={"rate on positive incurred": float}
+    )
     pd.testing.assert_frame_equal(links, exported)

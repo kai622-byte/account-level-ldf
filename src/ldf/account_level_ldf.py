@@ -51,6 +51,7 @@ class AgeFactors:
     loss_factor: float
     count_factor: float
     open_development: float
+    incurred_rate: float = field(default=0.0, kw_only=True)
 
     @property
     def reported_share(self) -> float:
@@ -136,6 +137,8 @@ class Portfolio:
     closed_load: float
     late_relativity: float
     warnings: tuple[str, ...]
+    minimum_support: float = 10.0
+    sparse_method: str = "same_age"
     weibull_weight: float = field(default=0.0, kw_only=True)
 
     def __post_init__(self) -> None:
@@ -169,6 +172,7 @@ class Portfolio:
             interval.factor(left.loss_factor, right.loss_factor, weight),
             interval.factor(left.count_factor, right.count_factor, weight),
             interval.linear(left.open_development, right.open_development),
+            incurred_rate=interval.linear(left.incurred_rate, right.incurred_rate),
         )
         return factors, k, interval
 
@@ -202,6 +206,7 @@ class DevelopedYear(Totals):
     year: int
     age: int
     open_development: float
+    incurred_development: float = field(default=0.0, kw_only=True)
     closed_development: float
     unreported: float
     unreported_count: float
@@ -294,6 +299,39 @@ class ReserveAdjustment:
         return change
 
 
+_TAIL_CAUTION = (
+    "At 120 months (10 years) or later, few portfolio open claims make development "
+    "uncertain. Use affected account LDFs with caution. Review the tail and open files."
+)
+
+
+def _thin_age_rates(
+    age: int,
+    balance: float,
+    open_base: float,
+    incurred_base: float,
+    opens: float,
+    minimum: float,
+) -> tuple[float, float, str]:
+    """Split one later age's signed balance, preserving its total whenever feasible."""
+    claims = "claim" if opens == 1 else "claims"
+    message = f"Age {age} has {opens:g} portfolio open {claims}. "
+    if incurred_base <= 0:
+        if open_base <= 0:
+            return 0.0, 0.0, message + f"Residual {balance:,.0f} unallocated. No positive base."
+        return balance / open_base, 0.0, message + "No positive incurred. Using open claims only."
+    # Only called below the support threshold or with zero opens. The threshold
+    # is a modeling choice, separate from credibility for the unreported count.
+    weight = opens / minimum if open_base > 0 and minimum > 0 else 0.0
+    d = weight * balance / open_base if open_base > 0 else 0.0
+    rate = (1 - weight) * balance / incurred_base
+    message += (
+        f"Same-age allocation uses {100 * weight:g}% on open claims "
+        "and the rest on positive incurred."
+    )
+    return d, rate, message
+
+
 def _factors(
     triangle: list[tuple[float, ...]], ages: tuple[int, ...], tail: float, label: str
 ) -> list[float]:
@@ -311,6 +349,14 @@ def _factors(
     return factors
 
 
+def _youngest_support_warning(age: int, opens: float, minimum_support: float) -> str:
+    claims = "claim" if opens == 1 else "claims"
+    return (
+        f"Age {age} has only {opens:g} open {claims}, below the minimum of {minimum_support:g}. "
+        "There is no earlier age to pool with. Use the estimate with caution."
+    )
+
+
 def calibrate(
     ages: tuple[int, ...],
     years: Sequence[PortfolioYear],
@@ -321,12 +367,15 @@ def calibrate(
     late_relativity: float = 1.0,
     minimum_support: float = 10.0,
     weibull_weight: float = 0.0,
+    sparse_method: str = "same_age",
 ) -> Portfolio:
-    """Fit oldest to newest, with increasing ages.
+    """Fit increasing ages. Use sparse_method="pooled" to reproduce the original study.
 
     weibull_weight is the share of the two-point Weibull projection between
     observed ages, from 0 (compounded, default) to 1 (Weibull where supported).
     """
+    if sparse_method not in ("same_age", "pooled"):
+        raise ValueError("Choose same_age or pooled for sparse_method")
     _finite(tail_incurred, tail_count, closed_load, late_relativity, minimum_support)
     if tail_incurred <= 0 or tail_count < 1 or late_relativity < 0 or minimum_support < 0:
         raise ValueError("Invalid tail, late-report relativity or minimum support")
@@ -373,8 +422,7 @@ def calibrate(
             _finite(frequency)
         by_year[y.year] = YearFactors(amount / claims, frequency, tuple(y.reported))
 
-    # Assign the balance after closed and late claims to open claims. Thin ages
-    # borrow preceding ages. A column with no opens retains its own residual.
+    # Deduct closed and late costs once, before allocating the remaining balance.
     by_age = {}
     support: list[float] = []
     denominators: list[float] = []
@@ -388,13 +436,14 @@ def calibrate(
         if share > 1 + 1e-12 or late > 1 or late > previous_late + 1e-12:
             raise ValueError(f"Inconsistent reported or late share at age {age}")
         previous_late = late
-        development = closed_cost = late_cost = denominator = opens = 0.0
+        development = closed_cost = late_cost = denominator = opens = incurred_base = 0.0
         for i, y in enumerate(years[: len(years) - k]):
             severity = by_year[y.year].severity
             development += ultimate_loss[i] - y.incurred[k]
             closed_cost += severity * (y.reported[k] - y.open[k])
             late_cost += severity * (ultimate_count[i] - y.reported[k])
             denominator += severity * y.open[k]
+            incurred_base += max(y.incurred[k], 0.0)
             opens += y.open[k]
         balance = development - closed_load * closed_cost - late_relativity * late_cost
         support.append(opens)
@@ -402,17 +451,32 @@ def calibrate(
         carried.append(balance if opens else 0.0)
         start = k
         pooled = opens
-        while start and pooled < minimum_support:
-            start -= 1
-            pooled += support[start]
-        base = sum(denominators[start:])
-        d = sum(carried[start:]) / base if base > 0 else 0.0
-        residual = balance - d * denominator
-        _finite(share, d, residual, pooled)
-        by_age[age] = FittedAge(loss[k], count[k], d, opens, pooled, ages[start], residual)
+        rate = 0.0
+        # The first age has no earlier age to borrow from. Preserve its direct fit.
+        thin = k > 0 and sparse_method == "same_age" and (opens < minimum_support or not opens)
+        if thin:
+            d, rate, message = _thin_age_rates(
+                age, balance, denominator, incurred_base, opens, minimum_support
+            )
+            warnings.append(message)
+        else:
+            while start and pooled < minimum_support:
+                start -= 1
+                pooled += support[start]
+            base = sum(denominators[start:])
+            d = sum(carried[start:]) / base if base > 0 else 0.0
+        residual = balance - d * denominator - rate * incurred_base
+        _finite(share, d, rate, residual, pooled)
+        by_age[age] = FittedAge(
+            loss[k], count[k], d, opens, pooled, ages[start], residual, incurred_rate=rate
+        )
+        if age >= 120 and opens < max(10, minimum_support) and _TAIL_CAUTION not in warnings:
+            warnings.append(_TAIL_CAUTION)
+        if k == 0 and opens < minimum_support:
+            warnings.append(_youngest_support_warning(age, opens, minimum_support))
         if start < k:
             warnings.append(f"Age {age} pooled from age {ages[start]} ({pooled:g} open claims)")
-        if opens == 0:
+        if opens == 0 and not thin:
             warnings.append(f"Age {age} has no open claims. Residual {residual:,.0f} unallocated.")
         if d < 0:
             warnings.append(
@@ -425,6 +489,8 @@ def calibrate(
         closed_load,
         late_relativity,
         tuple(warnings),
+        minimum_support,
+        sparse_method,
         weibull_weight=weibull_weight,
     )
 
@@ -543,6 +609,11 @@ def _project(
         if interval:
             interpolated = True
             warnings.append(interval.blend_warning(portfolio.by_age, portfolio.weibull_weight))
+        if row.age >= 120 and any(
+            portfolio.by_age[a].support < max(10, portfolio.minimum_support)
+            for a in portfolio.ages[k - int(interval is not None) : k + 1]
+        ):
+            warnings.append(_TAIL_CAUTION)
         if interval and k < len(origin.reported):
             portfolio_reports += interval.linear(origin.reported[k - 1], origin.reported[k])
         else:
@@ -573,9 +644,10 @@ def _project(
     for row, f, severity, prior in prepared:
         missing = scale * prior * (1 - f.reported_share)
         opened = f.open_development * severity * row.open
+        by_incurred = f.incurred_rate * max(row.incurred, 0.0)
         closed = portfolio.closed_load * severity * (row.reported - row.open)
         late = portfolio.late_relativity * severity * missing
-        base = row.incurred + (opened + closed + late)
+        base = row.incurred + (opened + closed + late + by_incurred)
         adjustment = reserve_adjustment.amount(
             year=row.year,
             age=row.age,
@@ -605,6 +677,7 @@ def _project(
                 year=row.year,
                 age=row.age,
                 open_development=opened,
+                incurred_development=by_incurred,
                 closed_development=closed,
                 unreported=late,
                 unreported_count=missing,

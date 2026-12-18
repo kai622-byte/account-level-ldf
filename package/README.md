@@ -43,25 +43,33 @@ for warning in result.warnings:
 ```
 
 ```text
-Account-level ultimate 790.91
+Account-level ultimate 736.16
 Portfolio LDF ultimate 670.56
-Account-level factor   1.5818
+Account-level factor   1.4723
 Last incurred link is 1.2500. A tail factor may be needed.
-Age 24 pooled from age 12 (16 open claims)
-Age 36 pooled from age 12 (17 open claims)
+Age 24 has 4 portfolio open claims. Same-age allocation uses 40% on open claims and the rest on positive incurred.
+Age 36 has 1 portfolio open claim. Same-age allocation uses 10% on open claims and the rest on positive incurred.
 Age 29 interpolated between 24 and 36 months using compounded links and linear open-claim development.
 Age 17 interpolated between 12 and 24 months using compounded links and linear open-claim development.
 Account holds 39% of portfolio reports in these cells. Calibration partly reflects its own experience.
 ```
 
-Always read `result.warnings`. Here they say that this tiny portfolio had too few open claims to calibrate ages 24 and 36 on their own.
+Always read `result.warnings`. In this example the portfolio has one claim open at month 36. With both tails set to 1 and no closed-claim load, the model has no development left to allocate at that age. A 2023 account with 100 incurred and one reported claim still open now projects to 100 at month 36. The selected tails are assumptions about future development.
 
 ## What you need
 
-- **For the portfolio:** cumulative incurred losses, reported counts and open counts by accident year and age. Give only the observed cells, oldest year first. Exposure is optional.
-- **For the account:** one to ten years, each with its age in months, incurred loss, reported count and open count. Exposure and case reserves are optional.
+- **Portfolio inputs** include cumulative incurred losses, cumulative reported counts and a snapshot of open claims at each age. Give only the observed cells, oldest year first. Exposure is optional.
+- **Account inputs** typically cover five accident years, with a maximum of ten. Give each year's age in months, incurred loss, reported count and open count. Exposure and case reserves are optional.
 
 Use the same loss, expense, deductible and limit basis for both. Incurred losses are untrended and include case reserves. Reported counts include claims closed without payment. Ages between two columns, such as 17 months, are interpolated and flagged.
+
+## Few open claims
+
+**Use affected account LDFs with caution when a portfolio update shows few open claims at 120 months (10 years) or later.** Review the remaining files, check the incurred and count tails and compare the portfolio estimate. A small number of claims can still carry substantial exposure.
+
+The first age keeps its direct estimate and warns when open claims fall below `minimum_support` (default 10). For later ages below the threshold, the calculator splits the remaining development at that age between open claims and positive incurred. With two open claims out of a minimum of ten, the weights are 20% and 80%. The second amount appears separately as `row.incurred_development`. Even an account with no open claims can receive this part.
+
+This rule was added after the original study. The threshold and weights are modeling choices. Use `calibrate(..., sparse_method="pooled")` to reproduce the earlier approach.
 
 ## Optional interpolation between ages
 

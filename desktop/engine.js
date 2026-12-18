@@ -51,6 +51,9 @@ const LDF = (() => {
     return factors;
   }
 
+  const tailCaution = "At 120 months (10 years) or later, few portfolio open claims make development " +
+    "uncertain. Use affected account LDFs with caution. Review the tail and open files.";
+
   function lookup({ages, by_age}, age) {
     check(Number.isInteger(age) && age >= ages[0],
       "Use a whole month at or above the first age " + ages[0]);
@@ -73,7 +76,8 @@ const LDF = (() => {
       factors: {
         loss_factor: factor(left.loss_factor, right.loss_factor),
         count_factor, reported_share: 1 / count_factor,
-        open_development: linear(left.open_development, right.open_development)
+        open_development: linear(left.open_development, right.open_development),
+        incurred_rate: linear(left.incurred_rate, right.incurred_rate)
       },
       warning: "Age " + age + " interpolated between " + lower + " and " + upper +
         " months using compounded links and linear open-claim development."
@@ -81,8 +85,10 @@ const LDF = (() => {
   }
 
   function calibrate(ages, years, {
-    tail_incurred = 1, tail_count = 1, closed_load = 0, late_relativity = 1, minimum_support = 10
+    tail_incurred = 1, tail_count = 1, closed_load = 0, late_relativity = 1, minimum_support = 10,
+    sparse_method = "same_age"
   } = {}) {
+    check(["same_age", "pooled"].includes(sparse_method), "Choose same_age or pooled for sparse_method");
     finite(tail_incurred, tail_count, closed_load, late_relativity, minimum_support);
     check(tail_incurred > 0 && tail_count >= 1 && late_relativity >= 0 && minimum_support >= 0,
       "Invalid tail, late-report relativity or minimum support");
@@ -127,7 +133,7 @@ const LDF = (() => {
       return {amount, claims};
     });
 
-    // Fit the residual after closed and late claims. Thin columns borrow earlier ages.
+    // Fit the signed balance after closed and late claims.
     const denominators = [], carried = [];
     let previousLate = 1;
     ages.forEach((age, k) => {
@@ -137,36 +143,63 @@ const LDF = (() => {
         "Inconsistent reported or late share at age " + age);
       previousLate = late;
       let development = 0, closedCost = 0, lateCost = 0, denominator = 0, opens = 0;
+      let incurredBase = 0;
       for (let i = 0; i < years.length - k; ++i) {
         const y = years[i], severity = by_year[y.year].severity;
         development += projected[i].amount - y.incurred[k];
         closedCost += severity * (y.reported[k] - y.open[k]);
         lateCost += severity * (projected[i].claims - y.reported[k]);
         denominator += severity * y.open[k];
+        incurredBase += Math.max(y.incurred[k], 0);
         opens += y.open[k];
       }
       const balance = development - closed_load * closedCost - late_relativity * lateCost;
       denominators.push(denominator);
       carried.push(opens ? balance : 0);
-      let start = k, pooled = opens;
-      while (start && pooled < minimum_support) pooled += by_age[ages[--start]].support;
-      const base = sum(denominators.slice(start));
-      const d = base > 0 ? sum(carried.slice(start)) / base : 0;
-      const residual = balance - d * denominator;
-      finite(share, d, residual, pooled);
+      let start = k, pooled = opens, d = 0, incurred_rate = 0;
+      const thin = k > 0 && sparse_method === "same_age" && (opens < minimum_support || !opens);
+      if (thin) {
+        const prefix = "Age " + age + " has " + diagnostic(opens) + " portfolio open " +
+          (opens === 1 ? "claim. " : "claims. ");
+        if (incurredBase > 0) {
+          const weight = denominator > 0 && minimum_support > 0 ? opens / minimum_support : 0;
+          d = denominator > 0 ? weight * balance / denominator : 0;
+          incurred_rate = (1 - weight) * balance / incurredBase;
+          warnings.push(prefix + "Same-age allocation uses " + diagnostic(100 * weight) +
+            "% on open claims and the rest on positive incurred.");
+        } else if (denominator > 0) {
+          d = balance / denominator;
+          warnings.push(prefix + "No positive incurred. Using open claims only.");
+        } else {
+          warnings.push(prefix + "Residual " + balance.toLocaleString("en-US", whole) +
+            " unallocated. No positive base.");
+        }
+      } else {
+        while (start && pooled < minimum_support) pooled += by_age[ages[--start]].support;
+        const base = sum(denominators.slice(start));
+        d = base > 0 ? sum(carried.slice(start)) / base : 0;
+      }
+      const residual = balance - d * denominator - incurred_rate * incurredBase;
+      finite(share, d, incurred_rate, residual, pooled);
       by_age[age] = {
         loss_factor: loss[k], count_factor: count[k], reported_share: share, open_development: d,
-        support: opens, pooled_support: pooled, pool_start: ages[start], residual
+        support: opens, pooled_support: pooled, pool_start: ages[start], residual, incurred_rate
       };
+      if (age >= 120 && opens < Math.max(10, minimum_support) && !warnings.includes(tailCaution))
+        warnings.push(tailCaution);
+      if (k === 0 && opens < minimum_support) warnings.push("Age " + age + " has only " +
+        diagnostic(opens) + " open " + (opens === 1 ? "claim" : "claims") +
+        ", below the minimum of " + diagnostic(minimum_support) +
+        ". There is no earlier age to pool with. Use the estimate with caution.");
       if (start < k) warnings.push("Age " + age + " pooled from age " + ages[start] +
         " (" + diagnostic(pooled) + " open claims)");
-      if (!opens) warnings.push("Age " + age + " has no open claims. Residual " +
+      if (!opens && !thin) warnings.push("Age " + age + " has no open claims. Residual " +
         residual.toLocaleString("en-US", whole) + " unallocated.");
       if (d < 0) warnings.push("Age " + age + " has negative open development " +
         fourPlaces.format(d) + " at r=" + diagnostic(late_relativity));
     });
 
-    const profile = {ages, by_age, by_year, closed_load, late_relativity, warnings};
+    const profile = {ages, by_age, by_year, closed_load, late_relativity, minimum_support, sparse_method, warnings};
     profile.at_age = age => lookup(profile, age).factors;
     profile.link_ratios = (start, end) => {
       check(ages[0] <= start && start < end && end <= ages[ages.length - 1],
@@ -245,6 +278,9 @@ const LDF = (() => {
       if (row.age > last) warnings.push("Age " + row.age + " exceeds the last age. Using age " +
         last + " and the tail.");
       if (warning) warnings.push(warning);
+      if (row.age >= 120 && profile.ages.slice(linear ? k - 1 : k, k + 1).some(
+        age => profile.by_age[age].support < Math.max(10, profile.minimum_support)
+      )) warnings.push(tailCaution);
       const reports = origin.reported;
       portfolioReports += linear && k < reports.length
         ? linear(reports[k - 1], reports[k]) : reports[Math.min(k, reports.length - 1)];
@@ -270,9 +306,10 @@ const LDF = (() => {
     const results = prepared.map(({row, factors: f, severity, prior}) => {
       const missing = scale * prior * (1 - f.reported_share);
       const opened = f.open_development * severity * row.open;
+      const incurred_development = f.incurred_rate * Math.max(row.incurred, 0);
       const closed = profile.closed_load * severity * (row.reported - row.open);
       const late = profile.late_relativity * severity * missing;
-      const base = row.incurred + (opened + closed + late);
+      const base = row.incurred + (opened + closed + late + incurred_development);
       const adjustment = rule.amount(row);
       const raw = base + adjustment;
       const benchmark = row.incurred + (f.loss_factor - 1) * row.incurred;
@@ -282,7 +319,7 @@ const LDF = (() => {
         year: row.year, age: row.age, incurred: row.incurred, reported: row.reported,
         ultimate_loss: Math.max(raw, 0), ultimate_count: row.reported + Math.max(missing, 0),
         portfolio_loss: Math.max(benchmark, 0), base_ultimate_loss: Math.max(base, 0),
-        reserve_adjustment: adjustment, open_development: opened, closed_development: closed,
+        reserve_adjustment: adjustment, open_development: opened, closed_development: closed, incurred_development,
         unreported: late, unreported_count: missing, portfolio_loss_factor: f.loss_factor,
         portfolio_count_factor: f.count_factor, floored: raw < 0
       });

@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ldf.account_level_ldf import _TAIL_CAUTION, _thin_age_rates, _youngest_support_warning
 from ldf.features.development.factors import (
     BookInputError,
     Development,
@@ -21,6 +22,7 @@ class Calibration:
     late_relativity: np.ndarray
     minimum_support: float
     open_development: np.ndarray
+    incurred_rate: np.ndarray
     support: np.ndarray
     pooled: np.ndarray
     pool_start: np.ndarray
@@ -107,7 +109,13 @@ def calibrate(
     closed_load=0.0,
     late_relativity=1.0,
     minimum_support: float = DEFAULT_MINIMUM_SUPPORT,
+    sparse_method: str = "pooled",
 ) -> Calibration:
+    """Keep the study's original pooling by default. Calculators select same_age."""
+    if sparse_method not in ("same_age", "pooled"):
+        raise BookInputError("Choose same_age or pooled for sparse_method")
+    if not np.isfinite(minimum_support) or minimum_support < 0:
+        raise BookInputError("Minimum support must be finite and nonnegative")
     development = fit_development(book, tail_incurred, tail_count)
     ages = development.ages
     n_origins, n_ages = book.incurred.values.shape
@@ -131,10 +139,20 @@ def calibrate(
     numerator = total_development - closed * closed_cost - late * late_cost
 
     open_development, start, pooled_support = _pool(
-        numerator, denominator, support, minimum_support
+        numerator, denominator, support, minimum_support if sparse_method == "pooled" else 0
     )
+    incurred_rate = np.zeros(n_ages)
+    incurred_base = _column_sums(np.maximum(incurred, 0.0), observed)
+    thin = (support < minimum_support) | (support == 0)
+    thin &= (np.arange(n_ages) > 0) & (sparse_method == "same_age")
+    messages = {}
+    for k in np.flatnonzero(thin):
+        open_development[k], incurred_rate[k], messages[k] = _thin_age_rates(
+            ages[k], numerator[k], denominator[k], incurred_base[k], support[k], minimum_support
+        )
+    # The open-only research benchmark retains the study's original definition.
     open_development_all, _, _ = _pool(total_development, denominator, support, minimum_support)
-    residual = numerator - open_development * denominator
+    residual = numerator - open_development * denominator - incurred_rate * incurred_base
 
     rows = np.arange(n_origins)
     latest = development.latest_age_index
@@ -143,6 +161,7 @@ def calibrate(
         + open_development[latest] * development.severity * open_[rows, latest]
         + closed[latest] * development.severity * (reported - open_)[rows, latest]
         + late[latest] * development.severity * unreported[rows, latest]
+        + incurred_rate[latest] * np.maximum(incurred[rows, latest], 0.0)
         - development.ultimate_loss
     )
 
@@ -155,12 +174,22 @@ def calibrate(
     pooled = start < np.arange(n_ages)
     warnings = list(development.warnings)
     for k in range(n_ages):
+        if thin[k]:
+            warnings.append(messages[k])
+        if (
+            ages[k] >= 120
+            and support[k] < max(10, minimum_support)
+            and _TAIL_CAUTION not in warnings
+        ):
+            warnings.append(_TAIL_CAUTION)
+        if k == 0 and support[k] < minimum_support:
+            warnings.append(_youngest_support_warning(ages[k], support[k], minimum_support))
         if pooled[k]:
             warnings.append(
                 f"age {ages[k]} has {support[k]:g} portfolio open claims; d pooled with ages "
                 f"{ages[start[k]]} to {ages[k]} ({pooled_support[k]:g} open claims)"
             )
-        if support[k] == 0:
+        if support[k] == 0 and not thin[k]:
             warnings.append(
                 f"age {ages[k]} has no portfolio open claims; its "
                 f"residual of {residual[k]:,.0f} is unallocated"
@@ -179,12 +208,13 @@ def calibrate(
         late_relativity=late,
         minimum_support=minimum_support,
         open_development=open_development,
+        incurred_rate=incurred_rate,
         support=support,
         pooled=pooled,
         pool_start=start,
         pooled_support=pooled_support,
         residual=residual,
-        unallocated=support == 0,
+        unallocated=np.where(thin, (denominator <= 0) & (incurred_base <= 0), support == 0),
         open_share=open_share,
         open_development_all=open_development_all,
         reported_development_share=reported_development_share,

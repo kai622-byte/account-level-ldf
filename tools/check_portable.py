@@ -13,7 +13,7 @@ from ldf.features.study import MONEY_UNIT, POST_PROTOCOL_RUNS, RUN_ORDER, book_s
 from ldf.features.study.runner import SCORED_YEARS
 
 
-def profile_from(book):
+def profile_from(book, **assumptions):
     def observed(triangle, i):
         row = triangle.values[i]
         return tuple(row[~np.isnan(row)].tolist())
@@ -28,7 +28,7 @@ def profile_from(book):
         )
         for i, year in enumerate(book.origins)
     )
-    return model.calibrate(tuple(book.ages.tolist()), years)
+    return model.calibrate(tuple(book.ages.tolist()), years, **assumptions)
 
 
 def check(actual, expected, maxima, case):
@@ -56,6 +56,7 @@ def audit(rows, cal, profile, name, maxima):
         "loss_factor": status.loss_factor,
         "count_factor": status.count_factor,
         "open_development": status.open_development,
+        "incurred_development": status.incurred_development,
         "closed_development": status.closed_development,
         "unreported": status.unreported,
         "unreported_count": status.unreported_count,
@@ -101,7 +102,7 @@ def main():
     maxima, shifted_maxima = {}, {}
     for name in runs:
         observation, _ = observe(SCENARIOS[name], book_seed(name, 0))
-        cal = calibrate(observation.book)
+        cal = calibrate(observation.book, sparse_method="same_age")
         profile = profile_from(observation.book)
         for rows in (observation.rows, replace(observation.rows, exposure=None)):
             cases += audit(rows, cal, profile, name, maxima)
