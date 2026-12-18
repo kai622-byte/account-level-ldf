@@ -152,6 +152,9 @@ def main() -> None:
             print(f"Loss factor to ultimate     {point.loss_factor:.6f}")
             print(f"Count factor to ultimate    {point.count_factor:.6f}")
             print(f"Development per open claim  {point.open_development:.6f}")
+            print(f"Rate on positive incurred   {point.incurred_rate:.6f}")
+            for warning in portfolio.warnings:
+                print(f"Warning: {warning}")
             return
         account = load_account(args.directory)
         result = estimate(portfolio, account, reserve_adjustment=adjustment)

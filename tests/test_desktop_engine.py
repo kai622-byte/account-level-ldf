@@ -116,6 +116,36 @@ def test_desktop_example(monkeypatch):
     )
 
 
+def test_desktop_youngest_age_warning_matches_python():
+    years = (
+        model.PortfolioYear(1, (153, 306), (10, 10), (1, 0)),
+        model.PortfolioYear(2, (153,), (10,), (1,)),
+    )
+    rows = [model.AccountYear(2, 12, 20, 1, 1)]
+    ages = (12, 24)
+    profile = model.calibrate(ages, years)
+    warning = next(w for w in profile.warnings if "no earlier age" in w)
+    desktop = _desktop(rows, ages=ages, years=years)
+    assert desktop["profile"]["warnings"].count(warning) == 1
+    assert desktop["result"]["warnings"].count(warning) == 1
+    assert desktop["result"]["totals"]["ultimate_loss"] == 173
+    assert desktop["result"]["totals"]["portfolio_loss"] == 40
+    supported = _desktop(rows, ages=ages, years=years, fit=dict(minimum_support=2))
+    assert not any("no earlier age" in w for w in supported["result"]["warnings"])
+
+
+@pytest.mark.parametrize("method", ["same_age", "pooled"])
+@pytest.mark.parametrize("opens", [0, 1, 10])
+def test_desktop_mature_age_caution_and_split(method, opens):
+    _compare(
+        [model.AccountYear(1, 125, 100, 1, 1), model.AccountYear(2, 63, 200, 2, 1)],
+        ages=(12, 24, 120),
+        years=(replace(TRIANGLE[0], open=(3, 1, opens)), *TRIANGLE[1:]),
+        fit=dict(sparse_method=method, tail_incurred=1.05),
+        reserve_adjustment=model.ReserveAdjustment(per_open=25),
+    )
+
+
 def test_desktop_pooled_ages_and_reserve_limits():
     _compare(
         [replace(ROW, year=1, age=42), replace(ROW, age=17, open=3, case_reserve=0.3)],
@@ -146,6 +176,7 @@ def test_desktop_pooled_ages_and_reserve_limits():
         ([replace(ROW, open=9)], {}),
         ([replace(ROW, case_reserve=401)], {}),
         ([ROW], {"fit": {"tail_count": 0.9}}),
+        ([ROW], {"fit": {"sparse_method": "unsupported"}}),
         ([ROW], {"ages": (12, 24, 24)}),
         ([ROW], {"years": (replace(TRIANGLE[0], open=(1,)), *TRIANGLE[1:])}),
         ([ROW], {"reserve_adjustment": {"percent": 10}}),

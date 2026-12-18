@@ -43,6 +43,7 @@ class Assumptions:
     book_basis: str = ""
     account_basis: str = ""
     reserve_adjustment: ReserveAdjustment = ReserveAdjustment()
+    sparse_method: str = "same_age"
 
 
 @dataclass(frozen=True)
@@ -68,9 +69,10 @@ def _assumption_table(assumptions: Assumptions, mode: str) -> pd.DataFrame:
         ("Closed-claim load c (units of severity)", f"{assumptions.closed_load:g}"),
         ("Late-report severity relativity r", f"{assumptions.late_relativity:g}"),
         (
-            "Minimum portfolio open claims per age before pooling",
+            "Minimum portfolio open claims per age",
             f"{assumptions.minimum_support:g}",
         ),
+        ("Method for later ages below minimum support", assumptions.sparse_method),
         ("Reserve adjustment (% of booked case reserves)", f"{reserve.percent:.15g}"),
         ("Reserve adjustment per open claim", f"{reserve.per_open:.15g}"),
         ("Reserve adjustment through age (months)", str(reserve.through_age or "All ages")),
@@ -107,6 +109,7 @@ def _interpolation(context: Context) -> pd.DataFrame:
         loss = context.to_ultimate[i]
         count = context.count_to_ultimate[i]
         d = context.calibration.open_development
+        rate = context.calibration.incurred_rate
         records.append(
             {
                 "from": interval.lower,
@@ -119,6 +122,7 @@ def _interpolation(context: Context) -> pd.DataFrame:
                 "count link after age": count / dev.count_to_ultimate[k],
                 "portfolio count factor": count,
                 "development per open claim d": interval.linear(d[k - 1], d[k]),
+                "rate on positive incurred": interval.linear(rate[k - 1], rate[k]),
             }
         )
     return pd.DataFrame(records)
@@ -168,6 +172,7 @@ def compute(
             closed_load=assumptions.closed_load,
             late_relativity=assumptions.late_relativity,
             minimum_support=assumptions.minimum_support,
+            sparse_method=assumptions.sparse_method,
         )
     except BookInputError as error:
         raise InputError(str(error)) from None
@@ -228,6 +233,7 @@ def compute(
             "portfolio count factor": context.count_to_ultimate,
             "reported": result.reported,
             "development on open claims": result.open_development,
+            "development on positive incurred": result.incurred_development,
             "development on closed claims": result.closed_development,
             "not-yet-reported claims": result.unreported,
             "not-yet-reported count": result.unreported_count,
@@ -260,6 +266,7 @@ def compute(
             "share of counts reported F": cal.development.reported_share,
             "portfolio open share": cal.open_share,
             "development per open claim d": cal.open_development,
+            "rate on positive incurred": cal.incurred_rate,
             "portfolio open claims": cal.support,
             "pooled open claims": cal.pooled_support,
             "pooled": cal.pooled,

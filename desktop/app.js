@@ -88,7 +88,9 @@
   }
   function fit(book) {
     check(typeof book?.name === "string" && book.name.length <= 260 && book.ages?.[0] > 0, "Invalid portfolio name or first age.");
-    return LDF.calibrate(book.ages, book.years);
+    return LDF.calibrate(book.ages, book.years, {
+      tail_incurred:book.tail_incurred, tail_count:book.tail_count
+    });
   }
   const example = readBook(SAMPLE, "Simulated");
   let book, profile, result, records, rule, simulated, dirty = false;
@@ -211,7 +213,7 @@
       const tr = $("inputs").rows[i];
       tr.cells[7].textContent = fmt(r.loss_factor,4);
       tr.cells[8].textContent = fmt(r.ultimate_loss);
-      tableRow("breakdown",[r.year,fmt(r.open_development),fmt(r.closed_development),fmt(r.unreported),
+      tableRow("breakdown",[r.year,fmt(r.open_development),fmt(r.incurred_development),fmt(r.closed_development),fmt(r.unreported),
         fmt(r.base_ultimate_loss),fmt(r.reserve_impact),fmt(r.ultimate_loss),fmt(r.ultimate_count,2),fmt(r.portfolio_loss)]);
     });
     const booked = records.every(r => !r.open || r.case_reserve != null) ? fmt(sum(records,"case_reserve")) : "—";
@@ -219,6 +221,7 @@
       booked,fmt(t.loss_factor,4),fmt(t.ultimate_loss),""]).cells[5].className = "exp";
     const interpolated = records.filter(r => r.age < profile.ages.at(-1) && !profile.ages.includes(r.age)).length;
     text("summary",fmt(t.ultimate_count,2)+" ultimate claims · "+result.mode+" · Portfolio years "+book.years[0].year+"–"+book.years.at(-1).year +
+      " · Incurred tail " + (book.tail_incurred ?? 1) + " · Count tail " + (book.tail_count ?? 1) +
       (interpolated ? " · Interpolated ages in " + interpolated + (interpolated === 1 ? " row" : " rows") : ""));
     $("details").hidden = false;
     $("notes").hidden = !result.warnings.length;
@@ -328,6 +331,8 @@
   $("help").onclick = () => $("guide").showModal();
   $("portfolio").onclick = () => {
     text("currentBook","Current portfolio · "+book.name+" · "+book.years.length+" years · "+book.ages[0]+"–"+book.ages.at(-1)+" months");
+    $("tailIncurred").value = grouped(book.tail_incurred ?? 1);
+    $("tailCount").value = grouped(book.tail_count ?? 1);
     error("bookError");
     for (const key of Object.keys(books)) $(key).value = "";
     $("bookDialog").showModal();
@@ -338,7 +343,13 @@
       for (const key of Object.keys(books)) {
         if ($(key).files[0]) files[key] = await fileText($(key).files[0]);
       }
-      setBook(readBook(files,name));
+      const tail_incurred = number($("tailIncurred").value,"incurred tail");
+      const tail_count = number($("tailCount").value,"count tail");
+      check(tail_incurred > 0 && tail_count >= 1, "Use a positive incurred tail and a count tail of at least 1.");
+      const importing = Object.keys(files).length > 0;
+      check(importing || tail_incurred !== (book.tail_incurred ?? 1) || tail_count !== (book.tail_count ?? 1),
+        "Choose three portfolio triangles or change a tail factor.");
+      setBook({...(importing ? readBook(files,name) : book), tail_incurred, tail_count});
       $("bookDialog").close();
       error("fileError"); changed();
     } catch (e) { error("bookError",e.message); }
@@ -383,18 +394,21 @@
     if (result) download(outputName(".json"),JSON.stringify(snapshot()));
   };
   function exportCSV() {
-    const fieldsOut = ["open_development","closed_development","unreported","base_ultimate_loss",
+    const components = ["open_development","incurred_development","closed_development","unreported"];
+    const fieldsOut = [...components,"base_ultimate_loss",
       "reserve_adjustment","reserve_impact","ultimate_loss","loss_factor","ultimate_count","count_factor",
       "portfolio_loss","portfolio_loss_factor","portfolio_count_factor","floored"];
-    const settings = [rule.percent ?? 0,rule.per_open ?? 0,rule.through_age,result.mode,simulated];
-    const lines = [[...columns,...fieldsOut,"change_pct","change_per_open","through_month","mode","simulated_portfolio"]];
+    const settings = [rule.percent ?? 0,rule.per_open ?? 0,rule.through_age,result.mode,simulated,
+      book.tail_incurred ?? 1,book.tail_count ?? 1,profile.sparse_method];
+    const lines = [[...columns,...fieldsOut,"change_pct","change_per_open","through_month","mode","simulated_portfolio",
+      "tail_incurred","tail_count","sparse_method"]];
     for (const [i,row] of result.rows.entries()) {
       const raw = {...records[i], exposure:$("exposure").checked ? records[i].exposure : null};
       lines.push([...fields.map(k => raw[k]),...fieldsOut.map(k => row[k]),...settings]);
     }
     const total = result.totals;
     const sum = (rows,key) => rows.reduce((n,r) => n + (r[key] ?? 0),0);
-    const extra = Object.fromEntries(fieldsOut.slice(0,3).map(k => [k,sum(result.rows,k)]));
+    const extra = Object.fromEntries(components.map(k => [k,sum(result.rows,k)]));
     const totals = {...extra,...total};
     lines.push(["Total","",total.incurred,total.reported,sum(records,"open"),
       $("exposure").checked ? sum(records,"exposure") : null,

@@ -4,7 +4,7 @@ from functools import cached_property
 
 import numpy as np
 
-from ldf.account_level_ldf import Interval
+from ldf.account_level_ldf import _TAIL_CAUTION, Interval
 from ldf.features.development import Calibration
 from ldf.shared import AccountRows
 
@@ -30,6 +30,7 @@ class Estimate:
     reported_count: np.ndarray
     development: np.ndarray
     open_development: np.ndarray
+    incurred_development: np.ndarray
     closed_development: np.ndarray
     unreported: np.ndarray
     unreported_count: np.ndarray
@@ -95,6 +96,11 @@ class Context:
                 f"account age {age} is above the last triangle age {ages[-1]}; "
                 "last-age values and the tail are used"
             )
+        # A sparse last column can also be reused or interpolated at ten years.
+        low = cal.support < max(10, cal.minimum_support)
+        left = np.where((ages[k] != row_age) & ~beyond, k - 1, k)
+        if np.any((row_age >= 120) & (low[left] | low[k])):
+            self.location_warnings.append(_TAIL_CAUTION)
         self.origin_index = position
         self.age_index = k
         self.beyond_last_age = beyond
@@ -104,6 +110,10 @@ class Context:
     @cached_property
     def incurred(self) -> np.ndarray:
         return np.asarray(self.rows.incurred, dtype=float)
+
+    @cached_property
+    def incurred_development(self) -> np.ndarray:
+        return self.at_age(self.calibration.incurred_rate) * np.maximum(self.incurred, 0.0)
 
     @cached_property
     def reported(self) -> np.ndarray:
@@ -185,6 +195,7 @@ def finish(
     unreported: np.ndarray | None = None,
     fallbacks: tuple[str, ...] = (),
     warnings: tuple[str, ...] = (),
+    incurred_development: np.ndarray | None = None,
 ) -> Estimate:
     n_rows = len(context.incurred)
     blank = np.full(n_rows, np.nan)
@@ -205,6 +216,9 @@ def finish(
         reported_count=context.reported,
         development=development,
         open_development=blank if open_development is None else open_development,
+        incurred_development=np.zeros(n_rows)
+        if incurred_development is None
+        else incurred_development,
         closed_development=blank if closed_development is None else closed_development,
         unreported=blank if unreported is None else unreported,
         unreported_count=unreported_count,

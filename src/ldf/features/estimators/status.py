@@ -21,7 +21,11 @@ def _status_like(name, context: Context, d, c, r, scale=1.0, fallbacks=()) -> Es
         name,
         context,
         "status",
-        development=open_development + closed_development + unreported,
+        development=open_development
+        + closed_development
+        + unreported
+        + context.incurred_development,
+        incurred_development=context.incurred_development,
         unreported_count=counts.count,
         open_development=open_development,
         closed_development=closed_development,
@@ -66,7 +70,11 @@ def known_count(context: Context) -> Estimate:
         "known-count",
         context,
         "status",
-        development=open_development + closed_development + unreported,
+        development=open_development
+        + closed_development
+        + unreported
+        + context.incurred_development,
+        incurred_development=context.incurred_development,
         unreported_count=counts.count,
         open_development=open_development,
         closed_development=closed_development,

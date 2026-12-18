@@ -14,10 +14,14 @@ The page opens in your browser with the simulated example files loaded. Replace 
 For each account accident year at valuation age $j$, the calculator first computes
 
 $$
-\text{raw ultimate loss} = I + d(j)\,S\,O + c\,S\,C + r\,S\,M + A, \qquad \text{ultimate count} = n + M,
+\text{raw ultimate loss} = I + d(j)\,S\,O + b(j)\,\max(I,0) + c\,S\,C + r\,S\,M + A, \qquad \text{ultimate count} = n + M,
 $$
 
-where $I$ is the account's reported incurred, $n$ its reported count, $O$ and $C = n - O$ its open and closed counts, $S$ the portfolio's ultimate severity for that accident year (chain-ladder ultimate loss over ultimate count), $d(j)$ the development per open claim calibrated on the portfolio, $c$ and $r$ the closed-claim load and late-report relativity you set, $M$ the account's expected count of claims not yet reported, and $A$ the optional reserve correction (zero by default). The derivation, the proofs and the assumptions are in [research/methodology.md](research/methodology.md). The calculator floors the total loss estimate for each row at zero. If a row would be negative, its displayed ultimate exceeds the sum of the raw components by the amount of the floor adjustment.
+where $I$ is the account's reported incurred, $n$ its reported count, $O$ and $C = n - O$ its open and closed counts, $S$ the portfolio's ultimate severity for that accident year (chain-ladder ultimate loss over ultimate count), $d(j)$ the development per open claim in units of severity, $b(j)$ the rate applied to positive incurred, $c$ and $r$ the closed-claim load and late-report relativity you set, $M$ the account's expected count of claims still unreported, and $A$ the optional reserve correction (zero by default). The calculator floors each year's ultimate loss at zero.
+
+The [original methodology](research/methodology.md) and studies below predate the [same-age allocation](account-level-ldf.md#few-open-claims) for later ages with few open claims. In that case the calculator now distributes the remaining development at that age between open claims and positive incurred. A portfolio age with four open claims and a minimum of ten allocates 40% by open claims and 60% by positive incurred. An account with no open claims can receive some of the second amount.
+
+**When updating a portfolio with few open claims at 120 months or later, use the affected account factors with caution.** Review the remaining files, test the incurred and count tails and compare the portfolio estimate. Ten years here refers to development age. The account usually has five years of history and can have up to ten.
 
 The calculator uses `status` with or without exposure. The [original study](research/simulation-findings.md) selected it under a fixed rule. For accounts with 2 to 25 expected claims a year and no exposure data, it reduced normalized mean squared error relative to the portfolio factor by **35.82% on the selection portfolios and 30.58% on the separate reporting portfolios**. These figures use the geometric mean of error ratios across the qualifying scenarios and account sizes.
 
@@ -29,7 +33,7 @@ Use finite numeric values throughout. Leave optional exposure fields blank when 
 
 ### Portfolio triangles
 
-Three cumulative triangles with accident years down and ages in months across, observed to one valuation date:
+Use three triangles with accident years down and ages in months across, observed to one valuation date.
 
 | Triangle | Content |
 |---|---|
@@ -74,7 +78,7 @@ Enter the actual valuation month. For month 17 between months 12 and 24, the ela
 
 The simulated example gives a 12-to-24 loss link of 1.258924. Its two parts are 1.100694 and 1.143755. The 17-month portfolio factor is **1.431212** to ultimate. The count link is split the same way, giving a 17-month count factor of **1.121485**. The share reported is the reciprocal of that count factor.
 
-Development per open claim can be negative, so the calculator takes a straight-line weighted average of the two calibrated values. Year-specific severity and frequency stay fixed. The portfolio-share warning uses a straight-line estimate of reported counts where both cells exist and the latest observed count otherwise.
+Development per open claim and the rate on positive incurred can be negative, so the calculator interpolates each one linearly. Year-specific severity and frequency stay fixed. The portfolio-share warning uses a straight-line estimate of reported counts where both cells exist and the latest observed count otherwise.
 
 The page shows the split links separately and exports them to **interpolated links**. Only the original columns are used for calibration. The monthly pattern is an assumption between observations. The study measured performance at the original ages.
 
@@ -87,16 +91,16 @@ The page shows the split links separately and exports them to **interpolated lin
 | Closed-claim load $c$ | 0 | Expected development of a closed claim (reopenings), in units of severity. |
 | Late-report relativity $r$ | 1 | Severity of claims reported after age $j$ relative to the portfolio's average. |
 | Credibility constant $K$ | 10 | Used with exposure: weight on the account's own reported count when estimating its frequency. $K$ is one over the squared coefficient of variation of account frequency around the portfolio's; 10 means about 32%. |
-| Minimum portfolio open claims per age | 10 | Ages with fewer portfolio open claims take $d$ pooled over a window of earlier ages. |
+| Minimum portfolio open claims per age | 10 | Below this count, later ages put less weight on open claims. The first age keeps its direct fit and warns. |
 | Policy-year account | off | Reads policy years as accident years of the same label, with a warning. |
 
 The portfolio's triangles cannot separate $d$ from $c$ and $r$: any $c$ and $r$ reproduce the portfolio's column totals, and a wrong value moves $d$ instead (methodology note, P8 and P9). Set $c$ and $r$ from what you know about reopenings and late-reported claims; in the study, leaving them at the defaults when the truth differed cost little in five-year totals.
 
 ## Outputs
 
-**Portfolio development.** By age: the age-to-ultimate factor, the share of counts reported $F$, the portfolio's open share, $d$, the portfolio's open-claim support and pooled support, whether the age was pooled, whether its residual is unallocated (no open claims), and the column residual. The balance holds for each age column, not for each accident year; the second table shows the difference by accident year along the latest diagonal.
+**Portfolio development** shows the age-to-ultimate factor, the share of counts reported $F$, the portfolio's open share, $d$, $b$, open counts and column residuals. The pooling fields support comparison with prior calculations. Check any unallocated balance. The second table shows how each accident year's projection differs from its chain-ladder ultimate on the latest diagonal.
 
-**Account results.** For each year: ultimate loss and count, the adjusted loss and count factors beside the portfolio's, and the split of ultimate into reported loss, development on open and closed claims, not-yet-reported loss and any reserve correction. Factors show as not available when reported incurred or count is zero; the ultimates are still given. Totals give the five-year factor as total ultimate over total reported, not an average of yearly factors.
+**Account results** give annual ultimate loss and count, the adjusted factors beside the portfolio's, and a breakdown of reported loss, development on open and closed claims, development allocated by incurred, unreported loss and any reserve correction. The calculator omits factors with zero denominators and still shows the ultimates. Total factors divide total ultimate by total reported.
 
 **Warnings, assumptions and limitations** are printed with the results. **Export workbook** writes the inputs, the calibration, the results, the totals, the estimator, the assumptions, the warnings and the limitations to one file.
 
@@ -120,7 +124,9 @@ The example files are a simulated portfolio of 80 accounts and one simulated acc
 | Exposure mode with zero expected reports and K = 0 | Blocked |
 | $(1 - F(j))\,r(j)$ above 1, or rising with age | Blocked: more unreported loss than the ultimate holds |
 | Account age above the last triangle age | Last-age values and the tail, with a warning |
-| Portfolio open count at an age under the minimum | $d$ pooled with earlier ages, with a warning and the support shown |
+| First age below minimum open count | Warn with count and threshold. Keep the estimate unchanged. |
+| Later age below minimum open count | Use the remaining development at that age and show the allocation weights. |
+| Few open claims at 120 months or later | Review the tail and open files. Use affected factors with caution. |
 | $d$ negative | Kept, with a warning showing the $r$ in force |
 | Reported incurred or count zero | Ultimates returned; factor not available |
 | Ultimate below zero | Floored at zero, with a warning |

@@ -107,10 +107,26 @@ def test_account_age_above_the_last_triangle_age_warns():
     assert any("above the last triangle age" in w for w in result.warnings)
 
 
-def test_thin_book_open_counts_pool_and_warn():
-    result = compute(_book(), _account([3], [12], [100.0], [2], [1]))
+def test_thin_book_open_counts_pool_and_warn_in_study_mode():
+    result = compute(
+        _book(), _account([3], [12], [100.0], [2], [1]), Assumptions(sparse_method="pooled")
+    )
     assert result.calibration["pooled"].tolist() == [False, True, True]
     assert any("pooled" in w for w in result.warnings)
+
+
+def test_sparse_age_allocates_only_its_own_development_through_the_calculator():
+    rows = _account([1, 2], [36, 24], [100.0, 80.0], [1, 1], [1, 1])
+    result = compute(_book(), rows)
+    assert not result.calibration["pooled"].any()
+    np.testing.assert_allclose(result.calibration["column residual"], 0, atol=1e-10)
+    np.testing.assert_allclose(result.rows["development on open claims"], [0, 40])
+    np.testing.assert_allclose(result.rows["development on positive incurred"], [0, 12])
+    np.testing.assert_allclose(result.rows["ultimate loss"], [100, 132])
+    assert any("Age 24" in w and "40%" in w for w in result.warnings)
+    assert any("Age 36" in w and "10%" in w for w in result.warnings)
+    with pytest.raises(InputError, match="sparse_method"):
+        compute(_book(), rows, Assumptions(sparse_method="typo"))
 
 
 def test_negative_development_is_kept_and_warned_with_the_late_relativity():

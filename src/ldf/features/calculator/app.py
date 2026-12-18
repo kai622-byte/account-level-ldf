@@ -36,6 +36,7 @@ SPLIT_COLUMNS = [
     "accident year",
     "reported",
     "development on open claims",
+    "development on positive incurred",
     "development on closed claims",
     "not-yet-reported claims",
     "ultimate loss",
@@ -184,6 +185,8 @@ def _assumptions() -> Assumptions:
             value=default.minimum_support,
             min_value=0.0,
             step=1.0,
+            help="Below this threshold, later ages split remaining development between open "
+            "claims and positive incurred at the same age. The first age only gets a warning.",
         )
         policy_year = st.checkbox("Account rows are policy years", value=default.policy_year)
         book_basis = st.text_input("Portfolio loss basis (limit, deductible)")
@@ -232,7 +235,8 @@ def main() -> None:
     st.markdown(
         f"Estimator in force: **{result.estimator}** ({result.mode}). "
         + (
-            "It applies the open-claim adjustment the simulation study selected."
+            "It applies the study's open-claim adjustment. The same-age rule for sparse "
+            "later ages was introduced after the study."
             if result.adjustment_qualified
             else "No open-claim adjustment qualified in the simulation study for this mode."
         )

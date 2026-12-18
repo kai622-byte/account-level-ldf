@@ -35,7 +35,9 @@ python -S tools/try_example.py --benchmark
 
 The optional [reserve adequacy control](docs/account-level-ldf.md#reserve-adequacy-in-uw-workbench) adds a signed percentage of booked case reserves or a fixed amount per open claim. You can limit it to younger ages. Zero preserves the original calculation and the portfolio LDF comparison stays independent.
 
-With the full development environment installed, `uv run python tools/check_portable.py` compares both implementations across the simulation scenarios at the original ages and at intermediate months.
+Account histories typically cover five years and can include up to ten. **When a portfolio update shows few open claims at 120 months or later, use affected account factors with caution.** Check the tail assumptions and remaining files. The [sparse-age calculation](docs/account-level-ldf.md#few-open-claims) keeps a later age's remaining development at that age. The youngest age keeps its direct estimate with a warning if support is low.
+
+With the full development environment installed, `uv run python tools/check_portable.py` compares both implementations across the simulation scenarios at the original ages and at intermediate months. Run `uv run python tools/check_sparse_ages.py` for a separate simulation comparing the current calculator, the study's original pooling and the portfolio LDF on five- and ten-year histories.
 
 ## Calculator
 

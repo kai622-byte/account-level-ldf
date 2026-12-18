@@ -22,7 +22,7 @@ These cases show a single matched account. The [four-scenario comparison](../too
 
 ## Use a different portfolio or account
 
-1. Choose **Portfolio**. Save the templates, replace the example values with your portfolio data, then select all three cumulative CSV triangles. Match the accident years and development months exactly. Use increasing whole months in the column headers, oldest accident year first, and leave future cells blank. Preserve trailing commas for blank cells. Optional portfolio exposure must be positive for every year.
+1. Choose **Portfolio**. Save the templates, replace the example values with your portfolio data, then select the CSV triangles for cumulative incurred, cumulative reported counts and open counts at each valuation. Match the accident years and development months exactly. Use increasing whole months in the column headers, oldest accident year first, and leave future cells blank. Preserve trailing commas for blank cells. Optional portfolio exposure must be positive for every year.
 2. Select **Use portfolio**. Check the portfolio name and year range. The built-in portfolio is simulated and remains active until you change it. **New account** clears the account and keeps the selected portfolio. **Load example** restores both example inputs.
 3. Choose **New account** and enter up to ten accident years, or use **Template** and **Import CSV**. The account columns are `accident_year,age,reported_incurred,reported_count,open_count,exposure,case_reserve`. The last two columns are optional. Use UTF-8 CSV and quote cells containing commas. Each CSV can be up to 5 MB.
 4. Match years to the portfolio. Enter age in months. Intermediate ages such as 17 use geometric interpolation of cumulative loss and count factors. Ages beyond the last observation use its factors and tail. Ages before the first observation are rejected.
@@ -32,6 +32,14 @@ These cases show a single matched account. The [four-scenario comparison](../too
 8. Select **Save case** for a reusable JSON copy of the portfolio, account and settings. Choose **Export CSV** for year-level results, the total, controls and reserve settings. Save your work before closing. Files contain plain text.
 
 The calculation adds each year's adjustment once, then floors that year's ultimate at zero. The displayed impact is the change after flooring. Claim counts and portfolio factors stay fixed. The desktop interface uses the Python module's default tail factors of 1, closed load of 0, late-report relativity of 1, minimum open support of 10 and exposure credibility constant of 10. See the [Python integration guide](../docs/account-level-ldf.md) for configuration details.
+
+## Few open claims
+
+Five years of account history is typical. You can use up to ten. **When an updated portfolio has few open claims at 120 months (10 years) or later, use affected account factors with caution.** Check each remaining file and compare the portfolio LDF.
+
+1. Read **Calculation notes**. At the first age, fewer than ten open claims triggers a warning and leaves the direct calculation unchanged. Later ages with fewer than ten opens allocate part of the remaining development in proportion to positive incurred at the same age. **By incurred** shows that amount, even for a year with no open claims.
+2. To test a different tail, open **Portfolio**, leave the file selectors blank, change **Incurred tail** or **Count tail**, then choose **Use portfolio**. A factor of 1 assumes no further net development. Changing a portfolio tail changes both the account estimate and the portfolio comparison. Review the selected tails whenever you import new triangles.
+3. Save the case or export the CSV to keep the assumptions. Older saved cases default to unit tails and recalculate under the current method. The original pooling remains available in Python with `sparse_method="pooled"`.
 
 ## Developer build
 
