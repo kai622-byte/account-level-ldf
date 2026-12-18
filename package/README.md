@@ -63,6 +63,12 @@ Always read `result.warnings`. Here they say that this tiny portfolio had too fe
 
 Use the same loss, expense, deductible and limit basis for both. Incurred losses are untrended and include case reserves. Reported counts include claims closed without payment. Ages between two columns, such as 17 months, are interpolated and flagged.
 
+## Optional interpolation between ages
+
+`calibrate(ages, years, weibull_weight=0.75)` gives 75% weight to the two-point Weibull projection and 25% to the compounded projection. The default is `0` (compounded). Use `1` for Weibull alone. Each method pools all years and applies annual zero floors before the results are combined.
+
+Weibull interpolation requires positive ages and decreasing factors above 1. Loss and count factors fall back to compounded interpolation independently. Observed factors and tail selections stay unchanged. The example weight is illustrative. If both methods underestimate losses, blending cannot eliminate that bias.
+
 ## Reserve adequacy
 
 If you know a carrier or administrator reserves more slowly than the portfolio, pass an adjustment with the account.

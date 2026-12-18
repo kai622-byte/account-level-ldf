@@ -6,8 +6,8 @@ together. All amounts are untrended, in the same units as the portfolio.
 
 from bisect import bisect_left
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
-from math import isfinite, pow
+from dataclasses import dataclass, field, replace
+from math import exp, expm1, isfinite, log, log1p, pow
 from types import MappingProxyType
 
 __all__ = [
@@ -77,11 +77,23 @@ class Interval:
     def weight(self) -> float:
         return (self.age - self.lower) / (self.upper - self.lower)
 
-    def factor(self, left: float, right: float) -> float:
-        # A constant compounded monthly link preserves the observed full link.
+    def supports_weibull(self, left: float, right: float) -> bool:
+        return self.lower > 0 and left > right > 1
+
+    def factor(self, left: float, right: float, weibull_weight: float = 0.0) -> float:
         if not (isfinite(left) and isfinite(right) and left > 0 and right > 0):
             raise ValueError(f"Age {self.age} requires positive bracketing factors")
-        return right * pow(left / right, 1 - self.weight)
+        if not weibull_weight or not self.supports_weibull(left, right):
+            return right * pow(left / right, 1 - self.weight)
+
+        # A Weibull curve is linear in log cumulative hazard versus log age.
+        w = log(self.age / self.lower) / log(self.upper / self.lower)
+        a, b = -log1p(-1 / left), -log1p(-1 / right)
+        hazard = exp(log(a) + w * (log(b) - log(a)))
+        weibull = -1 / expm1(-hazard)
+        if weibull_weight == 1:
+            return weibull
+        return _blend(self.factor(left, right), weibull, weibull_weight)
 
     def linear(self, left: float, right: float) -> float:
         return left + self.weight * (right - left)
@@ -92,6 +104,21 @@ class Interval:
             f"Age {self.age} interpolated between {self.lower} and {self.upper} months "
             "using compounded links and linear open-claim development."
         )
+
+    def blend_warning(self, by_age: Mapping[int, FittedAge], weight: float) -> str:
+        if not weight:
+            return self.warning
+        lead = f"Age {self.age} interpolated between {self.lower} and {self.upper} months "
+        left, right = by_age[self.lower], by_age[self.upper]
+        loss = self.supports_weibull(left.loss_factor, right.loss_factor)
+        count = self.supports_weibull(left.count_factor, right.count_factor)
+        if not loss and not count:
+            return lead + "using compounded links. Neither factor supports Weibull interpolation."
+        message = lead + f"with Weibull weight {weight:g} and linear open-claim development."
+        if not loss or not count:
+            fallback = "count" if loss else "loss"
+            message += f" Using a compounded link for the {fallback} factor."
+        return message
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,10 +136,16 @@ class Portfolio:
     closed_load: float
     late_relativity: float
     warnings: tuple[str, ...]
+    weibull_weight: float = field(default=0.0, kw_only=True)
+
+    def __post_init__(self) -> None:
+        w = self.weibull_weight
+        if isinstance(w, bool) or not isinstance(w, (int, float)) or not 0 <= w <= 1:
+            raise ValueError("weibull_weight must be a number between 0 and 1 inclusive")
 
     def at_age(self, age: int) -> AgeFactors:
-        """Return age-to-ultimate factors and development per open claim."""
-        return self._lookup(age)[0]
+        """Return weighted age-to-ultimate factors and development per open claim."""
+        return self._lookup(age, self.weibull_weight)[0]
 
     def link_ratios(self, start: int, end: int) -> tuple[float, float]:
         """Return incurred and reported-count links from start to end, in months."""
@@ -123,7 +156,7 @@ class Portfolio:
             raise ValueError("Link ratios require positive loss factors")
         return a.loss_factor / b.loss_factor, a.count_factor / b.count_factor
 
-    def _lookup(self, age: int) -> tuple[AgeFactors, int, Interval | None]:
+    def _lookup(self, age: int, weight: float) -> tuple[AgeFactors, int, Interval | None]:
         if type(age) is not int or age < self.ages[0]:
             raise ValueError(f"Use a whole month at or above the first age {self.ages[0]}")
         k = min(bisect_left(self.ages, age), len(self.ages) - 1)
@@ -133,8 +166,8 @@ class Portfolio:
         interval = Interval(self.ages[k - 1], age, self.ages[k])
         left = self.by_age[interval.lower]
         factors = AgeFactors(
-            interval.factor(left.loss_factor, right.loss_factor),
-            interval.factor(left.count_factor, right.count_factor),
+            interval.factor(left.loss_factor, right.loss_factor, weight),
+            interval.factor(left.count_factor, right.count_factor, weight),
             interval.linear(left.open_development, right.open_development),
         )
         return factors, k, interval
@@ -287,8 +320,13 @@ def calibrate(
     closed_load: float = 0.0,
     late_relativity: float = 1.0,
     minimum_support: float = 10.0,
+    weibull_weight: float = 0.0,
 ) -> Portfolio:
-    """Fit reusable factors from oldest to newest year, with increasing ages."""
+    """Fit oldest to newest, with increasing ages.
+
+    weibull_weight is the share of the two-point Weibull projection between
+    observed ages, from 0 (compounded, default) to 1 (Weibull where supported).
+    """
     _finite(tail_incurred, tail_count, closed_load, late_relativity, minimum_support)
     if tail_incurred <= 0 or tail_count < 1 or late_relativity < 0 or minimum_support < 0:
         raise ValueError("Invalid tail, late-report relativity or minimum support")
@@ -387,6 +425,29 @@ def calibrate(
         closed_load,
         late_relativity,
         tuple(warnings),
+        weibull_weight=weibull_weight,
+    )
+
+
+def _blend(current: float, weibull: float, weight: float) -> float:
+    if current == weibull:
+        return current
+    return (1 - weight) * current + weight * weibull
+
+
+def _blend_year(a: DevelopedYear, b: DevelopedYear, w: float) -> DevelopedYear:
+    # The inputs, reserve adjustment and open/closed development are shared.
+    return replace(
+        a,
+        ultimate_loss=_blend(a.ultimate_loss, b.ultimate_loss, w),
+        base_ultimate_loss=_blend(a.base_ultimate_loss, b.base_ultimate_loss, w),
+        ultimate_count=_blend(a.ultimate_count, b.ultimate_count, w),
+        portfolio_loss=_blend(a.portfolio_loss, b.portfolio_loss, w),
+        portfolio_loss_factor=_blend(a.portfolio_loss_factor, b.portfolio_loss_factor, w),
+        portfolio_count_factor=_blend(a.portfolio_count_factor, b.portfolio_count_factor, w),
+        unreported=_blend(a.unreported, b.unreported, w),
+        unreported_count=_blend(a.unreported_count, b.unreported_count, w),
+        floored=a.floored or b.floored,
     )
 
 
@@ -398,7 +459,7 @@ def estimate(
     policy_year: bool = False,
     reserve_adjustment: ReserveAdjustment = ReserveAdjustment(),
 ) -> Estimate:
-    """Develop one account and line. Pool across all supplied years before splitting."""
+    """Pool all years for each interpolation method, then blend the projections."""
     if not isinstance(reserve_adjustment, ReserveAdjustment):
         raise ValueError("Supply the reserve assumption as a ReserveAdjustment")
     if not 1 <= len(rows) <= 10:
@@ -409,10 +470,57 @@ def estimate(
     if credibility < 0:
         raise ValueError("Credibility constant must be nonnegative")
 
+    # Each endpoint must pool all years and apply its own annual floors before
+    # mixing. Pooling from a blended count factor gives a different estimate.
+    w = portfolio.weibull_weight
+    results, reported, mode, warnings = _project(
+        portfolio, rows, credibility, policy_year, reserve_adjustment, use_weibull=w == 1
+    )
+    if 0 < w < 1 and any(
+        r.age < portfolio.ages[-1] and r.age not in portfolio.by_age for r in results
+    ):
+        other, _, _, extra = _project(
+            portfolio, rows, credibility, policy_year, reserve_adjustment, use_weibull=True
+        )
+        results = [_blend_year(a, b, w) for a, b in zip(results, other, strict=True)]
+        warnings.extend(extra)
+
+    totals = Totals(
+        sum(r.incurred for r in results),
+        reported,
+        sum(r.ultimate_loss for r in results),
+        sum(r.ultimate_count for r in results),
+        sum(r.portfolio_loss for r in results),
+        base_ultimate_loss=sum(r.base_ultimate_loss for r in results),
+        reserve_adjustment=sum(r.reserve_adjustment for r in results),
+    )
+    _finite(
+        totals.incurred,
+        reported,
+        totals.ultimate_loss,
+        totals.ultimate_count,
+        totals.portfolio_loss,
+        totals.base_ultimate_loss,
+        totals.reserve_adjustment,
+    )
+    return Estimate(tuple(results), totals, mode, tuple(dict.fromkeys(warnings)))
+
+
+def _project(
+    portfolio: Portfolio,
+    rows: Sequence[AccountYear],
+    credibility: float,
+    policy_year: bool,
+    reserve_adjustment: ReserveAdjustment,
+    *,
+    use_weibull: bool,
+) -> tuple[list[DevelopedYear], float, str, list[str]]:
+    weight = 1.0 if use_weibull else 0.0
     warnings = list(portfolio.warnings)
     last = portfolio.ages[-1]
     has_exposure = rows[0].exposure is not None
     use_exposure = False
+    interpolated = False
     prepared = []
     reported = expected = portfolio_reports = 0.0
     for row in rows:
@@ -429,11 +537,12 @@ def estimate(
         origin = portfolio.by_year.get(row.year)
         if origin is None:
             raise ValueError(f"Year {row.year} is absent from the portfolio")
-        factors, k, interval = portfolio._lookup(row.age)
+        factors, k, interval = portfolio._lookup(row.age, weight)
         if row.age > last:
             warnings.append(f"Age {row.age} exceeds the last age. Using age {last} and the tail.")
         if interval:
-            warnings.append(interval.warning)
+            interpolated = True
+            warnings.append(interval.blend_warning(portfolio.by_age, portfolio.weibull_weight))
         if interval and k < len(origin.reported):
             portfolio_reports += interval.linear(origin.reported[k - 1], origin.reported[k])
         else:
@@ -478,7 +587,12 @@ def estimate(
         benchmark = row.incurred + (f.loss_factor - 1) * row.incurred
         _finite(raw, benchmark, missing)
         if raw < 0:
-            warnings.append(f"Ultimate loss floored at zero for {row.year}")
+            note = ""
+            if interpolated and 0 < portfolio.weibull_weight < 1:
+                note = (
+                    " in the Weibull projection" if use_weibull else " in the compounded projection"
+                )
+            warnings.append(f"Ultimate loss floored at zero for {row.year}{note}")
         results.append(
             DevelopedYear(
                 incurred=row.incurred,
@@ -500,24 +614,6 @@ def estimate(
             )
         )
 
-    totals = Totals(
-        sum(r.incurred for r in results),
-        reported,
-        sum(r.ultimate_loss for r in results),
-        sum(r.ultimate_count for r in results),
-        sum(r.portfolio_loss for r in results),
-        base_ultimate_loss=sum(r.base_ultimate_loss for r in results),
-        reserve_adjustment=sum(r.reserve_adjustment for r in results),
-    )
-    _finite(
-        totals.incurred,
-        reported,
-        totals.ultimate_loss,
-        totals.ultimate_count,
-        totals.portfolio_loss,
-        totals.base_ultimate_loss,
-        totals.reserve_adjustment,
-    )
     if reserve_adjustment.active and not any(r.reserve_adjustment for r in results):
         warnings.append("No eligible open claim amount for the selected reserve adjustment.")
     if policy_year:
@@ -528,4 +624,4 @@ def estimate(
             "cells. Calibration partly reflects its own experience."
         )
     mode = "with exposure" if use_exposure else "without exposure"
-    return Estimate(tuple(results), totals, mode, tuple(dict.fromkeys(warnings)))
+    return results, reported, mode, warnings

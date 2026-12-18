@@ -127,6 +127,20 @@ ultimate loss = max(0, incurred + reserve adjustment + severity × (
 
 Here **d** is the calibrated development per open claim, **c** the closed-claim load and **r** the late-report severity multiplier. Zero expected reports with zero K in exposure mode is undefined and raises an error.
 
-For an age between two columns, split the loss and count links using a constant compounded monthly rate. At month 17 the 12-to-24 link contributes its last 7/12 power to the remaining factor. Interpolate signed **d** linearly with weight 5/12 on month 24. The portfolio's severity stays tied to the year. Ages below the first column are rejected. Older ages use the last column and tail. `estimate` flags both interpolation and use of the last column beyond its age.
+## Interpolation between ages
+
+By default, for an age between two columns, split the loss and count links using a constant compounded monthly rate. At month 17 the 12-to-24 link contributes its last 7/12 power to the remaining factor. Interpolate signed **d** linearly with weight 5/12 on month 24. The portfolio's severity stays tied to the year. Ages below the first column are rejected. Older ages use the last column and tail. `estimate` flags both interpolation and use of the last column beyond its age.
+
+### Optional Weibull blend
+
+Pass `weibull_weight` to `calibrate` as a number from 0 to 1. The default `0` keeps compounded interpolation. A weight of `1` requests two-point Weibull interpolation. For example, `profile = calibrate(ages, years, weibull_weight=0.75)` gives the Weibull projection 75% of the weight. To try the same setting in the CSV demo, run `python -S try_example.py --age 17 --weibull-weight 0.75`.
+
+For an intermediate weight, `estimate` projects the entire history twice. Each projection estimates its own pooled unreported count and applies reserve adjustments and annual zero floors. Each year's projected amounts and counts are then weighted and summed. A row's `floored` flag is true if either projection needed the floor. The warnings identify the affected projection. Even a year at an observed age can share a change in the pooled count estimate when another year is between ages.
+
+`profile.at_age` returns the weighted loss and reported-count factors for that age. `profile.link_ratios` uses ratios of these factors. The account calculation pools each method separately, so using a weighted factor directly in the pooling formula can give a different answer.
+
+For each factor **F**, the Weibull method interpolates `log(-log(1 - 1/F))` linearly against log age. This requires positive ages and a decreasing pair of factors strictly above 1. Other valid pairs retain compounded interpolation, independently for losses and counts. Open-claim development stays linear. Observed age factors and selected tails are unchanged.
+
+The weight is independent of the credibility constant **K**. The example illustrates the API. A blend stays between the two estimates and cannot remove a shared downward bias. Check your tail selections and compare signed and absolute errors on mature accounts before choosing a weight.
 
 This is a modeling assumption between observations. The agreement tests measure reproduction of the calculator. They cannot establish how accurately it predicts future losses. Review the underlying account when one claim dominates, reserves tend to run off, or closure practices differ from the portfolio. The example portfolio is simulated.

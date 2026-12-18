@@ -105,6 +105,12 @@ def _microseconds(operation: Callable[[], object]) -> float:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path, nargs="?", default=ROOT / "examples")
+    parser.add_argument(
+        "--weibull-weight",
+        type=float,
+        default=0.0,
+        help="weight from 0 (compounded, default) to 1 (Weibull) for intermediate ages",
+    )
     option = parser.add_mutually_exclusive_group()
     option.add_argument("--age", type=int, help="look up portfolio factors at this month")
     option.add_argument(
@@ -130,7 +136,7 @@ def main() -> None:
         if args.age is not None and (adjustment.active or adjustment.through_age is not None):
             parser.error("--age looks up portfolio factors only. Omit it to adjust an account.")
         ages, years = load_portfolio(args.directory)
-        portfolio = calibrate(ages, years)
+        portfolio = calibrate(ages, years, weibull_weight=args.weibull_weight)
         if args.age is not None:
             age = args.age
             point = portfolio.at_age(age)
@@ -163,7 +169,9 @@ def main() -> None:
     for warning in result.warnings:
         print(f"Warning: {warning}")
     if args.benchmark:
-        calibration = _microseconds(lambda: calibrate(ages, years))
+        calibration = _microseconds(
+            lambda: calibrate(ages, years, weibull_weight=args.weibull_weight)
+        )
         scoring = _microseconds(lambda: estimate(portfolio, account, reserve_adjustment=adjustment))
         print("Median of 5 runs, excluding file reads")
         print(f"Calibrate one portfolio     {calibration:12,.2f} microseconds")
