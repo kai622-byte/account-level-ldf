@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LDF-only account calculator</title>
+<style>
+:root{color-scheme:light;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#142d40;background:#f1f5f8;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box;min-width:0}
+body,h1,h2,p{margin:0}
+header{background:#142d40;color:#fff;padding:16px 20px}
+header div,main{max-width:1080px;margin:auto}
+h1{font-size:21px;line-height:1.2}
+header p{color:#bcd5dc;font-size:14px;margin-top:3px}
+main{padding:18px 20px 40px;display:grid;gap:16px}
+section{background:#fff;border:1px solid #dce5eb;border-radius:10px;padding:16px}
+h2{font-size:16px;margin-bottom:10px}
+.out{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;padding:0;overflow:hidden}
+.out div{padding:16px 18px;border-left:1px solid #dce5eb}
+.out div:first-child{background:#09655d;color:#fff;border:0}
+.out span,.out small{display:block;font-size:13px;color:#546b7d}
+.out div:first-child :is(span,small){color:#cff6ee}
+.out b{display:block;font-size:26px;line-height:1.3;overflow-wrap:anywhere}
+.set{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+label{font-weight:600;font-size:14px}
+label small{display:block;font-weight:400;color:#546b7d;font-size:13px;margin-top:4px}
+input{font:inherit;font-size:16px;color:inherit;width:100%;height:42px;padding:6px 10px;border:1px solid #b9c8d2;border-radius:6px;background:#fff;text-align:right}
+.set input{margin-top:5px}
+input.bad{border-color:#b3261e;background:#fdeceb}
+:focus-visible{outline:2px solid #10958b;outline-offset:1px}
+.scroll{overflow-x:auto}
+table{width:100%;min-width:800px;border-collapse:collapse;text-align:right}
+th{font-size:13px;color:#51687b;font-weight:600;padding:6px;vertical-align:bottom}
+td{padding:4px 6px;border-top:1px solid #e5ecf1}
+td:first-child{width:92px}
+td.r{white-space:nowrap}
+tfoot td{font-weight:700;padding:10px 6px}
+.u{color:#006e64;font-weight:700}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{font:inherit;font-weight:600;font-size:14px;color:inherit;height:42px;padding:0 14px;border:1px solid #b9c8d2;border-radius:6px;background:#fff;cursor:pointer}
+button:hover{background:#e6f3f2}
+button.x{width:36px;height:36px;padding:0;border:0;color:#546b7d;font-size:20px;font-weight:400}
+.note{color:#546b7d;font-size:14px;margin-top:10px}
+#msg{background:#fff6e0;border-color:#ecd28d}
+#msg.err{background:#fdeceb;border-color:#e5a29d}
+#msg p+p{margin-top:6px}
+@media(max-width:720px){.out,.set{grid-template-columns:1fr}.out div{border-left:0;border-top:1px solid #dce5eb}main{padding-inline:12px}}
+@media print{.bar,.x{display:none}}
+</style>
+</head>
+<body>
+<header><div><h1>LDF-only account calculator</h1><p>For an account with industry loss and count LDFs but no industry triangles. Works offline; nothing leaves this file.</p></div></header>
+<main>
+<section class="out" aria-live="polite">
+<div><span>Ultimate loss</span><b id="ult">–</b><small id="diff"></small></div>
+<div><span>LDF alone</span><b id="ldf">–</b><small>Incurred × loss LDF</small></div>
+<div><span>IBNR</span><b id="res">–</b><small id="inc"></small></div>
+<div><span>Severity used</span><b id="sev">–</b><small id="mix"></small></div>
+</section>
+<section id="msg" role="alert" hidden></section>
+<section>
+<h2>Average ultimate claim size</h2>
+<div class="set">
+<label for="outside">Outside severity ($)<input id="outside" inputmode="decimal" autocomplete="off"><small>Industry loss cost ÷ frequency, at the latest accident year. Leave blank to use the account alone.</small></label>
+<label for="trend">Severity trend (% a year)<input id="trend" inputmode="decimal" autocomplete="off"><small>Restates severity to each accident year.</small></label>
+<label for="cred">Credibility constant<input id="cred" inputmode="decimal" autocomplete="off"><small>100 is a starting point. Raise it to rely more on the outside severity.</small></label>
+</div>
+</section>
+<section>
+<h2>Accident years</h2>
+<div class="scroll"><table>
+<thead><tr><th>Year</th><th>Reported incurred ($)</th><th>Reported claims</th><th>Loss LDF</th><th>Count LDF</th><th>Ultimate claims</th><th>Ultimate loss</th><th>LDF alone</th><th></th></tr></thead>
+<tbody id="rows"></tbody>
+<tfoot><tr><td>Total</td><td id="tI"></td><td id="tn"></td><td></td><td></td><td id="tN"></td><td id="tU" class="u"></td><td id="tL"></td><td></td></tr></tfoot>
+</table></div>
+<div class="bar"><button id="add">Add year</button><button id="clear">Clear all</button><button id="sample">Load sample</button><button id="csv">Download CSV</button></div>
+<p class="note">The page opens with sample figures. Paste over them from Excel in this order: year, incurred, claims, loss LDF, count LDF.</p>
+<p class="note">Incurred is paid plus case reserves, without IBNR. Claims are open plus closed. Use LDFs for each year's current age, on the same limits and claim-count definition as the account.</p>
+</section>
+</main>
+<script>
+{
+/*calc-start*/
+function calc(rows, outside, trend, K) {
+  const errors = [], bad = (c, m) => { if (c) errors.push(m); return c; };
+  bad(!rows.length, 'Enter at least one accident year.');
+  bad(new Set(rows.map(r => r.year)).size !== rows.length, 'Each accident year must appear once.');
+  for (const r of rows) {
+    if (bad(!Number.isInteger(r.year), 'Every row needs an accident year.')) continue;
+    if (bad(![r.I, r.n, r.f, r.g].every(Number.isFinite), `${r.year}: fill in all four numbers.`)) continue;
+    bad(r.I < 0 || r.n < 0, `${r.year}: incurred and reported claims cannot be negative.`);
+    bad(r.f <= 0 || r.g <= 0, `${r.year}: LDFs must be above zero.`);
+    bad(r.I > 0 && r.n === 0, `${r.year}: incurred needs at least one reported claim.`);
+  }
+  bad(outside !== null && !(Number.isFinite(outside) && outside > 0), 'Outside severity must be above zero, or blank.');
+  bad(!(Number.isFinite(trend) && trend > -1), 'Severity trend must be above -100%.');
+  bad(!(Number.isFinite(K) && K > 0), 'The credibility constant must be above zero.');
+  if (errors.length) return { errors: [...new Set(errors)] };
+  const sum = f => rows.reduce((t, r) => t + f(r), 0), last = Math.max(...rows.map(r => r.year));
+  const level = r => (1 + trend) ** (r.year - last), N = r => r.n * r.g;
+  const D = sum(r => N(r) / r.f), own = D > 0 ? sum(r => r.I) / sum(r => N(r) / r.f * level(r)) : null;
+  const Z = own === null ? 0 : outside === null ? 1 : D / (D + K);
+  const S = own === null ? outside ?? 0 : outside === null ? own : Z * own + (1 - Z) * outside;
+  const years = rows.map(r => ({ year: r.year, claims: N(r), severity: S * level(r), ultimate: Math.max(0, r.I + N(r) * S * level(r) * (1 - 1 / r.f)), ldf: r.I * r.f }));
+  const notes = [], none = rows.filter(r => r.n === 0).map(r => r.year);
+  if (outside === null && rows.length === 1) notes.push('One year with no outside severity gives the LDF answer. Add a severity or more years.');
+  if (none.length) notes.push(`No reported claims in ${none.join(', ')}: the ultimate is zero there. Use an exposure-based estimate for late-reported claims.`);
+  return { errors, notes, years, own, Z, S, ultimate: years.reduce((t, y) => t + y.ultimate, 0), ldf: years.reduce((t, y) => t + y.ldf, 0) };
+}
+/*calc-end*/
+const $ = id => document.getElementById(id), COLS = ['year', 'I', 'n', 'f', 'g'];
+const NAMES = ['Accident year', 'Reported incurred', 'Reported claims', 'Loss LDF', 'Count LDF'];
+const SAMPLE = [[2022, 310000, 14, 1.03, 1.005], [2023, 265000, 12, 1.06, 1.01], [2024, 290000, 13, 1.11, 1.02], [2025, 180000, 11, 1.25, 1.05], [2026, 120000, 10, 1.6, 1.18]];
+const num = s => { s = String(s).trim().replace(/[$,%\s]/g, ''); return s === '' ? NaN : Number(s); };
+const money = x => (x < 0 ? '-$' : '$') + Math.abs(Math.round(x)).toLocaleString('en-US');
+const dec = (x, d = 1) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+let last = null;
+function addRow(v = []) {
+  const tr = document.createElement('tr');
+  COLS.forEach((c, i) => {
+    const e = document.createElement('input');
+    e.value = v[i] === undefined ? '' : i === 1 && Number.isFinite(num(v[i])) ? num(v[i]).toLocaleString('en-US') : v[i];
+    e.inputMode = 'decimal'; e.autocomplete = 'off'; e.setAttribute('aria-label', NAMES[i]);
+    tr.insertCell().append(e);
+  });
+  for (let i = 0; i < 3; i++) tr.insertCell().className = i === 1 ? 'r u' : 'r';
+  const x = document.createElement('button');
+  x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Remove year'); x.onclick = () => { tr.remove(); draw(); };
+  tr.insertCell().append(x);
+  $('rows').append(tr);
+  return tr;
+}
+const live = () => [...$('rows').rows].filter(tr => [...tr.querySelectorAll('input')].some(e => e.value.trim()));
+function draw() {
+  const trs = live();
+  const rows = trs.map(tr => Object.fromEntries([...tr.querySelectorAll('input')].map((e, i) => [COLS[i], num(e.value)])));
+  for (const e of document.querySelectorAll('tbody input')) e.classList.toggle('bad', e.value.trim() !== '' && !Number.isFinite(num(e.value)));
+  const o = $('outside').value.trim(), t = $('trend').value.trim();
+  const r = calc(rows, o === '' ? null : num(o), t === '' ? 0 : num(t) / 100, num($('cred').value));
+  const ok = !r.errors.length; last = ok ? { rows, r } : null;
+  for (const tr of $('rows').rows) for (let i = 5; i < 8; i++) tr.cells[i].textContent = '';
+  if (ok) trs.forEach((tr, i) => { const y = r.years[i]; tr.cells[5].textContent = dec(y.claims); tr.cells[6].textContent = money(y.ultimate); tr.cells[7].textContent = money(y.ldf); });
+  const I = ok ? rows.reduce((s, x) => s + x.I, 0) : 0, set = (id, s) => { $(id).textContent = ok ? s : id === 'ult' || id === 'ldf' || id === 'res' || id === 'sev' ? '–' : ''; };
+  set('ult', ok && money(r.ultimate)); set('ldf', ok && money(r.ldf)); set('res', ok && money(r.ultimate - I)); set('inc', ok && `Incurred ${money(I)}`); set('sev', ok && money(r.S));
+  set('diff', ok && (r.ldf > 0 ? `${money(Math.abs(r.ultimate - r.ldf))} ${r.ultimate >= r.ldf ? 'above' : 'below'} the LDF alone` : ''));
+  set('mix', ok && (r.own === null ? 'No claims reported' : `${Math.round(100 * r.Z)}% account (${money(r.own)}), ${100 - Math.round(100 * r.Z)}% outside`));
+  set('tI', ok && money(I)); set('tn', ok && rows.reduce((s, x) => s + x.n, 0).toLocaleString('en-US')); set('tN', ok && dec(r.years.reduce((s, y) => s + y.claims, 0))); set('tU', ok && money(r.ultimate)); set('tL', ok && money(r.ldf));
+  $('csv').disabled = !ok;
+  const m = ok ? r.notes : r.errors; $('msg').hidden = !m.length; $('msg').className = ok ? '' : 'err';
+  $('msg').replaceChildren(...m.map(s => Object.assign(document.createElement('p'), { textContent: s })));
+}
+function load(rows, outside, trend) {
+  $('rows').replaceChildren(); rows.forEach(addRow);
+  $('outside').value = outside; $('trend').value = trend; $('cred').value = '100'; draw();
+}
+document.addEventListener('input', draw);
+$('rows').addEventListener('paste', e => {
+  const text = e.clipboardData.getData('text'); if (!/[\t\n]/.test(text.trim())) return;
+  e.preventDefault();
+  let grid = text.replace(/\r/g, '').split('\n').filter(l => l.trim()).map(l => l.split('\t'));
+  if (grid.length > 1 && !grid[0].some(c => Number.isFinite(num(c)))) grid = grid.slice(1);
+  const cell = e.target.closest('td'), c0 = cell.cellIndex, r0 = cell.parentNode.rowIndex - 1;
+  grid.forEach((line, i) => { const tr = $('rows').rows[r0 + i] || addRow(); line.forEach((v, j) => { const box = tr.cells[c0 + j]?.querySelector('input'); if (box) box.value = v.trim(); }); });
+  draw();
+});
+$('add').onclick = () => { const y = live().map(tr => num(tr.querySelector('input').value)).filter(Number.isFinite); addRow(y.length ? [Math.max(...y) + 1] : []).querySelectorAll('input')[y.length ? 1 : 0].focus(); draw(); };
+$('clear').onclick = () => load([[], [], [], [], []], '', '');
+$('sample').onclick = () => load(SAMPLE, '25,000', '3');
+$('csv').onclick = () => {
+  if (!last) return;
+  const { rows, r } = last, out = [['Accident year', 'Reported incurred', 'Reported claims', 'Loss LDF', 'Count LDF', 'Ultimate claims', 'Severity used', 'Ultimate loss', 'LDF alone']];
+  rows.forEach((x, i) => { const y = r.years[i]; out.push([x.year, x.I, x.n, x.f, x.g, y.claims.toFixed(4), y.severity.toFixed(2), y.ultimate.toFixed(2), y.ldf.toFixed(2)]); });
+  out.push(['Total', rows.reduce((s, x) => s + x.I, 0), rows.reduce((s, x) => s + x.n, 0), '', '', '', '', r.ultimate.toFixed(2), r.ldf.toFixed(2)], [],
+    ['Outside severity', num($('outside').value) || ''], ['Severity trend %', num($('trend').value) || 0], ['Credibility constant', num($('cred').value)], ['Account severity', r.own === null ? '' : r.own.toFixed(2)], ['Account weight', r.Z.toFixed(4)]);
+  const a = document.createElement('a'), url = URL.createObjectURL(new Blob([out.map(l => l.join(',')).join('\r\n')], { type: 'text/csv' }));
+  a.href = url; a.download = 'account-ultimates.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+load(SAMPLE, '25,000', '3');
+}
+</script>
+</body>
+</html>

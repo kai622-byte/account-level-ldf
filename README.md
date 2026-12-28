@@ -39,6 +39,15 @@ Account histories typically cover five years and can include up to ten. **When a
 
 With the full development environment installed, `uv run python tools/check_portable.py` compares both implementations across the simulation scenarios at the original ages and at intermediate months. Run `uv run python tools/check_sparse_ages.py` for a separate simulation comparing the current calculator, the study's original pooling and the portfolio LDF on five- and ten-year histories.
 
+## Industry LDFs but no triangles
+
+Use these when you have loss and reported-count LDFs for each age but no portfolio triangles. Enter an outside average claim size if you have one. It is blended with the account's own severity.
+
+- [Download the LDF-only calculator](https://raw.githubusercontent.com/kai622-byte/account-level-ldf/main/downloads/ldf-only-calculator.html). Save the HTML file and open it in a browser. It works offline and opens with sample figures.
+- [Download the Python function](https://raw.githubusercontent.com/kai622-byte/account-level-ldf/main/downloads/ldf_only.py). It is one file for Python 3.9+ with no third-party packages, and gives the same results.
+
+This method does not use open counts and is separate from the estimator in the paper.
+
 ## Calculator
 
 New users: follow [Getting started](docs/getting-started.md). From a terminal:
