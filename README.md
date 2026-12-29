@@ -4,6 +4,19 @@
 
 Developing one account's losses with loss development factors taken from a much larger portfolio, adjusted for the account's own open and closed claims.
 
+## Try the simulator
+
+Compare the account estimate with incurred loss × the portfolio LDF. Open a built-in example, then import your own triangles or LDFs from CSV or paste spreadsheet cells. Change the assumptions and see which method comes closer to the simulated final loss.
+
+- [Download the simulator kit (ZIP)](https://raw.githubusercontent.com/kai622-byte/account-level-ldf/main/downloads/ldf-simulator.zip) with CSV templates, a guide and optional connectors. Extract it and open **ldf-simulator.html**.
+- [Save the standalone HTML simulator](https://raw.githubusercontent.com/kai622-byte/account-level-ldf/main/downloads/ldf-simulator.html) for offline use without installation. If the browser shows source code, right-click the link, choose **Save link as**, and keep the `.html` extension.
+
+**To check accuracy against real outcomes**, use inputs from a past valuation and add known final losses in `actual_ultimate`. The **Actuals** tab scores those years separately. A simulation alone cannot establish accuracy on your accounts.
+
+**Privacy.** Imports and calculations stay in your browser. The ZIP includes an optional Python 3.10+ launcher for Claude, a company Copilot gateway or Microsoft 365 Copilot. You review and approve a summary before each send. See the [input guide, assumptions and connector setup](simulator/README.md).
+
+## Research and examples
+
 - [Literature review](docs/research/literature-review.md): what published actuarial work says, and the gap.
 - [Methodology](docs/research/methodology.md): the estimator, its assumptions and the proofs, with worked examples and the numerical checks.
 - [Proof of the adjustment](docs/research/adjustment-proof.md): the finding proved step by step in one document, with the parts checked in Lean 4 and the parts that rest on paper proofs listed separately.
@@ -67,6 +80,8 @@ uv run streamlit run src/ldf/features/calculator/app.py
 ```
 
 ## Development
+
+Run `python tools/build_simulator.py` after changing the [simulator](simulator/), its sample data, the desktop calculation engine or the standalone LDF-only calculator. Commit both regenerated simulator downloads with the sources.
 
 After editing the portable module, demo script, CSV examples or integration guide, run `python tools/build_download.py` to refresh the download before testing.
 

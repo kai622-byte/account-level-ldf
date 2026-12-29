@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Account LDF · Simulation lab</title>
+<style>:root{--text:#172e37;--deep:#11393e;--accent:#087968;--bright:#0c9579;--blue:#5366ba;--muted:#536a72;--line:#dce5e5;--tint:#e4f4ec;--bg:#f4f7f6;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--text);background:var(--bg);font-variant-numeric:tabular-nums}
+[hidden],.icons{display:none!important}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,2.6vw,34px);letter-spacing:-.04em;line-height:1.24;font-weight:680}
+h2{font-size:20px;font-weight:650;letter-spacing:-.025em}
+h3{font-size:15px;font-weight:650;margin:22px 0 8px}
+p,.hint,.sub,small,.statusline,#trialCount,.axis{color:var(--muted)}
+.hint,small,.statusline,.axis,.tag,#trialCount{font-size:13px}
+.small,.sub,.foot{font-size:14px}
+button,select,input,textarea{color:inherit;font:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;color:var(--deep);background:white;border:1px solid #cfdcda;border-radius:8px;padding:8px 13px;font-size:14px;line-height:1.4;font-weight:550;transition:background .12s}
+button:hover{background:var(--bg);border-color:#9eafad}
+button:disabled{opacity:.56;cursor:default}
+:focus-visible{outline:3px solid #239f95;outline-offset:2px}
+button svg,.source svg,.privacy svg{height:17px;width:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button svg{flex-shrink:0}
+.wrap{width:min(1232px,94%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+.top,.brand,.privacy,.actions,.intro,.sectionTitle,.between,.statusline,.tabs,.source,.legend,.series,.filetitle{display:flex;align-items:center}
+.top,.sectionTitle,.intro,.between,.filetitle{justify-content:space-between;gap:12px}
+.top{min-height:72px}
+.brand{font-weight:680;font-size:19px;letter-spacing:-.035em;gap:11px}
+.brand span{border-left:1px solid var(--line);padding-left:16px;margin-left:5px;color:var(--muted);font-weight:450;font-size:16px;letter-spacing:-.01em}
+.actions,.privacy,.series{gap:9px}
+.privacy{font-size:13px;color:var(--accent);font-weight:550;margin-right:10px}
+.intro{margin:30px 0 24px}
+.intro p{margin-top:5px}
+.quiet,.link,.close,.tabs button{padding:0;background:transparent;border:0}
+.quiet,.link{color:var(--accent);white-space:nowrap}
+.link,.close{font-size:13px}
+.link svg{width:14px;height:14px}
+.link:hover,.quiet:hover{background:none;text-decoration:underline}
+main{padding-bottom:54px}
+.workspace{display:grid;grid-template-columns:305px minmax(0,1fr);gap:24px;align-items:start}
+.card,dialog{border:1px solid var(--line);border-radius:14px;background:white;box-shadow:0 2px 4px #16333304}
+aside{padding:20px}
+.switch,.pair{display:grid;grid-template-columns:1fr 1fr}
+.switch{background:#edf2f1;border-radius:9px;padding:4px;margin:16px 0 12px}
+.switch button{border:0;color:var(--muted);background:transparent}
+.switch button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #08222819;color:var(--deep)}
+.source{gap:9px;margin:15px 0}
+.source div{flex:1}
+.source svg{width:21px;height:21px;color:var(--accent)}
+.source strong{font-size:14px;font-weight:600}
+.source p{font-size:12px}
+.wide{width:100%}
+.primary{background:var(--deep);border-color:var(--deep);color:white;padding:11px 16px}
+.primary:hover{background:#105c56;border-color:#105c56}
+.primary span{font-size:18px}
+#run{margin-top:17px;font-size:15px}
+label{display:block;margin-top:13px;font-size:13px;font-weight:550;min-width:0}
+input,select,textarea{display:block;width:100%;border-radius:7px;background:white;border:1px solid #cbd9d8;margin-top:5px;padding:8px 10px;font-weight:450;font-size:15px;min-height:39px}
+select{cursor:pointer}
+.pair{gap:12px}
+form h3{border-top:1px solid var(--line);padding-top:17px;margin:20px 0 0}
+.sliders span{display:flex;justify-content:space-between;align-items:center}
+output{font-weight:600;color:var(--accent)}
+input[type=range]{appearance:none;padding:0;margin:11px 0 17px;background:linear-gradient(to right,var(--bright) var(--fill),#e4ecea var(--fill));border:0;border-radius:8px;height:5px;min-height:0;cursor:pointer;accent-color:var(--accent)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);border:2px solid white;box-shadow:0 0 0 1px var(--accent)}
+.statusline{flex-wrap:wrap;gap:9px;margin:0 0 12px}
+.tag{font-weight:600;background:#e1f0ea;color:#156555;padding:4px 10px;border-radius:50px}
+#runInfo{margin-left:auto}
+.totals{display:grid;grid-template-columns:1fr 1fr 1fr;padding:22px 0}
+.totals div{padding:0 clamp(14px,2vw,30px);min-width:0;display:flex;flex-direction:column;gap:4px}
+.totals div+div{border-left:1px solid var(--line)}
+.totals span,.legend,.between{font-size:14px;font-weight:550}
+.totals b{font-size:clamp(22px,2.2vw,32px);line-height:1.3;letter-spacing:-.04em;color:var(--deep);font-weight:650;overflow-wrap:anywhere}
+.totals #model{color:var(--accent)}
+.tabs{gap:25px;margin:18px 0 16px;border-bottom:1px solid var(--line)}
+.tabs button{padding:8px 0 12px;font-size:15px;font-weight:550;border-radius:0;border-bottom:3px solid transparent;color:var(--muted);margin-bottom:-1px}
+.tabs button:hover{background:none;color:var(--deep)}
+.tabs button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+#actualCount{font-size:12px;background:#e4eae9;border-radius:6px;min-width:20px;padding:1px 4px}
+.panel{padding:22px 26px}
+.legend{gap:22px;margin:15px 0 6px}
+.series::before{content:"";height:3px;width:20px;border-radius:4px;background:var(--bright)}
+.series.control::before{background:var(--blue)}
+#plot{position:relative}
+#chart{display:block;width:100%;height:240px;overflow:visible;cursor:crosshair}
+#chart text{font-size:12px;fill:var(--muted)}
+#tip{position:absolute;pointer-events:none;top:12px;background:#12383ef5;color:white;border-radius:8px;padding:10px 13px;font-size:13px;white-space:pre;line-height:1.65;box-shadow:0 3px 12px #071b2517}
+.axis{text-align:center;margin:-2px 0 13px}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right;font-size:14px}
+th,td{border-bottom:1px solid #e3eaea;padding:10px 9px}
+th{font-weight:550;background:#f5f8f8;color:var(--muted);font-size:13px}
+:is(th,td):first-child{text-align:left}
+#metrics td:first-child{font-weight:600;color:var(--accent)}
+#metrics tr+tr td:first-child{color:var(--blue)}
+.panel .hint{margin-top:8px}
+#splitBar{display:flex;gap:0;height:11px;border-radius:6px;overflow:hidden;margin:10px 0 7px}
+#splitBar i{background:var(--bright)}
+#splitBar i+i{background:#d4dddd}
+#splitBar i:last-child{background:var(--blue)}
+.between{gap:5px;flex-wrap:wrap;font-size:13px}
+.between span:first-child{color:var(--accent)}
+.between span:last-child{color:var(--blue)}
+#meaning{margin-top:12px}
+.foot{padding:15px 3px}
+#detail p,#history p,dialog p{margin:10px 0 16px;line-height:1.55}
+#detail .scroll{margin-top:14px}
+.notice,.error{padding:12px 15px;background:#fff5e0;border:1px solid #f4dfb8;color:#785108;border-radius:8px;font-size:14px;margin:12px 0;overflow-wrap:anywhere}
+.error{background:#fff1ef;color:#982e2a;border-color:#e4bdb9}
+dialog{padding:25px;width:min(640px,95vw);max-height:90vh;color:inherit;box-shadow:0 16px 76px #12303830}
+dialog::backdrop{background:#0b292f66}
+.close[aria-label]{border:0;padding:0 5px;font-size:26px;font-weight:400}
+.end{justify-content:flex-end;margin-top:20px}
+.choices{display:grid;gap:10px}
+.file{margin:12px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px}
+.filetitle{flex-wrap:wrap;gap:6px}
+.filetitle strong{font-size:14px}
+.filetitle .actions{gap:12px}
+.file input[type=file]{font-size:13px;padding:6px}
+.file input::file-selector-button{border:none;border-radius:5px;background:#e6f2ee;color:var(--deep);font:inherit;padding:5px 9px;margin-right:10px;cursor:pointer}
+textarea,pre,code{font:13px/1.55 ui-monospace,Menlo,Consolas,monospace}
+textarea{white-space:pre;resize:vertical;min-height:82px;margin-top:7px}
+code{background:#eaf1ef;border-radius:4px;padding:2px 4px;overflow-wrap:anywhere}
+pre,#answer{padding:13px;background:#f0f5f3;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.consent{display:flex;align-items:flex-start;gap:9px}
+input[type=checkbox]{width:17px;height:17px;min-height:0;flex:none;accent-color:var(--accent);margin:2px 0 0}
+#send,#sendStatus,#answer{margin-top:14px}
+@media(max-width:1000px){
+ .workspace{grid-template-columns:260px minmax(0,1fr);gap:15px}
+ .panel,aside{padding:16px}.totals div{padding:0 10px}.totals b{font-size:22px}
+ .intro{margin:22px 0}.brand span{display:none}.privacy{margin:0}.intro p{max-width:560px}
+}
+@media(max-width:780px){
+ .workspace{display:flex;flex-direction:column;gap:18px}.workspace>*{width:100%}
+ .privacy{display:none}.top{min-height:62px}.intro{align-items:start;flex-wrap:wrap}.brand{font-size:17px;gap:7px}
+ .top button{padding:7px 9px}.brand svg{width:29px}.top .actions{gap:5px}
+ .sliders{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.sliders span{align-items:start;gap:3px;flex-wrap:wrap}
+ .statusline{gap:6px}.totals{padding:14px 0}.tabs{gap:16px}.tabs button{font-size:14px}
+ .intro{margin:20px 0 15px}.wrap{width:94%}.panel{padding:16px}
+}
+@media(max-width:520px){
+ .top button svg{display:none}.brand{font-size:16px}.top button{font-size:13px}.top{gap:4px}
+ .sliders{display:block}.sliders label{margin-top:18px}
+ .totals{grid-template-columns:1fr 1fr}.totals div:last-child{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:7px;border-left:0;border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+ .totals b{font-size:20px}.totals span,.totals small{font-size:12px}.legend{gap:16px}
+ #runInfo{display:none}.between{font-size:12px}.tabs{justify-content:space-around;gap:5px}
+ #chart{height:210px}dialog{padding:16px}
+ #performance th,#performance td{font-size:12px;padding:8px 3px}
+ #performance th{white-space:normal;vertical-align:bottom}
+}
+@media print{
+ body{background:white}button,aside,.actions,.intro,.tabs,.foot,.privacy,#tip{display:none!important}
+ .workspace,.wrap{display:block;width:100%}.card{break-inside:avoid}.scroll{overflow:visible}
+ #detail,#history{display:block!important}.panel{margin:12px 0}th,td{font-size:10px;padding:6px 3px}
+}
+</style>
+</head>
+<body>
+<!--
+MIT License
+
+Copyright (c) 2026 kai622-byte
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 16V3m-5 5 5-5 5 5"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5L12 2Z M8 12l3 3 5-6"/></symbol>
+<symbol id="plug" viewBox="0 0 24 24"><path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0V8Zm6 9v4"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5ZM14 2v6h5M8 12h8m-8 5h6"/></symbol>
+<symbol id="rerun" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+</defs></svg>
+<header><div class="top wrap">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#103b40"/><path d="M8 26V16M14.5 26V8M21 26V12M27.5 26V19" stroke="#8ee1c1" stroke-width="3.4" stroke-linecap="round"/></svg>Account LDF <span>Simulation lab</span></div>
+  <div class="actions"><span class="privacy"><svg><use href="#shield"/></svg>Local calculations</span><button id="connect"><svg><use href="#plug"/></svg><span id="connectorLabel">Connectors</span></button><button id="export"><svg><use href="#download"/></svg>Export</button></div>
+</div></header>
+<main class="wrap">
+  <div class="intro"><div><h1>Compare loss estimates</h1><p>Run both methods on the same simulated accounts. Check your own results against known losses.</p></div>
+  <button id="how" class="quiet">How it works <span aria-hidden="true">↗</span></button></div>
+  <div class="workspace">
+    <aside class="card">
+      <div class="sectionTitle"><h2>Inputs</h2><button class="link" id="reset" title="Restore demo data and assumptions"><svg><use href="#rerun"/></svg>Reset demo</button></div>
+      <div class="switch" aria-label="Input format"><button id="ldf" aria-pressed="true">LDFs</button><button id="triangle" aria-pressed="false">Triangles</button></div>
+      <div class="source"><svg><use href="#doc"/></svg><div><strong id="dataset"></strong><p id="sourceDetail"></p></div><button class="link" id="edit">View</button></div>
+      <button class="wide" id="import"><svg><use href="#upload"/></svg>Import CSV or paste</button>
+      <form id="parameters" autocomplete="off">
+        <div id="ldfOptions">
+          <label>Outside severity ($)<input id="outside" type="number" min="0.01" step="any" placeholder="Use account only"></label>
+          <div class="pair"><label>Trend (% / yr)<input type="number" id="trend" step="any" required min="-99" max="300"></label>
+          <label>Credibility (K)<input id="credibility" type="number" step="any" min="0.0001" required></label></div>
+          <label id="reportsLabel" hidden>Assumed reports per age<input id="simReports" type="number" min="1" max="1000000" required></label>
+        </div>
+        <div class="pair" id="triangleOptions" hidden><label>Loss tail<input id="tailLoss" type="number" step="any" min="0.0001" required></label>
+          <label>Count tail<input id="tailCount" type="number" step="any" min="1" required></label></div>
+        <h3>Trial assumptions</h3>
+        <div class="pair"><label>Trials<select id="trials"><option value="500">500</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option></select></label>
+          <label>Random seed<input type="number" id="seed" required min="1" max="2147483646"></label></div>
+        <div class="sliders">
+          <label><span>Claim size CV <output for="sizeCV"></output></span><input type="range" min="0" max="500" step="5" id="sizeCV"></label>
+          <label><span>Account severity CV <output for="accountCV"></output></span><input type="range" min="0" max="150" step="5" id="accountCV"></label>
+          <label><span>Incurred signal <output for="signal"></output></span><input type="range" min="0" max="100" step="5" id="signal"></label>
+          <label><span>Booking noise <output for="noise"></output></span><input type="range" min="0" max="200" step="5" id="noise"></label>
+          <label id="statusLabel" hidden><span>Open mix effect <output for="statusEffect"></output></span><input type="range" min="0" max="100" step="5" id="statusEffect"></label>
+        </div>
+        <p class="hint">Higher signal links incurred more closely to final costs. Noise adds uncertainty to less developed years.</p>
+        <button class="primary wide" id="run" type="submit">Run simulation <span>→</span></button>
+        <div id="runError" class="error" role="alert" hidden></div>
+      </form>
+    </aside>
+    <section id="results" aria-label="Results">
+      <div class="statusline"><span class="tag" id="origin"></span><span id="description"></span><span id="runInfo" role="status"></span></div>
+      <div id="stale" class="notice" hidden>Settings changed. Run the simulation to update the results.</div>
+      <div class="card totals">
+        <div><span id="methodTitle"></span><b id="model"></b><small id="development"></small></div>
+        <div><span>Plain LDF ultimate</span><b id="plain"></b><small>Incurred × loss LDF by year</small></div>
+        <div><span>Difference</span><b id="difference"></b><small id="relative"></small></div>
+      </div>
+      <div id="important" class="notice" hidden></div>
+      <div class="tabs" aria-label="Results views"><button data-tab="performance" aria-pressed="true">Simulation</button><button data-tab="detail">Calculation</button><button data-tab="history">Actuals <span id="actualCount"></span></button></div>
+      <section class="card panel" id="performance">
+        <div class="sectionTitle"><h2>Prediction error</h2><span id="trialCount"></span></div>
+        <p class="sub">Absolute difference from the simulated final loss. Lower is better.</p>
+        <div class="legend"><span class="series accountName"></span><span class="series control">Plain LDF</span></div>
+        <div id="plot" tabindex="0" aria-label="Absolute errors by percentile. Use left and right arrows to explore." role="group"><svg id="chart" role="img" aria-label="Distribution of absolute prediction errors"></svg><div id="tip" hidden></div></div>
+        <div class="axis">Percentile of absolute error</div>
+        <div class="scroll"><table><thead><tr><th>Method</th><th>Median error</th><th>90th percentile</th><th>Total error %</th></tr></thead><tbody id="metrics"></tbody></table></div>
+        <p class="hint">Total error % = sum of absolute errors ÷ sum of simulated final losses.</p>
+        <h3>Which estimate came closer?</h3>
+        <div id="splitBar" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="between" id="wins"></div>
+        <p id="meaning" class="small"></p>
+      </section>
+      <section class="card panel" id="detail" hidden>
+        <h2>Calculation by year</h2><p class="sub" id="formula"></p>
+        <div class="scroll"><table><thead id="yearHead"></thead><tbody id="yearBody"></tbody></table></div>
+        <h3>Where the difference comes from</h3>
+        <div id="breakdown" class="scroll"></div>
+        <div id="warnings"></div>
+      </section>
+      <section class="card panel" id="history" hidden>
+        <h2>Check known final losses</h2>
+        <div id="backtest"></div>
+        <p>Use a historical snapshot with the factors and information available at that time. Keep final losses in the optional <code>actual_ultimate</code> column. Blank means unknown. Zero is a known result.</p>
+        <p>Only years with final losses are scored here. Final losses are excluded from fitting and simulation. Later valuations in your triangles or selected factors can still bias the comparison.</p>
+        <button id="actualImport">Import historical data</button>
+      </section>
+      <p class="foot">These trials test assumptions. They cannot establish which method will work better on your book. <button class="link" id="seeActuals">Check actuals →</button></p>
+    </section>
+  </div>
+</main>
+<dialog id="importDialog" aria-labelledby="importTitle">
+  <div class="sectionTitle"><h2 id="importTitle">Import data</h2><button class="close" aria-label="Close">×</button></div>
+  <p id="instructions"></p>
+  <div id="files"></div>
+  <p class="small">Use UTF-8 CSV or paste from a spreadsheet, with headers. Up to 5 MB per file and 10 account years. Leave future triangle cells blank. Use one consistent currency and claim definition.</p>
+  <div id="importError" role="alert" class="error" hidden></div>
+  <div class="actions end"><button class="close">Cancel</button><button id="apply" class="primary">Use data &amp; run</button></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="sectionTitle"><h2 id="guideTitle">How it works</h2><button class="close" aria-label="Close">×</button></div>
+  <h3>1. Calculate the current estimate</h3>
+  <p>The plain estimate multiplies reported incurred loss by the loss factor for each year. Both methods below use the same engines as the standalone calculators.</p>
+  <p><b>LDFs.</b> For each year, projected claims = reports × count LDF. Add projected claims × severity × (1 − 1 / loss LDF) to incurred, with a zero floor. Account severity gets weight D / (D + K), where D sums projected claims divided by loss LDF. The outside estimate uses the latest year’s price level. Without it, the account gets full weight.</p>
+  <p><b>Triangles.</b> The calculator derives volume-weighted links and applies your tails. It allocates remaining loss by open claims, late reports and, at later ages with fewer than ten opens, positive incurred. View the annual components under Calculation. If the account has a different severity mix, especially at larger sizes, the plain factor can be more accurate.</p>
+  <h3>2. Generate alternative accounts</h3>
+  <p>Every trial keeps reported and open counts, ages and factors fixed. Simulated cost per claim starts at the trended outside severity (or the fitted account severity if blank), or the portfolio’s year-specific severity for triangles. A common lognormal multiplier varies this level across accounts. CV means standard deviation divided by mean.</p>
+  <p>Late reports follow a Poisson distribution with mean reports × (count LDF − 1). For means of 50 or more, we use a rounded normal approximation floored at zero. Within each year we draw separate lognormal totals for reported and late claims, each with the mean and variance of that many independent claims. The two groups sum to the simulated final loss.</p>
+  <p>At zero booking noise and zero open mix effect, simulated incurred = count LDF / loss LDF × [signal × final reported cost + (1 − signal) × expected reported cost]. Expected cost uses the starting severity before the common shift. This makes the plain LDF correct on average under the default assumptions. When both factors are one, reported cost is fully known.</p>
+  <p><b>Booking noise</b> adds an independent mean-one lognormal multiplier per year. Its CV is the selected noise times the absolute remaining fraction |1 − 1 / loss LDF|, capped at the selected noise.</p>
+  <p><b>Open mix effect</b> applies only to triangles. Raise it to test whether an unusually high share of open claims signals more remaining development. At 100%, the difference between portfolio and account open shares changes the booked fraction by the assumed development per open claim. The shortfall per open claim is capped at its full cost. See the ZIP guide for the equation.</p>
+  <h3>3. Score both forecasts</h3>
+  <p>Each method sees only simulated incurred and the original counts, factors and settings. We compare absolute errors in the account total. Equal errors count as ties. The plotted lines sort each method’s errors separately, up to the 95th percentile. Export the full trials to check the tails.</p>
+  <p>This is a conditional stress test, separate from the paper’s claim-level study. It holds factors fixed, gives open status no extra predictive power by default, and assumes no late claims in zero-report years. It does not simulate exposure growth or uncertainty in fitted factors. Always compare with historical outcomes.</p>
+  <h3>Privacy</h3>
+  <p>Imports and calculations stay in this page. Refresh to clear the workspace. Exports are plain files, so store them privately. Optional explanations require the local launcher and a separate send action. You can always inspect or copy the summary offline.</p>
+</dialog>
+<dialog id="exportDialog" aria-labelledby="exportTitle">
+  <div class="sectionTitle"><h2 id="exportTitle">Export results</h2><button class="close" aria-label="Close">×</button></div>
+  <p>These files may contain sensitive values. Save them in a private location.</p>
+  <div class="choices"><button id="annualCSV">Annual calculations · CSV</button><button id="trialsCSV">All paired trials · CSV</button><button id="reportJSON">Results and assumptions · JSON</button><button id="print">Print or save as PDF</button></div>
+</dialog>
+<dialog id="connectDialog" aria-labelledby="connectTitle">
+  <div class="sectionTitle"><h2 id="connectTitle">Explanation connector</h2><button class="close" aria-label="Close">×</button></div>
+  <p>Calculations always run locally. A connector can explain the comparison. It cannot change any estimate.</p>
+  <label>Provider<select id="provider" autocomplete="off"><option value="off">Off · local only</option><option value="copilot">Copilot · company gateway</option><option value="m365">Microsoft 365 Copilot · Graph beta</option><option value="claude">Claude · Messages API</option></select></label>
+  <div id="providerBox" hidden>
+    <p id="providerNote" class="small"></p>
+    <div id="fileNote" class="notice">To send directly, extract the simulator ZIP and run <code>python start.py</code>. This standalone page blocks network requests. You can still copy the summary below.</div>
+    <div id="settings" hidden>
+      <label>Full HTTPS endpoint<input id="endpoint" type="url" autocomplete="off" spellcheck="false"></label>
+      <label id="modelLabel">Model ID<input id="modelId" autocomplete="off" spellcheck="false"></label>
+      <label>API key or delegated access token<input id="token" type="password" autocomplete="off" spellcheck="false"></label>
+      <p class="small">Use a credential for this destination only. The launcher forwards it to the selected provider and does not save it. Never paste a password or a browser cookie.</p>
+    </div>
+  </div>
+  <h3>Prompt preview</h3><p class="small">Only the method, trial count, percentages and number of known outcomes appear below. No dollar amounts, uploaded rows, file names or year labels.</p>
+  <pre id="preview"></pre><button class="link" id="copy">Copy prompt</button>
+  <div id="approval" hidden>
+    <p class="notice" id="recipient"></p>
+    <label class="consent"><input type="checkbox" id="consent">I approved this endpoint and summary for sharing. Provider retention and charges may apply.</label>
+    <button class="primary" id="send" disabled>Send summary once</button>
+  </div>
+  <div id="sendStatus" role="status"></div><div id="answer" hidden></div>
+</dialog>
+<script>
+"use strict";
+const SAMPLE = {"ldf": {"ldf": "accident_year,reported_incurred,reported_count,loss_ldf,count_ldf,actual_ultimate\n2022,310000,14,1.03,1.005,\n2023,265000,12,1.06,1.01,\n2024,290000,13,1.11,1.02,\n2025,180000,11,1.25,1.05,\n2026,120000,10,1.60,1.18,\n"}, "schedule": "age,loss_ldf,count_ldf\n12,1.60,1.18\n24,1.25,1.05\n36,1.11,1.02\n48,1.06,1.01\n60,1.03,1.005\n", "scheduleAccount": "accident_year,age,reported_incurred,reported_count,actual_ultimate\n2022,60,310000,14,\n2023,48,265000,12,\n2024,36,290000,13,\n2025,24,180000,11,\n2026,12,120000,10,\n", "triangle": {"incurred": "accident_year,12,24,36,48,60,72,84,96,108,120\n2016,28710633.19,36619617.01,41132162.34,44380122.71,45138567.29,45380433.66,46053336.1,46279788.65,46279206.82,46409124.54\n2017,32806765.22,36674908.08,43504136.29,45672813.83,47103199.65,47716993.21,48002273.37,47590991.29,47693842.52,\n2018,27796611.62,33705867.95,37322768.38,39444785.52,40446305.65,41596700.76,41097266.64,41238848.47,,\n2019,27417220.13,34671789.29,38598346.56,39874626.91,41043578.3,40957591.68,41583243.81,,,\n2020,26161519.58,34324675.25,37522472.9,39882597.25,41277824.94,41863872.03,,,,\n2021,28775815.53,36031427.24,39764620.19,42202481.92,42877290.45,,,,,\n2022,22394051.37,30228943.89,34788568.44,38066677.15,,,,,,\n2023,26027763.59,34707049.14,38873338.99,,,,,,,\n2024,33151387.28,41847785.7,,,,,,,,\n2025,26851784.52,,,,,,,,,\n", "reported": "accident_year,12,24,36,48,60,72,84,96,108,120\n2016,1394.0,1574.0,1628.0,1646.0,1659.0,1665.0,1668.0,1669.0,1669.0,1670.0\n2017,1444.0,1609.0,1662.0,1679.0,1682.0,1687.0,1689.0,1690.0,1690.0,\n2018,1472.0,1624.0,1673.0,1692.0,1696.0,1701.0,1701.0,1701.0,,\n2019,1428.0,1592.0,1645.0,1660.0,1670.0,1672.0,1674.0,,,\n2020,1458.0,1637.0,1679.0,1691.0,1700.0,1706.0,,,,\n2021,1495.0,1665.0,1712.0,1735.0,1739.0,,,,,\n2022,1416.0,1579.0,1618.0,1634.0,,,,,,\n2023,1391.0,1563.0,1623.0,,,,,,,\n2024,1422.0,1595.0,,,,,,,,\n2025,1382.0,,,,,,,,,\n", "open": "accident_year,12,24,36,48,60,72,84,96,108,120\n2016,619.0,453.0,295.0,164.0,105.0,58.0,37.0,28.0,19.0,10.0\n2017,667.0,500.0,311.0,182.0,91.0,62.0,42.0,24.0,16.0,\n2018,664.0,431.0,268.0,152.0,83.0,49.0,32.0,11.0,,\n2019,628.0,477.0,294.0,156.0,83.0,49.0,29.0,,,\n2020,659.0,498.0,307.0,175.0,111.0,62.0,,,,\n2021,671.0,485.0,298.0,179.0,89.0,,,,,\n2022,625.0,457.0,268.0,165.0,,,,,,\n2023,611.0,432.0,297.0,,,,,,,\n2024,648.0,470.0,,,,,,,,\n2025,625.0,,,,,,,,,\n", "exposure": "accident_year,exposure\n2016,33500.0\n2017,33500.0\n2018,33500.0\n2019,33500.0\n2020,33500.0\n2021,33500.0\n2022,33500.0\n2023,33500.0\n2024,33500.0\n2025,33500.0\n", "account": "accident_year,age,reported_incurred,reported_count,open_count,exposure,case_reserve\n2021,60,135227.5,9,0,200.0,0.0\n2022,48,231664.17,16,1,200.0,4997.36\n2023,36,865662.44,13,4,200.0,26003.01\n2024,24,961348.08,9,2,200.0,28370.92\n2025,12,79385.27,5,3,200.0,69369.89\n"}};
+const PROMPT = "Explain this loss development simulation in plain English in under 150 words. Compare the account method with plain LDF. simulatedWinsPct counts strictly smaller absolute account errors as a percentage of all trials. Each error percentage divides total absolute account error by total simulated ultimate loss. observedYears counts years with known outcomes. Mention assumptions, ties and limitations. Simulation alone cannot establish accuracy on real accounts. Use only the supplied summary. Do not request raw data or recommend a reserve.";
+// Offline counterpart of src/ldf/account_level_ldf.py. Keep the two in sync with test_desktop_engine.py.
+const LDF = (() => {
+  "use strict";
+
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  function finite(...values) {
+    check(values.every(Number.isFinite), "Expected finite numbers. Check missing values and units.");
+  }
+
+  function counts(year, reported, open) {
+    check(0 <= open && open <= reported, year + " requires 0 <= open count <= reported count");
+  }
+
+  // Python's :g formatting in diagnostic messages uses six significant digits.
+  function diagnostic(value) {
+    const rounded = Number(value.toPrecision(6));
+    if (rounded === 0 || (rounded >= 1e-4 && rounded < 1e6)) return String(rounded);
+    return rounded.toExponential().replace(/e([+-])(\d)$/, "e$10$2");
+  }
+
+  const whole = {maximumFractionDigits: 0, roundingMode: "halfEven"};
+  const fourPlaces = new Intl.NumberFormat("en-US", {
+    minimumFractionDigits: 4, maximumFractionDigits: 4, useGrouping: false, roundingMode: "halfEven"
+  });
+
+  // Match Python's compensated sum for volume-weighted links and account totals.
+  function sum(values) {
+    let total = 0, error = 0;
+    for (const value of values) {
+      const next = total + value;
+      error += Math.abs(total) >= Math.abs(value) ? total - next + value : value - next + total;
+      total = next;
+    }
+    return total + error;
+  }
+
+  function cumulative(ages, years, field, tail, label) {
+    const factors = Array(ages.length).fill(tail);
+    let product = 1;
+    for (let k = ages.length - 2; k >= 0; --k) {
+      const paired = years.slice(0, years.length - k - 1);
+      const base = sum(paired.map(y => y[field][k]));
+      check(base > 0, "Undefined " + label + " link at age " + ages[k] + " (nonpositive base)");
+      product *= sum(paired.map(y => y[field][k + 1])) / base;
+      factors[k] = product * tail;
+    }
+    finite(...factors);
+    return factors;
+  }
+
+  const tailCaution = "At 120 months (10 years) or later, few portfolio open claims make development " +
+    "uncertain. Use affected account LDFs with caution. Review the tail and open files.";
+
+  function lookup({ages, by_age}, age) {
+    check(Number.isInteger(age) && age >= ages[0],
+      "Use a whole month at or above the first age " + ages[0]);
+    let k = 0;
+    while (k + 1 < ages.length && age > ages[k]) ++k;
+    const upper = ages[k], right = by_age[upper];
+    if (age >= upper) return {k, factors: right};
+
+    // Split the observed link geometrically. Open development and counts vary linearly.
+    const lower = ages[k - 1], left = by_age[lower];
+    const weight = (age - lower) / (upper - lower);
+    const linear = (a, b) => a + weight * (b - a);
+    const factor = (a, b) => {
+      check(a > 0 && b > 0, "Age " + age + " requires positive bracketing factors");
+      return b * Math.pow(a / b, 1 - weight);
+    };
+    const count_factor = factor(left.count_factor, right.count_factor);
+    return {
+      k, linear,
+      factors: {
+        loss_factor: factor(left.loss_factor, right.loss_factor),
+        count_factor, reported_share: 1 / count_factor,
+        open_development: linear(left.open_development, right.open_development),
+        incurred_rate: linear(left.incurred_rate, right.incurred_rate)
+      },
+      warning: "Age " + age + " interpolated between " + lower + " and " + upper +
+        " months using compounded links and linear open-claim development."
+    };
+  }
+
+  function calibrate(ages, years, {
+    tail_incurred = 1, tail_count = 1, closed_load = 0, late_relativity = 1, minimum_support = 10,
+    sparse_method = "same_age"
+  } = {}) {
+    check(["same_age", "pooled"].includes(sparse_method), "Choose same_age or pooled for sparse_method");
+    finite(tail_incurred, tail_count, closed_load, late_relativity, minimum_support);
+    check(tail_incurred > 0 && tail_count >= 1 && late_relativity >= 0 && minimum_support >= 0,
+      "Invalid tail, late-report relativity or minimum support");
+    check(Array.isArray(ages) && Array.isArray(years) && ages.length && years.length >= ages.length,
+      "Need at least one age and at least as many years as ages");
+    ages = ages.slice();
+    for (const labels of [ages, years.map(y => y?.year)]) {
+      check(labels.every((v, i) => Number.isInteger(v) && (!i || v > labels[i - 1])),
+        "Years and ages must be strictly increasing whole numbers");
+    }
+    years.forEach((y, i) => {
+      const size = Math.min(ages.length, years.length - i);
+      for (const row of [y.incurred, y.reported, y.open]) {
+        check(Array.isArray(row) && row.length === size,
+          "Expected " + size + " observed cells in each triangle for " + y.year);
+        finite(...row);
+      }
+      y.reported.forEach((n, k) => counts(y.year, n, y.open[k]));
+      check((y.exposure == null) === (years[0].exposure == null),
+        "Provide portfolio exposure for all years or none");
+      if (y.exposure != null) {
+        finite(y.exposure);
+        check(y.exposure > 0, "Portfolio exposure must be positive for " + y.year);
+      }
+    });
+
+    const loss = cumulative(ages, years, "incurred", tail_incurred, "incurred");
+    const count = cumulative(ages, years, "reported", tail_count, "reported count");
+    const warnings = [], by_year = {}, by_age = {};
+    const lastLink = loss[ages.length - 2];
+    if (tail_incurred === 1 && lastLink > 1.005) {
+      warnings.push("Last incurred link is " + fourPlaces.format(lastLink) + ". A tail factor may be needed.");
+    }
+    const projected = years.map(y => {
+      const k = y.incurred.length - 1;
+      const amount = y.incurred[k] * loss[k], claims = y.reported[k] * count[k];
+      finite(amount, claims);
+      check(claims > 0, "No ultimate claims to estimate severity for " + y.year);
+      const frequency = y.exposure == null ? null : claims / y.exposure;
+      if (frequency != null) finite(frequency);
+      by_year[y.year] = {severity: amount / claims, frequency, reported: y.reported.slice()};
+      return {amount, claims};
+    });
+
+    // Fit the signed balance after closed and late claims.
+    const denominators = [], carried = [];
+    let previousLate = 1;
+    ages.forEach((age, k) => {
+      check(count[k] > 0, "Nonpositive count factor at age " + age);
+      const share = 1 / count[k], late = (1 - share) * late_relativity;
+      check(share <= 1 + 1e-12 && late <= 1 && late <= previousLate + 1e-12,
+        "Inconsistent reported or late share at age " + age);
+      previousLate = late;
+      let development = 0, closedCost = 0, lateCost = 0, denominator = 0, opens = 0;
+      let incurredBase = 0;
+      for (let i = 0; i < years.length - k; ++i) {
+        const y = years[i], severity = by_year[y.year].severity;
+        development += projected[i].amount - y.incurred[k];
+        closedCost += severity * (y.reported[k] - y.open[k]);
+        lateCost += severity * (projected[i].claims - y.reported[k]);
+        denominator += severity * y.open[k];
+        incurredBase += Math.max(y.incurred[k], 0);
+        opens += y.open[k];
+      }
+      const balance = development - closed_load * closedCost - late_relativity * lateCost;
+      denominators.push(denominator);
+      carried.push(opens ? balance : 0);
+      let start = k, pooled = opens, d = 0, incurred_rate = 0;
+      const thin = k > 0 && sparse_method === "same_age" && (opens < minimum_support || !opens);
+      if (thin) {
+        const prefix = "Age " + age + " has " + diagnostic(opens) + " portfolio open " +
+          (opens === 1 ? "claim. " : "claims. ");
+        if (incurredBase > 0) {
+          const weight = denominator > 0 && minimum_support > 0 ? opens / minimum_support : 0;
+          d = denominator > 0 ? weight * balance / denominator : 0;
+          incurred_rate = (1 - weight) * balance / incurredBase;
+          warnings.push(prefix + "Same-age allocation uses " + diagnostic(100 * weight) +
+            "% on open claims and the rest on positive incurred.");
+        } else if (denominator > 0) {
+          d = balance / denominator;
+          warnings.push(prefix + "No positive incurred. Using open claims only.");
+        } else {
+          warnings.push(prefix + "Residual " + balance.toLocaleString("en-US", whole) +
+            " unallocated. No positive base.");
+        }
+      } else {
+        while (start && pooled < minimum_support) pooled += by_age[ages[--start]].support;
+        const base = sum(denominators.slice(start));
+        d = base > 0 ? sum(carried.slice(start)) / base : 0;
+      }
+      const residual = balance - d * denominator - incurred_rate * incurredBase;
+      finite(share, d, incurred_rate, residual, pooled);
+      by_age[age] = {
+        loss_factor: loss[k], count_factor: count[k], reported_share: share, open_development: d,
+        support: opens, pooled_support: pooled, pool_start: ages[start], residual, incurred_rate
+      };
+      if (age >= 120 && opens < Math.max(10, minimum_support) && !warnings.includes(tailCaution))
+        warnings.push(tailCaution);
+      if (k === 0 && opens < minimum_support) warnings.push("Age " + age + " has only " +
+        diagnostic(opens) + " open " + (opens === 1 ? "claim" : "claims") +
+        ", below the minimum of " + diagnostic(minimum_support) +
+        ". There is no earlier age to pool with. Use the estimate with caution.");
+      if (start < k) warnings.push("Age " + age + " pooled from age " + ages[start] +
+        " (" + diagnostic(pooled) + " open claims)");
+      if (!opens && !thin) warnings.push("Age " + age + " has no open claims. Residual " +
+        residual.toLocaleString("en-US", whole) + " unallocated.");
+      if (d < 0) warnings.push("Age " + age + " has negative open development " +
+        fourPlaces.format(d) + " at r=" + diagnostic(late_relativity));
+    });
+
+    const profile = {ages, by_age, by_year, closed_load, late_relativity, minimum_support, sparse_method, warnings};
+    profile.at_age = age => lookup(profile, age).factors;
+    profile.link_ratios = (start, end) => {
+      check(ages[0] <= start && start < end && end <= ages[ages.length - 1],
+        "Choose two increasing ages within the observed range");
+      const a = profile.at_age(start), b = profile.at_age(end);
+      check(a.loss_factor > 0 && b.loss_factor > 0, "Link ratios require positive loss factors");
+      return [a.loss_factor / b.loss_factor, a.count_factor / b.count_factor];
+    };
+    return profile;
+  }
+
+  function reserveRule(settings) {
+    check(settings && typeof settings === "object" && !Array.isArray(settings),
+      "Supply reserve settings as a percentage or amount per open claim");
+    const {percent = 0, per_open = 0, through_age = null} = settings;
+    finite(percent, per_open);
+    check(!percent || !per_open, "Choose either a reserve percentage or an amount per open claim");
+    check(percent >= -100, "Reserve adjustment cannot reduce booked reserves by more than 100%");
+    check(through_age == null || (Number.isInteger(through_age) && through_age > 0),
+      "Reserve adjustment age must be a positive whole number of months");
+    const active = !!(percent || per_open);
+
+    function amount({year, age, incurred, open, case_reserve}) {
+      if (case_reserve != null) {
+        finite(case_reserve);
+        check(case_reserve >= 0 && case_reserve <= Math.max(incurred, 0),
+          year + " case reserve must be nonnegative and within incurred");
+        check(!case_reserve || open, year + " has a case reserve but no open claims");
+      }
+      if (!active || !open || (through_age != null && age > through_age)) return 0;
+      check(case_reserve != null || (!percent && per_open >= 0),
+        year + " needs a booked case reserve for this adjustment");
+      let change = percent ? case_reserve * (percent / 100) : per_open * open;
+      if (!percent && case_reserve != null && change < -case_reserve) {
+        check(-change - case_reserve <= 1e-9, year + " reserve reduction exceeds the booked case reserve");
+        change = -case_reserve;
+      }
+      finite(change);
+      return change;
+    }
+    return {active, amount};
+  }
+
+  function withFactors(row) {
+    return {
+      ...row, reserve_impact: row.ultimate_loss - row.base_ultimate_loss,
+      loss_factor: row.incurred > 0 ? row.ultimate_loss / row.incurred : null,
+      count_factor: row.reported > 0 ? row.ultimate_count / row.reported : null
+    };
+  }
+
+  function estimate(profile, rows, {credibility = 10, policy_year = false, reserve_adjustment = {}} = {}) {
+    const rule = reserveRule(reserve_adjustment);
+    check(Array.isArray(rows) && rows.length && rows.length <= 10,
+      "Supply one to ten years of account history");
+    check(new Set(rows.map(r => r?.year)).size === rows.length, "Duplicate account year");
+    finite(credibility);
+    check(credibility >= 0, "Credibility constant must be nonnegative");
+
+    const warnings = profile.warnings.slice(), last = profile.ages[profile.ages.length - 1];
+    const hasExposure = rows[0]?.exposure != null;
+    let useExposure = false, reported = 0, expected = 0, portfolioReports = 0;
+    const prepared = rows.map(row => {
+      check(Number.isInteger(row?.year) && Number.isInteger(row.age),
+        "Year and age must be whole numbers");
+      finite(row.incurred, row.reported, row.open);
+      counts(row.year, row.reported, row.open);
+      check((row.exposure != null) === hasExposure, "Provide account exposure for all years or none");
+      if (row.exposure != null) {
+        finite(row.exposure);
+        check(row.exposure >= 0, "Negative account exposure for " + row.year);
+      }
+      const origin = profile.by_year[row.year];
+      check(origin, "Year " + row.year + " is absent from the portfolio");
+      const {k, factors, linear, warning} = lookup(profile, row.age);
+      if (row.age > last) warnings.push("Age " + row.age + " exceeds the last age. Using age " +
+        last + " and the tail.");
+      if (warning) warnings.push(warning);
+      if (row.age >= 120 && profile.ages.slice(linear ? k - 1 : k, k + 1).some(
+        age => profile.by_age[age].support < Math.max(10, profile.minimum_support)
+      )) warnings.push(tailCaution);
+      const reports = origin.reported;
+      portfolioReports += linear && k < reports.length
+        ? linear(reports[k - 1], reports[k]) : reports[Math.min(k, reports.length - 1)];
+      let prior = 1;
+      if (hasExposure && origin.frequency != null) {
+        useExposure = true;
+        prior = row.exposure * origin.frequency;
+      }
+      reported += row.reported;
+      expected += prior * factors.reported_share;
+      return {row, factors, severity: origin.severity, prior};
+    });
+
+    const K = useExposure ? credibility : 0;
+    finite(reported + K, expected + K);
+    check(expected + K !== 0, "Zero expected reports require positive credibility constant K");
+    const scale = (reported + K) / (expected + K);
+    if (!useExposure) {
+      if (hasExposure) warnings.push("Portfolio has no exposure. Pooled the account's years.");
+      if (!reported) warnings.push("No exposure and no reported claims. Unreported count is zero.");
+    }
+
+    const results = prepared.map(({row, factors: f, severity, prior}) => {
+      const missing = scale * prior * (1 - f.reported_share);
+      const opened = f.open_development * severity * row.open;
+      const incurred_development = f.incurred_rate * Math.max(row.incurred, 0);
+      const closed = profile.closed_load * severity * (row.reported - row.open);
+      const late = profile.late_relativity * severity * missing;
+      const base = row.incurred + (opened + closed + late + incurred_development);
+      const adjustment = rule.amount(row);
+      const raw = base + adjustment;
+      const benchmark = row.incurred + (f.loss_factor - 1) * row.incurred;
+      finite(raw, benchmark, missing);
+      if (raw < 0) warnings.push("Ultimate loss floored at zero for " + row.year);
+      return withFactors({
+        year: row.year, age: row.age, incurred: row.incurred, reported: row.reported,
+        ultimate_loss: Math.max(raw, 0), ultimate_count: row.reported + Math.max(missing, 0),
+        portfolio_loss: Math.max(benchmark, 0), base_ultimate_loss: Math.max(base, 0),
+        reserve_adjustment: adjustment, open_development: opened, closed_development: closed, incurred_development,
+        unreported: late, unreported_count: missing, portfolio_loss_factor: f.loss_factor,
+        portfolio_count_factor: f.count_factor, floored: raw < 0
+      });
+    });
+
+    const totals = {reported};
+    for (const key of ["incurred", "ultimate_loss", "ultimate_count", "portfolio_loss",
+                       "base_ultimate_loss", "reserve_adjustment"]) {
+      totals[key] = sum(results.map(row => row[key]));
+    }
+    finite(...Object.values(totals));
+    if (rule.active && !results.some(row => row.reserve_adjustment)) {
+      warnings.push("No eligible open claim amount for the selected reserve adjustment.");
+    }
+    if (policy_year) warnings.push("Policy years treated as accident years. Exposure timing may differ.");
+    if (portfolioReports > 0 && reported / portfolioReports > 0.2) {
+      const share = 100 * (reported / portfolioReports);
+      warnings.push("Account holds " + share.toLocaleString("en-US", {...whole, useGrouping: false}) +
+        "% of portfolio reports in these cells. Calibration partly reflects its own experience.");
+    }
+    const mode = useExposure ? "with exposure" : "without exposure";
+    return {rows: results, totals: withFactors(totals), mode, warnings: [...new Set(warnings)]};
+  }
+
+  return {calibrate, estimate};
+})();
+
+
+function calc(rows, outside, trend, K) {
+  const errors = [], bad = (c, m) => { if (c) errors.push(m); return c; };
+  bad(!rows.length, 'Enter at least one accident year.');
+  bad(new Set(rows.map(r => r.year)).size !== rows.length, 'Each accident year must appear once.');
+  for (const r of rows) {
+    if (bad(!Number.isInteger(r.year), 'Every row needs an accident year.')) continue;
+    if (bad(![r.I, r.n, r.f, r.g].every(Number.isFinite), `${r.year}: fill in all four numbers.`)) continue;
+    bad(r.I < 0 || r.n < 0, `${r.year}: incurred and reported claims cannot be negative.`);
+    bad(r.f <= 0 || r.g <= 0, `${r.year}: LDFs must be above zero.`);
+    bad(r.I > 0 && r.n === 0, `${r.year}: incurred needs at least one reported claim.`);
+  }
+  bad(outside !== null && !(Number.isFinite(outside) && outside > 0), 'Outside severity must be above zero, or blank.');
+  bad(!(Number.isFinite(trend) && trend > -1), 'Severity trend must be above -100%.');
+  bad(!(Number.isFinite(K) && K > 0), 'The credibility constant must be above zero.');
+  if (errors.length) return { errors: [...new Set(errors)] };
+  const sum = f => rows.reduce((t, r) => t + f(r), 0), last = Math.max(...rows.map(r => r.year));
+  const level = r => (1 + trend) ** (r.year - last), N = r => r.n * r.g;
+  const D = sum(r => N(r) / r.f), own = D > 0 ? sum(r => r.I) / sum(r => N(r) / r.f * level(r)) : null;
+  const Z = own === null ? 0 : outside === null ? 1 : D / (D + K);
+  const S = own === null ? outside ?? 0 : outside === null ? own : Z * own + (1 - Z) * outside;
+  const years = rows.map(r => ({ year: r.year, claims: N(r), severity: S * level(r), ultimate: Math.max(0, r.I + N(r) * S * level(r) * (1 - 1 / r.f)), ldf: r.I * r.f }));
+  const notes = [], none = rows.filter(r => r.n === 0).map(r => r.year);
+  if (outside === null && rows.length === 1) notes.push('One year with no outside severity gives the LDF answer. Add a severity or more years.');
+  if (none.length) notes.push(`No reported claims in ${none.join(', ')}: the ultimate is zero there. Use an exposure-based estimate for late-reported claims.`);
+  return { errors, notes, years, own, Z, S, ultimate: years.reduce((t, y) => t + y.ultimate, 0), ldf: years.reduce((t, y) => t + y.ldf, 0) };
+}
+
+// Convert local CSVs or spreadsheet pastes to the same account rows for either calculator.
+const Inputs = (() => {
+  "use strict";
+
+  function check(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  function csv(text, label = "Table", maxRows = 500, maxColumns = 241) {
+    check(typeof text === "string" && text.trim(), label + " is missing or empty.");
+    check(text.length <= 5 * 1024 * 1024, label + " is too large. Use at most 5 MB.");
+    text = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n") + "\n";
+    const separator = text.trimStart().split("\n", 1)[0].includes("\t") ? "\t" : ",";
+    const lines = [];
+    let row = [], value = "", quoted = false, closed = false;
+    for (let i = 0; i < text.length; ++i) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') value += c;
+        else if (text[i + 1] === '"') { ++i; value += '"'; }
+        else { quoted = false; closed = true; }
+      } else if (c === separator || c === "\n") {
+        check(row.length < maxColumns, label + " exceeds " + maxColumns + " columns including the year.");
+        row.push(value.trim());
+        value = "";
+        closed = false;
+        if (c === "\n") {
+          if (row.some(Boolean)) {
+            check(lines.length <= maxRows, label + " exceeds " + maxRows + " data rows.");
+            check(!lines.length || row.length === lines[0].length,
+              label + " row " + (lines.length + 1) + " has the wrong width. Keep trailing blanks and quote commas.");
+            lines.push(row);
+          }
+          row = [];
+        }
+      } else if (c === '"' && !value && !closed) quoted = true;
+      else {
+        check(c !== '"' && !closed, label + " has invalid quotation marks.");
+        value += c;
+      }
+    }
+    check(!quoted, label + " has an unclosed quote.");
+    check(lines.length >= 2, label + " needs a header and at least one data row.");
+    lines[0] = lines[0].map(cell => cell.toLowerCase());
+    check(lines[0].every(Boolean) && new Set(lines[0]).size === lines[0].length,
+      label + " has a blank or duplicate header.");
+    return lines;
+  }
+
+  const aliases = new Map([
+    ["accident_year", "year"], ["reported_incurred", "incurred"], ["reported_count", "reported"],
+    ["open_count", "open"], ["actual_ultimate", "actual"]
+  ]);
+  const numeric = /^[+-]?(?:(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+  function number(text, label, integer = false) {
+    const n = Number(text.replace(/,/g, ""));
+    check(numeric.test(text) && n >= 0 && n <= Number.MAX_SAFE_INTEGER,
+      "Enter a nonnegative number for " + label + ".");
+    check(!integer || Number.isSafeInteger(n), "Use a whole number for " + label + ".");
+    return n;
+  }
+
+  function yearLabel(n) {
+    check(n >= 1 && n <= 9999, "Use years between 1 and 9999.");
+    return n;
+  }
+
+  function table(text, label) {
+    const [header, ...lines] = csv(text, label);
+    const keys = header.map(k => aliases.get(k) ?? k);
+    check(new Set(keys).size === keys.length, label + " has duplicate columns.");
+    return {label, keys, lines};
+  }
+
+  function records({label, keys, lines}, required, optional = []) {
+    for (const name of required) check(keys.includes(name), label + " needs the " + name + " column.");
+    const allowed = [...required, ...optional];
+    check(keys.every(key => allowed.includes(key)), label + " has unexpected columns. Check the template.");
+    return lines.map((line, i) => Object.fromEntries(allowed.map(key => {
+      const value = line[keys.indexOf(key)];
+      if (!value && optional.includes(key)) return [key, null];
+      const field = label + " row " + (i + 2) + ", " + key;
+      const n = number(value, field, ["year", "age", "reported", "open"].includes(key));
+      if (key === "year") yearLabel(n);
+      if (key === "age") check(n > 0, field + " must be positive.");
+      return [key, n];
+    })));
+  }
+
+  function account(data, mode) {
+    check(data.lines.length <= 10, "Use at most ten account years.");
+    const required = ["year", "incurred", "reported"];
+    const optional = ["exposure", "actual", "case_reserve"];
+    if (mode === "combined") required.push("loss_ldf", "count_ldf");
+    (mode === "combined" ? optional : required).push("age");
+    (mode === "triangle" ? required : optional).push("open");
+    const rows = records(data, required, optional);
+    check(new Set(rows.map(r => r.year)).size === rows.length, "Duplicate account year.");
+    for (const r of rows) {
+      check(r.reported || !r.incurred, r.year + " has incurred losses but no reported claims.");
+      check(r.open === null || r.open <= r.reported, r.year + " has more open than reported claims.");
+      check((r.exposure === null) === (rows[0].exposure === null), "Supply account exposure for all years or none.");
+      check(r.case_reserve === null || (r.case_reserve <= r.incurred && (!r.case_reserve || r.open !== 0)),
+        "Check the case reserve for " + r.year + ".");
+      delete r.case_reserve; // Accepted for compatibility with the desktop CSV. Already included in incurred.
+    }
+    return rows;
+  }
+
+  function factors({loss_ldf, count_ldf}, label) {
+    check(Number.isFinite(loss_ldf) && loss_ldf > 0, label + " needs a positive loss LDF.");
+    check(Number.isFinite(count_ldf) && count_ldf >= 1, label + " needs a count LDF of at least 1.");
+    return {loss_ldf, count_ldf};
+  }
+
+  function syntheticAccount(schedule, {simReports, outside, trend = 0}) {
+    check(Number.isSafeInteger(simReports) && simReports > 0 && Number.isFinite(outside) && outside > 0,
+      "For a schedule without account data, enter positive outside severity and a positive whole number of simulated reports.");
+    check(Number.isFinite(trend) && trend > -1, "Use an annual severity trend above −100%.");
+    const ages = [...schedule.keys()].sort((a, b) => a - b).slice(0, 10);
+    const rows = ages.map((age, i) => {
+      const {loss_ldf, count_ldf} = schedule.get(age);
+      const incurred = simReports * count_ldf * outside / (loss_ldf * (1 + trend) ** i);
+      check(Number.isFinite(incurred) && incurred > 0 && incurred <= Number.MAX_SAFE_INTEGER,
+        "Simulated incurred loss is out of range. Check severity, reports, trend and LDFs.");
+      return {
+        year: 10 - i, age, incurred, reported: simReports, open: null, exposure: null,
+        loss_ldf, count_ldf, actual: null
+      };
+    });
+    const warning = "Synthetic account from the first " + rows.length + " ages in the LDF schedule. " +
+      "Year 10 is the newest index. Each age uses the same assumed report count. " +
+      "Incurred losses are derived from the LDFs and trended outside severity, so agreement is by construction.";
+    return {profile: null, rows, warnings: [warning], synthetic: true};
+  }
+
+  function fromLdfs(files, options) {
+    const data = table(files.ldf, "LDF table");
+    if (data.keys.includes("year")) {
+      check(!files.account?.trim(), "Use the combined LDF rows alone, or a schedule and a separate account.");
+      const rows = account(data, "combined");
+      for (const row of rows) factors(row, row.year);
+      return {profile: null, rows, warnings: []};
+    }
+    const schedule = new Map();
+    for (const r of records(data, ["age", "loss_ldf", "count_ldf"])) {
+      check(!schedule.has(r.age), "Duplicate LDF age " + r.age + ".");
+      schedule.set(r.age, factors(r, "Age " + r.age));
+    }
+    if (!files.account?.trim()) return syntheticAccount(schedule, options);
+    const rows = account(table(files.account, "Account for LDF schedule"), "schedule").map(r => {
+      check(schedule.has(r.age), "Missing LDFs for age " + r.age + " months.");
+      return {...r, ...schedule.get(r.age)};
+    });
+    return {profile: null, rows, warnings: []};
+  }
+
+  function portfolio(files) {
+    const triangles = ["incurred", "reported", "open"].map(key => table(files[key], key + " triangle"));
+    const {keys, lines} = triangles[0];
+    check(keys[0] === "year" && keys.length >= 2, "Start the triangles with accident_year and development months.");
+    const ages = keys.slice(1).map(k => number(k, "development month", true));
+    check(ages[0] > 0, "Development months must be positive.");
+    for (const t of triangles) {
+      check(t.keys.join("\t") === keys.join("\t") && t.lines.length === lines.length,
+        "All triangles must have the same age columns and accident years.");
+    }
+    const exposures = files.exposure?.trim()
+      ? records(table(files.exposure, "Portfolio exposure"), ["year", "exposure"]) : null;
+    check(!exposures || exposures.length === lines.length, "Portfolio exposure must cover every year.");
+    const years = lines.map(([label], i) => {
+      const year = yearLabel(number(label, "portfolio year", true));
+      check(!exposures || exposures[i].year === year, "Portfolio exposure year mismatch at " + year + ".");
+      const size = Math.min(ages.length, lines.length - i);
+      const [incurred, reported, open] = triangles.map((t, index) => {
+        const line = t.lines[i];
+        check(number(line[0], t.label + " year", true) === year, "Triangle year mismatch at " + year + ".");
+        check(!line.slice(size + 1).some(Boolean), "Leave future cells blank in the " + t.label + " for " + year + ".");
+        return line.slice(1, size + 1).map((cell, j) =>
+          number(cell, t.label + " in " + year + " at " + ages[j] + " months", index !== 0));
+      });
+      return {year, incurred, reported, open, exposure: exposures?.[i].exposure ?? null};
+    });
+    return {ages, years};
+  }
+
+  function parse(mode, files, options = {}) {
+    if (mode === "ldf") return fromLdfs(files, options);
+    check(mode === "triangle", "Choose triangles or LDFs.");
+    const {ages, years} = portfolio(files);
+    const profile = LDF.calibrate(ages, years, {
+      tail_incurred: options.tailLoss, tail_count: options.tailCount
+    });
+    const warnings = [];
+    let rows;
+    if (files.account?.trim()) {
+      rows = account(table(files.account, "Account"), "triangle");
+      if ((rows[0].exposure === null) !== (years[0].exposure === null)) {
+        warnings.push("Exposure is present on only one side. Using pooled counts without exposure.");
+        for (const row of rows) row.exposure = null;
+      }
+    } else {
+      warnings.push("No account supplied. Using the latest portfolio diagonal for the last " +
+        Math.min(years.length, 10) + " years. This in-sample comparison reuses the calibration data.");
+      rows = years.slice(-10).map(y => ({
+        year: y.year, age: ages[y.incurred.length - 1], incurred: y.incurred.at(-1),
+        reported: y.reported.at(-1), open: y.open.at(-1), exposure: y.exposure, actual: null
+      }));
+    }
+    for (const row of rows) {
+      check(profile.by_year[row.year], "Account year " + row.year + " is absent from the triangles.");
+      const f = profile.at_age(row.age);
+      Object.assign(row, factors({loss_ldf: f.loss_factor, count_ldf: f.count_factor}, row.year));
+    }
+    return {profile, rows, warnings};
+  }
+
+  return {csv, parse};
+})();
+
+// Synthetic accounts conditional on the supplied reported counts, ages and status mix.
+// LDF.estimate and calc are the original calculator engines, bundled at build time.
+const Simulation = (() => {
+  "use strict";
+  const defaults = {
+    trials: 2000, seed: 314159, sizeCV: 2, accountCV: 0.25, signal: 0.75, noise: 0, statusEffect: 0,
+    outside: null, credibility: 100, trend: 0, simReports: 10, tailLoss: 1, tailCount: 1
+  };
+  const total = (rows, fn) => rows.reduce((s, r) => s + fn(r), 0);
+  function requireValue(ok, message) {
+    if (!ok) throw new Error(message);
+  }
+  function validate(o) {
+    const range = (key, lo, hi, label, integer = false) => {
+      const v = o[key];
+      requireValue(Number.isFinite(v) && v >= lo && v <= hi && (!integer || Number.isInteger(v)),
+        label + " must be " + (integer ? "a whole number " : "") + "between " + lo + " and " + hi + ".");
+    };
+    range("trials", 100, 20000, "Trial count", true);
+    range("seed", 1, 2147483646, "Seed", true);
+    range("sizeCV", 0, 10, "Claim size CV");
+    range("accountCV", 0, 3, "Account severity CV");
+    range("signal", 0, 1, "Incurred signal");
+    range("noise", 0, 2, "Booking noise");
+    range("statusEffect", 0, 1, "Open mix effect");
+    range("trend", -0.99, 3, "Trend as a decimal");
+    range("simReports", 1, 1000000, "Assumed claims per age", true);
+    for (const [key, label] of [["outside", "Outside severity"], ["credibility", "Credibility"]]) {
+      if (key === "outside" && o[key] === null) continue;
+      requireValue(Number.isFinite(o[key]) && o[key] > 0, label + " must be positive.");
+    }
+  }
+
+  function openShare(profile, age) {
+    const {ages, by_year, by_age} = profile;
+    function share(i) {
+      const count = total(Object.values(by_year), y => y.reported[i] ?? 0);
+      return count ? by_age[ages[i]].support / count : 0;
+    }
+    const k = ages.findIndex(a => a >= age);
+    if (k < 0) return share(ages.length - 1);
+    if (!k || ages[k] === age) return share(k);
+    const weight = (age - ages[k-1]) / (ages[k] - ages[k-1]);
+    return (1 - weight) * share(k-1) + weight * share(k);
+  }
+
+  function randomStream(seed) {
+    // Park–Miller uniform draws on the open unit interval. No persisted state.
+    const uniform = () => (seed = seed * 48271 % 2147483647) / 2147483647;
+    const normal = () => Math.sqrt(-2 * Math.log(uniform())) * Math.cos(2 * Math.PI * uniform());
+    function poisson(mean) {
+      if (mean === 0) return 0;
+      if (mean >= 50) return Math.max(0, Math.round(mean + Math.sqrt(mean) * normal()));
+      const limit = Math.exp(-mean);
+      let product = 1, n = -1;
+      do { product *= uniform(); n++; } while (product > limit);
+      return n;
+    }
+    function multiplier(cv) {
+      const logVariance = Math.log1p(cv * cv);
+      return Math.exp(normal() * Math.sqrt(logVariance) - logVariance / 2);
+    }
+    return {poisson, multiplier};
+  }
+
+  function score(profile, rows, o) {
+    if (profile) {
+      const result = LDF.estimate(profile, rows);
+      return {
+        model: result.totals.ultimate_loss, plain: result.totals.portfolio_loss,
+        years: result.rows, warnings: result.warnings
+      };
+    }
+    const result = calc(rows.map(r => ({
+      year: r.year, I: r.incurred, n: r.reported, f: r.loss_ldf, g: r.count_ldf
+    })), o.outside, o.trend, o.credibility);
+    if (result.errors.length) throw new Error(result.errors.join(" "));
+    return {
+      model: result.ultimate, plain: result.ldf, warnings: result.notes,
+      severity: result.S, weight: result.Z,
+      years: result.years.map(y => ({
+        ultimate_loss: y.ultimate, portfolio_loss: y.ldf, severity: y.severity,
+        ultimate_count: y.claims
+      }))
+    };
+  }
+
+  function run(mode, files, options = {}) {
+    const o = {...defaults, ...options};
+    validate(o);
+    const {profile, rows, warnings, synthetic = false} = Inputs.parse(mode, files, o);
+    const last = Math.max(...rows.map(r => r.year));
+    requireValue(last - Math.min(...rows.map(r => r.year)) <= 100,
+      "Use account years within a 100-year span.");
+    const point = score(profile, rows, o);
+    const detail = rows.map((r, i) => {
+      const y = point.years[i];
+      // An outside assumption, when available, sets trial severity independently of the blend.
+      const center = profile ? profile.by_year[r.year].severity :
+        (o.outside ?? point.severity) * (1 + o.trend) ** (r.year - last);
+      requireValue(Number.isFinite(center) && center >= 0 && Number.isFinite(y.ultimate_loss) &&
+        Number.isFinite(y.portfolio_loss) && Number.isFinite(r.reported * r.count_ldf),
+        "Check severity, trends and factors for year " + r.year + ".");
+      // Optional status scenario: shift booked value with the account's open mix.
+      // The per-open shortfall is capped at 100% of ultimate cost.
+      const share = profile ? openShare(profile, r.age) : 0;
+      const ratio = r.count_ldf / r.loss_ldf;
+      const shift = share && r.reported ? o.statusEffect *
+        (share - r.open / r.reported) * Math.min(1, (1 - ratio) / share) : 0;
+      return {...r, ...y, center, bookedRatio: Math.max(0, ratio + shift)};
+    });
+    requireValue(detail.some(r => r.reported && r.center > 0),
+      "Simulating losses needs a positive claim count and severity. Check the account and severity inputs.");
+    const known = detail.filter(r => r.actual !== null);
+    const observed = known.length ? {
+      years: known.length, actual: total(known, r => r.actual),
+      model: total(known, r => r.ultimate_loss), plain: total(known, r => r.portfolio_loss),
+      modelMae: total(known, r => Math.abs(r.ultimate_loss - r.actual)) / known.length,
+      plainMae: total(known, r => Math.abs(r.portfolio_loss - r.actual)) / known.length
+    } : null;
+
+    const {poisson, multiplier} = randomStream(o.seed);
+    const draws = [];
+    let wins = 0, ties = 0, modelAbs = 0, plainAbs = 0, sumTruth = 0;
+    const simulated = rows.map(r => ({...r, actual: null}));
+    for (let k = 0; k < o.trials; k++) {
+      const shift = multiplier(o.accountCV);
+      let truth = 0;
+      detail.forEach((r, i) => {
+        const n = r.reported, f = r.loss_ldf, g = r.count_ldf;
+        const late = poisson(n * (g - 1));
+        // Match the first two moments of each group of independent claim amounts.
+        const loss = count => count ? count * r.center * shift * multiplier(o.sizeCV / Math.sqrt(count)) : 0;
+        const reportedLoss = loss(n);
+        truth += reportedLoss + loss(late);
+        const noise = multiplier(o.noise * Math.min(1, Math.abs(1 - 1/f)));
+        // A fully developed year is known. Else vary how closely booked incurred
+        // tracks eventual reported costs instead of the expected group cost.
+        simulated[i].incurred = f === 1 && g === 1 ? reportedLoss :
+          r.bookedRatio * noise * (o.signal * reportedLoss + (1 - o.signal) * n * r.center);
+      });
+      const {model, plain} = score(profile, simulated, o);
+      const a = Math.abs(truth - model), b = Math.abs(truth - plain);
+      if (Math.abs(a - b) <= 1e-10 * Math.max(1, truth, model, plain)) ties++;
+      else if (a < b) wins++;
+      modelAbs += a;
+      plainAbs += b;
+      sumTruth += truth;
+      draws.push({truth, model, plain});
+    }
+    requireValue(sumTruth > 0 && [sumTruth, modelAbs, plainAbs, point.model, point.plain].every(Number.isFinite),
+      "The simulation exceeded its numeric range. Check claim counts, amounts and factors.");
+    const pct = (a,b) => Math.round(a / b * 10000) / 100;
+    const summary = {
+      method: mode, trials: o.trials,
+      adjustmentPct: point.plain ? pct(point.model - point.plain, point.plain) : null,
+      simulatedWinsPct: pct(wins, o.trials), modelErrorPct: pct(modelAbs, sumTruth),
+      ldfErrorPct: pct(plainAbs, sumTruth), observedYears: known.length
+    };
+    requireValue(Object.values(summary).every(v => typeof v !== "number" || Number.isFinite(v)),
+      "The comparison is too large. Check your units.");
+    return {
+      model: point.model, plain: point.plain, weight: point.weight, severity: point.severity,
+      incurred: total(rows, r => r.incurred), rows: detail, draws, wins, ties, summary,
+      observed, synthetic, options: o, warnings: [...warnings, ...point.warnings]
+    };
+  }
+  return {run, defaults};
+})();
+
+const Results = (() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const set = (id,text) => { $(id).textContent = text; };
+  const fmt = (v,digits=0) => v.toLocaleString("en-US", {maximumFractionDigits:digits});
+  const money = v => (v < -0.5 ? "−" : "") + "$" + fmt(Math.abs(v));
+  const pct = v => fmt(v,2) + "%";
+  const signed = v => (v > 0 ? "+" : "") + money(v);
+  const by = (list,key) => list.map(d => Math.abs(d[key]-d.truth)).sort((a,b)=>a-b);
+  const at = (list,p) => list[Math.max(0,Math.ceil(p*list.length/100)-1)];
+  const row = (container,values,cell="td") => {
+    const tr = document.createElement("tr");
+    for (const value of values) {
+      const item = document.createElement(cell);
+      item.textContent = value;
+      tr.append(item);
+    }
+    container.append(tr);
+  };
+  function table(where,headers,rows) {
+    const t = document.createElement("table");
+    row(t.createTHead(),headers,"th");
+    const body = t.createTBody();
+    for (const values of rows) row(body,values);
+    where.replaceChildren(t);
+  }
+
+  // Each line is a separate empirical quantile curve. Full paired data stay in the CSV.
+  let series, name, percentile = 50;
+  function plot() {
+    const svg = $("chart"), w = svg.clientWidth, h = svg.clientHeight;
+    if (!w || !series) return;
+    const left = 66, right = w-14, base = h-27;
+    const top = Math.max(1,...series.map(s=>at(s,95)));
+    const step = 10 ** Math.floor(Math.log10(top/4));
+    const max = 4*step*Math.ceil(top/(4*step));
+    const x = p => left+(right-left)*p/95, y = v => base-(base-13)*v/max;
+    const compact = new Intl.NumberFormat("en-US",{notation:"compact",maximumSignificantDigits:3});
+    let body = "";
+    for (let i=0;i<=4;i++) {
+      const v=max*i/4;
+      body += '<path stroke="#e2eae9" d="M'+left+' '+y(v)+'H'+right+'"/><text text-anchor="end" x="'+
+        (left-10)+'" y="'+(y(v)+4)+'">$'+compact.format(v)+'</text>';
+    }
+    for (const p of [0,25,50,75,95]) {
+      body += '<text x="'+x(p)+'" y="'+(h-5)+'" text-anchor="middle">'+p+'%</text>';
+    }
+    const colors = ["#0c9077","#596bc1"];
+    series.forEach((s,j) => {
+      const d = Array.from({length:191},(_,i)=> (i ? "L":"M")+x(i/2)+" "+y(at(s,i/2))).join(" ");
+      body += '<path d="'+d+'V'+base+'H'+left+'Z" fill="'+colors[j]+'" opacity=".055"/>'+
+        '<path d="'+d+'" stroke="'+colors[j]+'" stroke-width="2.6" stroke-linejoin="round" fill="none"/>';
+    });
+    svg.innerHTML = body + '<g id="mark"></g>';
+    function show(p) {
+      percentile = Math.max(0,Math.min(95,Math.round(p)));
+      const u=x(percentile), a=at(series[0],percentile), b=at(series[1],percentile);
+      $("mark").innerHTML='<path stroke="#80959b" stroke-dasharray="4 3" d="M'+u+' 8V'+base+'"/>'+
+        [a,b].map((v,j)=>'<circle cx="'+u+'" cy="'+y(v)+'" r="4.5" fill="'+colors[j]+'" stroke="white" stroke-width="2"/>').join("");
+      const tip=$("tip");
+      tip.textContent="Percentile "+percentile+"\n"+name+"   "+money(a)+"\nPlain LDF   "+money(b);
+      tip.hidden=false;
+      tip.style.left=Math.max(0,u+tip.offsetWidth+12>w ? u-tip.offsetWidth-9 : u+9)+"px";
+    }
+    function hide() { $("mark").replaceChildren(); $("tip").hidden=true; }
+    hide();
+    svg.onpointermove=svg.onpointerdown=e=>show((e.clientX-svg.getBoundingClientRect().left-left)*95/(right-left));
+    svg.onpointerleave=$("plot").onblur=hide;
+    $("plot").onfocus=()=>show(percentile);
+    $("plot").onkeydown=e=>{
+      if (["ArrowRight","ArrowLeft"].includes(e.key)) {
+        e.preventDefault();
+        show(percentile+(e.key==="ArrowRight"?1:-1));
+      }
+    };
+  }
+  new ResizeObserver(plot).observe($("chart"));
+
+  function tab(id) {
+    document.querySelectorAll("[data-tab]").forEach(b=>{
+      $(b.dataset.tab).hidden=b.dataset.tab!==id;
+      b.setAttribute("aria-pressed",String(b.dataset.tab===id));
+    });
+    if (id==="performance") plot();
+  }
+  for (const b of document.querySelectorAll("[data-tab]")) b.onclick=()=>tab(b.dataset.tab);
+  $("seeActuals").onclick=()=>tab("history");
+
+  function draw(r,demo) {
+    const s=r.summary, triangles=s.method==="triangle", n=s.trials;
+    name=triangles?"Open claims":"LDF-only";
+    const source = demo ? "Demo data" : r.synthetic ? "Synthetic account" : "Imported data";
+    const years = r.rows.map(row=>row.year);
+    const range = Math.min(...years)===Math.max(...years) ? years[0] : Math.min(...years)+"–"+Math.max(...years);
+    const description = (triangles?"Triangles":"Industry LDFs")+" · "+(r.synthetic?years.length+" ages":range);
+    set("origin",source); set("description",description); set("runInfo","Seed "+r.options.seed);
+    set("dataset",source); set("sourceDetail",description);
+    set("methodTitle",name+" ultimate"); set("model",money(r.model));
+    set("development",signed(r.model-r.incurred)+" development");
+    set("plain",money(r.plain)); set("difference",signed(r.model-r.plain));
+    set("relative",s.adjustmentPct==null?"Zero comparison base":s.adjustmentPct===0?"Same as plain LDF":
+      pct(Math.abs(s.adjustmentPct))+(s.adjustmentPct>0?" above":" below")+" plain LDF");
+    const alert = r.warnings.find(t=>/Synthetic account|in-sample|No reported claims|One year with no outside/.test(t));
+    $("important").hidden=!r.warnings.length;
+    set("important",(alert || r.warnings[0])+"  See Calculation for all notes.");
+    set("trialCount",fmt(n)+" paired trials");
+    document.querySelector(".accountName").textContent=name;
+    series=[by(r.draws,"model"),by(r.draws,"plain")];
+    $("metrics").replaceChildren();
+    series.forEach((v,i)=>row($("metrics"),[i?"Plain LDF":name,money(at(v,50)),money(at(v,90)),
+      pct(i?s.ldfErrorPct:s.modelErrorPct)]));
+    const counts=[r.wins,r.ties,n-r.wins-r.ties];
+    $("wins").replaceChildren();
+    counts.forEach((v,i)=>{
+      $("splitBar").children[i].style.width=v/n*100+"%";
+      const span=document.createElement("span");
+      span.textContent=[name,"Ties","Plain LDF"][i]+" "+pct(100*v/n);
+      $("wins").append(span);
+    });
+    const baseline=triangles && r.options.statusEffect ?
+      "The open mix effect changes booked amounts with the account’s share of open claims." :
+      "The plain LDF matches average development by design. Try changing the signal or booking noise.";
+    set("meaning","Both forecasts use the same simulated accounts. "+baseline);
+    set("actualCount",s.observedYears);
+    set("formula",triangles?"The account estimate adds development on open claims, positive incurred losses and late reports, with a zero floor.":
+      "Severity used at the latest year’s level: "+money(r.severity)+" · "+pct(r.weight*100)+" account, "+pct((1-r.weight)*100)+" outside. Development = ultimate claims × severity × (1 − 1 / loss LDF).");
+    $("yearHead").replaceChildren(); $("yearBody").replaceChildren();
+    row($("yearHead"),["Year","Incurred","Reports","Loss LDF","Count LDF",name,"Plain LDF"],"th");
+    for(const y of r.rows) row($("yearBody"),[y.year,money(y.incurred),fmt(y.reported),fmt(y.loss_ldf,5),
+      fmt(y.count_ldf,5),money(y.ultimate_loss),money(y.portfolio_loss)]);
+    row($("yearBody"),["Total",money(r.incurred),"","","",money(r.model),money(r.plain)]);
+    if(triangles) {
+      table($("breakdown"),["Year","Age (mo)","Open","On open","On incurred","Late loss","Difference"],
+        r.rows.map(y=>[y.year,y.age,y.open,money(y.open_development),money(y.incurred_development),
+          money(y.unreported),signed(y.ultimate_loss-y.portfolio_loss)]));
+    } else {
+      table($("breakdown"),["Year","Ult. claims","Severity","Development","Difference"],
+        r.rows.map(y=>[y.year,fmt(y.ultimate_count,3),money(y.severity),signed(y.ultimate_loss-y.incurred),
+          signed(y.ultimate_loss-y.portfolio_loss)]));
+    }
+    $("warnings").replaceChildren();
+    for(const warning of r.warnings) {
+      const p=document.createElement("div"); p.className="notice"; p.textContent=warning; $("warnings").append(p);
+    }
+    const known=r.observed;
+    $("backtest").replaceChildren();
+    if (known) {
+      const view=document.createElement("div"); view.className="scroll";
+      table(view,["Year","Actual",name,"Plain LDF","Error · "+name,"Error · plain"],
+        r.rows.filter(y=>y.actual!=null).map(y=>[y.year,money(y.actual),money(y.ultimate_loss),
+          money(y.portfolio_loss),money(Math.abs(y.ultimate_loss-y.actual)),money(Math.abs(y.portfolio_loss-y.actual))]));
+      const p=document.createElement("p");
+      p.textContent="Mean absolute error over "+known.years+" known year(s): "+money(known.modelMae)+" for "+name+
+        " and "+money(known.plainMae)+" for plain LDF. These are year-level errors, separate from trial totals.";
+      $("backtest").append(p,view);
+    } else {
+      const p=document.createElement("p"); p.className="notice";
+      p.textContent="No known outcomes supplied. The simulation results do not measure historical accuracy.";
+      $("backtest").append(p);
+    }
+    plot();
+  }
+  return {draw,tab};
+})();
+
+const LOCAL_BRIDGE = false;
+const PINNED_GATEWAY = null;
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const modes = ["ldf","triangle"];
+  const demo = mode => ({
+    files: {...SAMPLE[mode]}, sample:true,
+    options:{...Simulation.defaults,...(mode==="ldf" ? {outside:25000,trend:0.03} : {})}
+  });
+  const data = {ldf:demo("ldf"), triangle:demo("triangle")};
+  const percentFields = ["trend","sizeCV","accountCV","signal","noise","statusEffect"];
+  const keys = Object.keys(Simulation.defaults);
+  let mode = "ldf", current, loading = false;
+
+  function sliders() {
+    for (const slider of document.querySelectorAll("input[type=range]")) {
+      slider.style.setProperty("--fill",slider.value*100/Number(slider.max)+"%");
+      slider.parentNode.querySelector("output").textContent=slider.value+"%";
+    }
+  }
+  function readControls() {
+    const values={};
+    for (const k of keys) {
+      if(k==="outside" && !$(k).value) values[k]=null;
+      else if(k==="trials") values[k]=Number($(k).value);
+      else values[k]=$(k).valueAsNumber / (percentFields.includes(k)?100:1);
+    }
+    return values;
+  }
+  function controls() {
+    const value=data[mode].options;
+    for (const k of keys) {
+      $(k).value=value[k]===null ? "" : percentFields.includes(k)?Number((value[k]*100).toFixed(8)):value[k];
+    }
+    for (const m of modes) $(m).setAttribute("aria-pressed",String(mode===m));
+    $("triangleOptions").hidden=mode==="ldf";
+    $("statusLabel").hidden=mode==="ldf";
+    $("ldfOptions").hidden=mode==="triangle";
+    $("reportsLabel").hidden=!current.synthetic;
+    sliders();
+  }
+  function markChanged(changed) {
+    $("stale").hidden=!changed; $("export").disabled=changed; $("connect").disabled=changed;
+    $("runError").hidden=true;
+    $("runInfo").textContent=changed?"Update pending":"Seed "+current.options.seed;
+  }
+  function setError(id,error) {
+    $(id).textContent=error.message;
+    $(id).hidden=false;
+  }
+  function evaluate(nextMode, files, sample, options) {
+    const result=Simulation.run(nextMode,files,options);
+    mode=nextMode;
+    current=result;
+    data[mode]={files,sample,options};
+    controls(); markChanged(false);
+    Results.draw(result,sample);
+    resetSharing();
+  }
+  function loadMode(m) {
+    const d=data[m];
+    evaluate(m,d.files,d.sample,d.options);
+    Results.tab("performance");
+  }
+  for(const m of modes) $(m).onclick=()=>{ if(mode!==m) loadMode(m); };
+  $("reset").onclick=()=>{ data[mode]=demo(mode); loadMode(mode); };
+  $("parameters").oninput=()=>{ sliders(); markChanged(true); };
+  $("parameters").onsubmit=async e=>{
+    e.preventDefault();
+    if(loading) return;
+    loading=true;
+    $("run").disabled=true;
+    $("runInfo").textContent="Simulating…";
+    await new Promise(resolve=>setTimeout(resolve,25));
+    try {
+      evaluate(mode,data[mode].files,data[mode].sample,readControls());
+      Results.tab("performance");
+      if (window.innerWidth<=780) $("results").scrollIntoView({behavior:"smooth"});
+    } catch(err) { markChanged(true); setError("runError",err); }
+    finally { $("run").disabled=false; loading=false; }
+  };
+
+  const show=id=>$(id).showModal();
+  document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+  $("how").onclick=()=>show("guide");
+  function download(name,text,type="text/csv") {
+    const a=document.createElement("a");
+    const url=URL.createObjectURL(new Blob([text],{type:type+";charset=utf-8"}));
+    a.href=url; a.download=name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),20000);
+  }
+  const labels = {
+    ldf:"Industry LDFs", incurred:"Cumulative incurred", reported:"Cumulative reported count",
+    open:"Open count at each valuation", account:"Account history", exposure:"Portfolio exposure"
+  };
+  let revision=0;
+  function openImport(view) {
+    const rev=++revision;
+    const ldf=mode==="ldf", box=$("files");
+    box.replaceChildren();
+    $("importError").hidden=true;
+    $("importTitle").textContent=(view?"View or edit ":"Import ")+(ldf?"LDF data":"triangle data");
+    $("instructions").textContent=ldf?
+      "Use one combined table, or a schedule of factors by age. A schedule accepts an optional account with matching ages. Without one, supply outside severity to simulate an example account.":
+      "Supply three matching triangles, oldest year first. Account history is optional. Without it, the test uses the last 10 or fewer years of the portfolio diagonal. Supply both exposure columns to use exposure.";
+    let reading=0;
+    for(const key of ldf?["ldf","account"]:["incurred","reported","open","account","exposure"]) {
+      const section=document.createElement("div");section.className="file";
+      const title=document.createElement("div"); title.className="filetitle";
+      const label=document.createElement("strong");
+      label.textContent=labels[key]+(["account","exposure"].includes(key)?" · optional":"");
+      const actions=document.createElement("div"); actions.className="actions";
+      function link(text,fn) {
+        const b=document.createElement("button");b.className="link"; b.textContent=text;b.onclick=fn;actions.append(b);
+      }
+      link("Template",()=>download(key+".csv",key==="account"&&ldf?SAMPLE.scheduleAccount:SAMPLE[mode][key]));
+      if (key==="ldf") link("By age",()=>download("ldf-by-age.csv",SAMPLE.schedule));
+      const file=document.createElement("input");file.type="file";file.accept=".csv,.tsv,.txt";
+      file.setAttribute("aria-label","Choose "+labels[key]);
+      const text=document.createElement("textarea");
+      text.dataset.key=key; text.spellcheck=false; text.autocomplete="off";
+      text.setAttribute("aria-label","Paste "+labels[key]);
+      text.placeholder="Paste rows with headers here";
+      text.rows=view?5:3;
+      text.value=view?data[mode].files[key]??"":"";
+      file.onchange=async()=>{
+        const f=file.files[0];
+        if(!f) return;
+        text.value=""; text.disabled=true;
+        $("importError").hidden=true;
+        $("apply").disabled=true; reading++;
+        try {
+          if(!f.size || f.size>5*1024*1024) throw new Error("Choose a nonempty UTF-8 CSV or TSV up to 5 MB.");
+          const contents=await f.text();
+          if(revision===rev) text.value=contents;
+        } catch(e) { if(revision===rev) setError("importError",e); }
+        finally {
+          text.disabled=false; reading--;
+          if(revision===rev) $("apply").disabled=reading>0;
+        }
+      };
+      text.oninput=()=>{ file.value=""; };
+      link("Clear",()=>{if(!text.disabled){text.value="";file.value="";}});
+      title.append(label,actions);section.append(title,file,text);box.append(section);
+    }
+    const options=readControls();
+    if(ldf) {
+      const pair=document.createElement("div");pair.className="pair";
+      pair.innerHTML='<label>Outside severity ($)<input type="number" id="importOutside" step="any" placeholder="Use account only"></label>'+
+        '<label>Trend (% / yr)<input type="number" id="importTrend" step="any"></label>';
+      box.append(pair);
+      // Never carry example pricing into an imported account.
+      const reset=!view && data[mode].sample;
+      $("importOutside").value=reset?"":options.outside??"";
+      $("importTrend").value=reset?0:options.trend*100;
+    }
+    $("apply").disabled=false;
+    $("apply").onclick=()=>{
+      const contents=Object.fromEntries([...box.querySelectorAll("textarea")].map(t=>[t.dataset.key,t.value]));
+      if(ldf) {
+        options.outside=$("importOutside").value===""?null:$("importOutside").valueAsNumber;
+        options.trend=$("importTrend").valueAsNumber/100;
+      }
+      const unchanged=view && Object.keys(contents).every(k=>contents[k]===(data[mode].files[k]??""));
+      try {
+        evaluate(mode,contents,unchanged && data[mode].sample,options);
+        $("importDialog").close();
+        Results.tab(current.observed?"history":"performance");
+        if(window.innerWidth<=780) $("results").scrollIntoView();
+      } catch(e) { setError("importError",e); $("importError").scrollIntoView({block:"nearest"}); }
+    };
+    show("importDialog");
+    $("importDialog").scrollTop=0;
+  }
+  $("import").onclick=$("actualImport").onclick=()=>openImport(false);
+  $("edit").onclick=()=>openImport(true);
+
+  $("export").onclick=()=>show("exportDialog");
+  function csvExport(file,columns,records) {
+    // Only trusted headers and numeric values go into exported rows.
+    const lines=[columns.join(","),...records.map(r=>columns.map(k=>r[k]??"").join(","))];
+    download(file,lines.join("\r\n")+"\r\n");
+    $("exportDialog").close();
+  }
+  $("annualCSV").onclick=()=>csvExport("annual-results.csv",
+    ["year","age","incurred","reported","open","loss_ldf","count_ldf","ultimate_count","severity",
+     "open_development","incurred_development","unreported","ultimate_loss","portfolio_loss","actual"],current.rows);
+  $("trialsCSV").onclick=()=>csvExport("paired-trials.csv",
+    ["trial","truth","model","plain","model_abs_error","plain_abs_error"],
+    current.draws.map((d,i)=>({...d,trial:i+1,model_abs_error:Math.abs(d.truth-d.model),plain_abs_error:Math.abs(d.truth-d.plain)})));
+  $("reportJSON").onclick=()=>{
+    const {draws,...report}=current;
+    download("simulation-results.json",JSON.stringify({...report,demo:data[mode].sample},null,2),"application/json");
+    $("exportDialog").close();
+  };
+  $("print").onclick=()=>{$("exportDialog").close();Results.tab("performance");window.print();};
+
+  const providers = {
+    off:{url:"",note:""},
+    claude:{url:"https://api.anthropic.com/v1/messages",
+      note:"Use a Claude Messages endpoint and its model ID. A Claude app subscription alone does not provide API access."},
+    copilot:{url:"",note:"Use your organization’s OpenAI-compatible Chat Completions URL, model ID and bearer token. A Copilot chat webpage is not an API endpoint."},
+    m365:{url:"https://graph.microsoft.com/beta/copilot/conversations",
+      note:"Microsoft 365 Copilot needs a licensed work or school account and a delegated Graph token with Copilot Chat permissions. This starts a new chat using UTC with web grounding off. Organization context and retention may still apply."}
+  };
+  if (PINNED_GATEWAY) $("provider").querySelector('[value="m365"]').disabled=true;
+  let inFlight=false, generation=0;
+  function checkConsent() {
+    const valid=$("provider").value!=="off" && $("endpoint").value.startsWith("https://") &&
+      ($("provider").value==="m365" || $("modelId").value.trim()) && $("token").value.trim();
+    $("send").disabled=!(LOCAL_BRIDGE && valid && $("consent").checked) || inFlight;
+  }
+  function invalidate() {
+    $("consent").checked=false;
+    $("recipient").textContent="Send to "+($("endpoint").value.trim()||"your approved HTTPS endpoint")+
+      (PINNED_GATEWAY ? ". This launcher is locked to the configured gateway." :
+        ". Use public HTTPS on port 443. For a company intranet, start with --gateway.")+
+      " The provider also receives authorization and any selected model ID.";
+    checkConsent();
+  }
+  function configure() {
+    ++generation;
+    const key=$("provider").value, provider=providers[key];
+    $("token").value=""; $("modelId").value="";
+    $("endpoint").value=PINNED_GATEWAY || provider.url; $("endpoint").readOnly=key==="m365" || !!PINNED_GATEWAY;
+    $("modelLabel").hidden=key==="m365";
+    $("providerBox").hidden=key==="off";
+    $("providerNote").textContent=provider.note;
+    $("fileNote").hidden=LOCAL_BRIDGE;
+    $("settings").hidden=!LOCAL_BRIDGE;
+    $("approval").hidden=key==="off" || !LOCAL_BRIDGE;
+    $("sendStatus").textContent="";
+    $("answer").hidden=true; $("answer").textContent="";
+    $("connectorLabel").textContent=key==="off" || !LOCAL_BRIDGE ? "Connectors" : "Connector selected";
+    invalidate();
+  }
+  function resetSharing() {
+    $("provider").value="off"; configure();
+    $("preview").textContent=PROMPT+"\n"+JSON.stringify(current.summary);
+    $("copy").textContent="Copy prompt";
+  }
+  $("connect").onclick=()=>show("connectDialog");
+  $("provider").onchange=configure;
+  $("consent").onchange=checkConsent;
+  $("endpoint").oninput=()=>{ $("token").value="";invalidate(); };
+  $("modelId").oninput=$("token").oninput=invalidate;
+  $("connectDialog").onclose=()=>{$("token").value="";invalidate();};
+  window.addEventListener("pagehide",()=>{$("token").value="";});
+  $("copy").onclick=async()=>{
+    try {
+      await navigator.clipboard.writeText($("preview").textContent);
+      $("copy").textContent="Copied";
+    } catch {
+      const range=document.createRange(); range.selectNodeContents($("preview"));
+      const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+      $("copy").textContent="Press Ctrl+C or ⌘C to copy";
+    }
+  };
+  $("send").onclick=async()=>{
+    checkConsent();
+    if ($("send").disabled) return;
+    const batch=++generation;
+    const payload=JSON.stringify({
+      provider:$("provider").value,endpoint:$("endpoint").value.trim(),model:$("modelId").value.trim(),
+      token:$("token").value.trim(),summary:current.summary
+    });
+    inFlight=true; $("token").value=""; invalidate();
+    $("answer").hidden=true;
+    $("sendStatus").textContent="Requesting an explanation…";
+    try {
+      const response=await fetch("/explain",{method:"POST",credentials:"omit",redirect:"error",cache:"no-store",
+        headers:{"Content-Type":"application/json","X-LDF-Simulator":"1"},body:payload});
+      const result=await response.json();
+      if(batch!==generation) return;
+      if(!response.ok || !result.text) {
+        $("sendStatus").textContent=result.error||"The connector could not explain these results.";
+        return;
+      }
+      $("sendStatus").textContent="Provider explanation · check against the calculation.";
+      $("answer").textContent=result.text; $("answer").hidden=false;
+    } catch {
+      if(batch===generation) $("sendStatus").textContent="The local connector is unavailable. Check the launcher.";
+    } finally { inFlight=false; checkConsent(); }
+  };
+  loadMode("ldf");
+})();
+
+</script>
+</body></html>
