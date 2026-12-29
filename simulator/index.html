@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Account LDF · Simulation lab</title>
+<style>/* STYLE */</style>
+</head>
+<body>
+<!-- LICENSE -->
+<svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 16V3m-5 5 5-5 5 5"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v13m-5-5 5 5 5-5"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6c0 5 4 9 8.5 11 4.5-2 8.5-6 8.5-11V5L12 2Z M8 12l3 3 5-6"/></symbol>
+<symbol id="plug" viewBox="0 0 24 24"><path d="M9 3v5m6-5v5M6 8h12v3a6 6 0 0 1-12 0V8Zm6 9v4"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5ZM14 2v6h5M8 12h8m-8 5h6"/></symbol>
+<symbol id="rerun" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></symbol>
+</defs></svg>
+<header><div class="top wrap">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#103b40"/><path d="M8 26V16M14.5 26V8M21 26V12M27.5 26V19" stroke="#8ee1c1" stroke-width="3.4" stroke-linecap="round"/></svg>Account LDF <span>Simulation lab</span></div>
+  <div class="actions"><span class="privacy"><svg><use href="#shield"/></svg>Local calculations</span><button id="connect"><svg><use href="#plug"/></svg><span id="connectorLabel">Connectors</span></button><button id="export"><svg><use href="#download"/></svg>Export</button></div>
+</div></header>
+<main class="wrap">
+  <div class="intro"><div><h1>Compare loss estimates</h1><p>Run both methods on the same simulated accounts. Check your own results against known losses.</p></div>
+  <button id="how" class="quiet">How it works <span aria-hidden="true">↗</span></button></div>
+  <div class="workspace">
+    <aside class="card">
+      <div class="sectionTitle"><h2>Inputs</h2><button class="link" id="reset" title="Restore demo data and assumptions"><svg><use href="#rerun"/></svg>Reset demo</button></div>
+      <div class="switch" aria-label="Input format"><button id="ldf" aria-pressed="true">LDFs</button><button id="triangle" aria-pressed="false">Triangles</button></div>
+      <div class="source"><svg><use href="#doc"/></svg><div><strong id="dataset"></strong><p id="sourceDetail"></p></div><button class="link" id="edit">View</button></div>
+      <button class="wide" id="import"><svg><use href="#upload"/></svg>Import CSV or paste</button>
+      <form id="parameters" autocomplete="off">
+        <div id="ldfOptions">
+          <label>Outside severity ($)<input id="outside" type="number" min="0.01" step="any" placeholder="Use account only"></label>
+          <div class="pair"><label>Trend (% / yr)<input type="number" id="trend" step="any" required min="-99" max="300"></label>
+          <label>Credibility (K)<input id="credibility" type="number" step="any" min="0.0001" required></label></div>
+          <label id="reportsLabel" hidden>Assumed reports per age<input id="simReports" type="number" min="1" max="1000000" required></label>
+        </div>
+        <div class="pair" id="triangleOptions" hidden><label>Loss tail<input id="tailLoss" type="number" step="any" min="0.0001" required></label>
+          <label>Count tail<input id="tailCount" type="number" step="any" min="1" required></label></div>
+        <h3>Trial assumptions</h3>
+        <div class="pair"><label>Trials<select id="trials"><option value="500">500</option><option value="2000">2,000</option><option value="5000">5,000</option><option value="10000">10,000</option><option value="20000">20,000</option></select></label>
+          <label>Random seed<input type="number" id="seed" required min="1" max="2147483646"></label></div>
+        <div class="sliders">
+          <label><span>Claim size CV <output for="sizeCV"></output></span><input type="range" min="0" max="500" step="5" id="sizeCV"></label>
+          <label><span>Account severity CV <output for="accountCV"></output></span><input type="range" min="0" max="150" step="5" id="accountCV"></label>
+          <label><span>Incurred signal <output for="signal"></output></span><input type="range" min="0" max="100" step="5" id="signal"></label>
+          <label><span>Booking noise <output for="noise"></output></span><input type="range" min="0" max="200" step="5" id="noise"></label>
+          <label id="statusLabel" hidden><span>Open mix effect <output for="statusEffect"></output></span><input type="range" min="0" max="100" step="5" id="statusEffect"></label>
+        </div>
+        <p class="hint">Higher signal links incurred more closely to final costs. Noise adds uncertainty to less developed years.</p>
+        <button class="primary wide" id="run" type="submit">Run simulation <span>→</span></button>
+        <div id="runError" class="error" role="alert" hidden></div>
+      </form>
+    </aside>
+    <section id="results" aria-label="Results">
+      <div class="statusline"><span class="tag" id="origin"></span><span id="description"></span><span id="runInfo" role="status"></span></div>
+      <div id="stale" class="notice" hidden>Settings changed. Run the simulation to update the results.</div>
+      <div class="card totals">
+        <div><span id="methodTitle"></span><b id="model"></b><small id="development"></small></div>
+        <div><span>Plain LDF ultimate</span><b id="plain"></b><small>Incurred × loss LDF by year</small></div>
+        <div><span>Difference</span><b id="difference"></b><small id="relative"></small></div>
+      </div>
+      <div id="important" class="notice" hidden></div>
+      <div class="tabs" aria-label="Results views"><button data-tab="performance" aria-pressed="true">Simulation</button><button data-tab="detail">Calculation</button><button data-tab="history">Actuals <span id="actualCount"></span></button></div>
+      <section class="card panel" id="performance">
+        <div class="sectionTitle"><h2>Prediction error</h2><span id="trialCount"></span></div>
+        <p class="sub">Absolute difference from the simulated final loss. Lower is better.</p>
+        <div class="legend"><span class="series accountName"></span><span class="series control">Plain LDF</span></div>
+        <div id="plot" tabindex="0" aria-label="Absolute errors by percentile. Use left and right arrows to explore." role="group"><svg id="chart" role="img" aria-label="Distribution of absolute prediction errors"></svg><div id="tip" hidden></div></div>
+        <div class="axis">Percentile of absolute error</div>
+        <div class="scroll"><table><thead><tr><th>Method</th><th>Median error</th><th>90th percentile</th><th>Total error %</th></tr></thead><tbody id="metrics"></tbody></table></div>
+        <p class="hint">Total error % = sum of absolute errors ÷ sum of simulated final losses.</p>
+        <h3>Which estimate came closer?</h3>
+        <div id="splitBar" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="between" id="wins"></div>
+        <p id="meaning" class="small"></p>
+      </section>
+      <section class="card panel" id="detail" hidden>
+        <h2>Calculation by year</h2><p class="sub" id="formula"></p>
+        <div class="scroll"><table><thead id="yearHead"></thead><tbody id="yearBody"></tbody></table></div>
+        <h3>Where the difference comes from</h3>
+        <div id="breakdown" class="scroll"></div>
+        <div id="warnings"></div>
+      </section>
+      <section class="card panel" id="history" hidden>
+        <h2>Check known final losses</h2>
+        <div id="backtest"></div>
+        <p>Use a historical snapshot with the factors and information available at that time. Keep final losses in the optional <code>actual_ultimate</code> column. Blank means unknown. Zero is a known result.</p>
+        <p>Only years with final losses are scored here. Final losses are excluded from fitting and simulation. Later valuations in your triangles or selected factors can still bias the comparison.</p>
+        <button id="actualImport">Import historical data</button>
+      </section>
+      <p class="foot">These trials test assumptions. They cannot establish which method will work better on your book. <button class="link" id="seeActuals">Check actuals →</button></p>
+    </section>
+  </div>
+</main>
+<dialog id="importDialog" aria-labelledby="importTitle">
+  <div class="sectionTitle"><h2 id="importTitle">Import data</h2><button class="close" aria-label="Close">×</button></div>
+  <p id="instructions"></p>
+  <div id="files"></div>
+  <p class="small">Use UTF-8 CSV or paste from a spreadsheet, with headers. Up to 5 MB per file and 10 account years. Leave future triangle cells blank. Use one consistent currency and claim definition.</p>
+  <div id="importError" role="alert" class="error" hidden></div>
+  <div class="actions end"><button class="close">Cancel</button><button id="apply" class="primary">Use data &amp; run</button></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="sectionTitle"><h2 id="guideTitle">How it works</h2><button class="close" aria-label="Close">×</button></div>
+  <h3>1. Calculate the current estimate</h3>
+  <p>The plain estimate multiplies reported incurred loss by the loss factor for each year. Both methods below use the same engines as the standalone calculators.</p>
+  <p><b>LDFs.</b> For each year, projected claims = reports × count LDF. Add projected claims × severity × (1 − 1 / loss LDF) to incurred, with a zero floor. Account severity gets weight D / (D + K), where D sums projected claims divided by loss LDF. The outside estimate uses the latest year’s price level. Without it, the account gets full weight.</p>
+  <p><b>Triangles.</b> The calculator derives volume-weighted links and applies your tails. It allocates remaining loss by open claims, late reports and, at later ages with fewer than ten opens, positive incurred. View the annual components under Calculation. If the account has a different severity mix, especially at larger sizes, the plain factor can be more accurate.</p>
+  <h3>2. Generate alternative accounts</h3>
+  <p>Every trial keeps reported and open counts, ages and factors fixed. Simulated cost per claim starts at the trended outside severity (or the fitted account severity if blank), or the portfolio’s year-specific severity for triangles. A common lognormal multiplier varies this level across accounts. CV means standard deviation divided by mean.</p>
+  <p>Late reports follow a Poisson distribution with mean reports × (count LDF − 1). For means of 50 or more, we use a rounded normal approximation floored at zero. Within each year we draw separate lognormal totals for reported and late claims, each with the mean and variance of that many independent claims. The two groups sum to the simulated final loss.</p>
+  <p>At zero booking noise and zero open mix effect, simulated incurred = count LDF / loss LDF × [signal × final reported cost + (1 − signal) × expected reported cost]. Expected cost uses the starting severity before the common shift. This makes the plain LDF correct on average under the default assumptions. When both factors are one, reported cost is fully known.</p>
+  <p><b>Booking noise</b> adds an independent mean-one lognormal multiplier per year. Its CV is the selected noise times the absolute remaining fraction |1 − 1 / loss LDF|, capped at the selected noise.</p>
+  <p><b>Open mix effect</b> applies only to triangles. Raise it to test whether an unusually high share of open claims signals more remaining development. At 100%, the difference between portfolio and account open shares changes the booked fraction by the assumed development per open claim. The shortfall per open claim is capped at its full cost. See the ZIP guide for the equation.</p>
+  <h3>3. Score both forecasts</h3>
+  <p>Each method sees only simulated incurred and the original counts, factors and settings. We compare absolute errors in the account total. Equal errors count as ties. The plotted lines sort each method’s errors separately, up to the 95th percentile. Export the full trials to check the tails.</p>
+  <p>This is a conditional stress test, separate from the paper’s claim-level study. It holds factors fixed, gives open status no extra predictive power by default, and assumes no late claims in zero-report years. It does not simulate exposure growth or uncertainty in fitted factors. Always compare with historical outcomes.</p>
+  <h3>Privacy</h3>
+  <p>Imports and calculations stay in this page. Refresh to clear the workspace. Exports are plain files, so store them privately. Optional explanations require the local launcher and a separate send action. You can always inspect or copy the summary offline.</p>
+</dialog>
+<dialog id="exportDialog" aria-labelledby="exportTitle">
+  <div class="sectionTitle"><h2 id="exportTitle">Export results</h2><button class="close" aria-label="Close">×</button></div>
+  <p>These files may contain sensitive values. Save them in a private location.</p>
+  <div class="choices"><button id="annualCSV">Annual calculations · CSV</button><button id="trialsCSV">All paired trials · CSV</button><button id="reportJSON">Results and assumptions · JSON</button><button id="print">Print or save as PDF</button></div>
+</dialog>
+<dialog id="connectDialog" aria-labelledby="connectTitle">
+  <div class="sectionTitle"><h2 id="connectTitle">Explanation connector</h2><button class="close" aria-label="Close">×</button></div>
+  <p>Calculations always run locally. A connector can explain the comparison. It cannot change any estimate.</p>
+  <label>Provider<select id="provider" autocomplete="off"><option value="off">Off · local only</option><option value="copilot">Copilot · company gateway</option><option value="m365">Microsoft 365 Copilot · Graph beta</option><option value="claude">Claude · Messages API</option></select></label>
+  <div id="providerBox" hidden>
+    <p id="providerNote" class="small"></p>
+    <div id="fileNote" class="notice">To send directly, extract the simulator ZIP and run <code>python start.py</code>. This standalone page blocks network requests. You can still copy the summary below.</div>
+    <div id="settings" hidden>
+      <label>Full HTTPS endpoint<input id="endpoint" type="url" autocomplete="off" spellcheck="false"></label>
+      <label id="modelLabel">Model ID<input id="modelId" autocomplete="off" spellcheck="false"></label>
+      <label>API key or delegated access token<input id="token" type="password" autocomplete="off" spellcheck="false"></label>
+      <p class="small">Use a credential for this destination only. The launcher forwards it to the selected provider and does not save it. Never paste a password or a browser cookie.</p>
+    </div>
+  </div>
+  <h3>Prompt preview</h3><p class="small">Only the method, trial count, percentages and number of known outcomes appear below. No dollar amounts, uploaded rows, file names or year labels.</p>
+  <pre id="preview"></pre><button class="link" id="copy">Copy prompt</button>
+  <div id="approval" hidden>
+    <p class="notice" id="recipient"></p>
+    <label class="consent"><input type="checkbox" id="consent">I approved this endpoint and summary for sharing. Provider retention and charges may apply.</label>
+    <button class="primary" id="send" disabled>Send summary once</button>
+  </div>
+  <div id="sendStatus" role="status"></div><div id="answer" hidden></div>
+</dialog>
+<script>
+"use strict";
+/* SCRIPT */
+</script>
+</body></html>
