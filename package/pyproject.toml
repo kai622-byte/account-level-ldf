@@ -1,7 +1,7 @@
 [project]
 name = "account-level-ldf"
-version = "0.1.0"
-description = "Adjusts portfolio loss development factors to one account using its open and reported claim counts."
+version = "0.2.0"
+description = "Estimate ultimate losses for one account using portfolio triangles or industry loss and claim count LDFs."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

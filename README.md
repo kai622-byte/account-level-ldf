@@ -43,6 +43,15 @@ With the full development environment installed, `uv run python tools/check_port
 
 Use these when you have loss and reported-count LDFs for each age but no portfolio triangles. Enter an outside average claim size if you have one. It is blended with the account's own severity.
 
+The [PyPI package](https://pypi.org/project/account-level-ldf/) includes both calculators as of 0.2.0 (Python 3.10+). To open the LDF-only calculator in your browser, run
+
+```sh
+python -m pip install --upgrade account-level-ldf
+python -m account_level_ldf
+```
+
+In Python, use `from account_level_ldf import ldf_only` and pass your accident years to `ldf_only.estimate`. See the [worked example](package/README.md#ldf-only-calculator). The standalone downloads are also available.
+
 - [Download the LDF-only calculator](https://raw.githubusercontent.com/kai622-byte/account-level-ldf/main/downloads/ldf-only-calculator.html). Save the HTML file and open it in a browser. It works offline and opens with sample figures.
 - [Download the Python function](https://raw.githubusercontent.com/kai622-byte/account-level-ldf/main/downloads/ldf_only.py). It is one file for Python 3.9+ with no third-party packages, and gives the same results.
 
@@ -61,7 +70,7 @@ uv run streamlit run src/ldf/features/calculator/app.py
 
 After editing the portable module, demo script, CSV examples or integration guide, run `python tools/build_download.py` to refresh the download before testing.
 
-The PyPI package is built from the same module with the metadata in [package](package/README.md). `python tools/build_package.py` builds it into `dist/pypi` and checks that it installs and runs on Python 3.10 and 3.15. To release, raise the version in `package/pyproject.toml`, then run the **Publish to PyPI** workflow with **Upload to PyPI** ticked.
+The PyPI build uses the portable module, both LDF-only downloads and the metadata in [package](package/README.md). `python tools/build_package.py` builds the distributions into `dist/pypi`, runs both examples on Python 3.10 and 3.15 and checks the installed HTML against the download. To release, raise the version in `package/pyproject.toml`, then run the **Publish to PyPI** workflow with **Upload to PyPI** ticked.
 
 ```bash
 uv sync
