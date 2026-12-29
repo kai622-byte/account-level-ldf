@@ -1,5 +1,6 @@
-"""Build the PyPI files from the portable module, then run the README example on each."""
+"""Package both calculators and verify each installed distribution."""
 
+import os
 import re
 import shutil
 import subprocess
@@ -10,11 +11,12 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "dist" / "pypi"
 
 
-def readme_example() -> tuple[str, str]:
+def readme_examples() -> list[tuple[str, str]]:
     text = (ROOT / "package" / "README.md").read_text(encoding="utf-8")
-    code = re.search(r"```python\n(.*?)```", text, re.S)
-    output = re.search(r"```text\n(.*?)```", text, re.S)
-    return code[1], output[1]
+    examples = re.findall(r"```python\n([^`]*)```\s*```text\n([^`]*)```", text)
+    if len(examples) < 2:
+        raise ValueError("Expected runnable README examples for both calculators")
+    return examples
 
 
 def stage(folder: Path) -> None:
@@ -24,23 +26,29 @@ def stage(folder: Path) -> None:
     module = folder / "account_level_ldf"
     module.mkdir()
     shutil.copy(ROOT / "src" / "ldf" / "account_level_ldf.py", module / "__init__.py")
+    shutil.copy(ROOT / "package" / "__main__.py", module)
+    shutil.copy(ROOT / "downloads" / "ldf_only.py", module)
+    shutil.copy(ROOT / "downloads" / "ldf-only-calculator.html", module)
     (module / "py.typed").touch()
 
 
 def check(artifact: Path, python: str) -> None:
-    code, expected = readme_example()
-    run = ["uv", "run", "--no-project", "--isolated", "--no-cache", "--python", python]
     with tempfile.TemporaryDirectory() as folder:
-        got = subprocess.run(
-            [*run, "--with", str(artifact), "python", "-c", code],
-            cwd=folder,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout
-    if got != expected:
-        raise SystemExit(f"{artifact.name} on {python} does not match the README:\n{got}")
-    print(f"PASS {artifact.name} installs and matches the README on Python {python}")
+        env = Path(folder) / "venv"
+        exe = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        subprocess.run(["uv", "venv", "--no-project", "--python", python, env], check=True)
+        subprocess.run(
+            ["uv", "pip", "install", "--no-cache", "--python", exe, artifact], check=True
+        )
+        for code, expected in readme_examples():
+            got = subprocess.check_output([exe, "-I", "-c", code], text=True)
+            if got != expected:
+                raise SystemExit(f"{artifact.name} on {python} does not match the README:\n{got}")
+        path = subprocess.check_output([exe, "-I", "-m", "account_level_ldf", "--path"], text=True)
+        download = ROOT / "downloads" / "ldf-only-calculator.html"
+        if Path(path.strip()).read_bytes() != download.read_bytes():
+            raise SystemExit(f"{artifact.name} contains a different offline calculator")
+    print(f"PASS {artifact.name} on Python {python}: both examples and the offline calculator")
 
 
 def main() -> None:
