@@ -12,6 +12,18 @@ const PINNED_GATEWAY = null;
   const percentFields = ["trend","sizeCV","accountCV","signal","noise","statusEffect"];
   const keys = Object.keys(Simulation.defaults);
   let mode = "ldf", current, loading = false;
+  const mobile = window.matchMedia("(max-width: 840px)");
+  function expandInputs(open) {
+    $("toggleInputs").setAttribute("aria-expanded",String(open));
+    $("controls").parentElement.classList.toggle("expanded",open);
+  }
+  $("toggleInputs").onclick=()=>expandInputs($("toggleInputs").getAttribute("aria-expanded")!=="true");
+  function revealResults() {
+    if (!mobile.matches) return;
+    expandInputs(false);
+    $("results").focus({preventScroll:true});
+    window.scrollTo(0,0);
+  }
 
   function sliders() {
     for (const slider of document.querySelectorAll("input[type=range]")) {
@@ -76,14 +88,15 @@ const PINNED_GATEWAY = null;
     try {
       evaluate(mode,data[mode].files,data[mode].sample,readControls());
       Results.tab("performance");
-      if (window.innerWidth<=780) $("results").scrollIntoView({behavior:"smooth"});
+      revealResults();
     } catch(err) { markChanged(true); setError("runError",err); }
     finally { $("run").disabled=false; loading=false; }
   };
 
   const show=id=>$(id).showModal();
   document.querySelectorAll(".close").forEach(b=>b.onclick=()=>b.closest("dialog").close());
-  $("how").onclick=()=>show("guide");
+  $("how").onclick=()=>{ show("guide"); $("guide").scrollTop=0; };
+  $("trialHelp").onclick=()=>{ show("guide"); $("assumptions").scrollIntoView(); };
   function download(name,text,type="text/csv") {
     const a=document.createElement("a");
     const url=URL.createObjectURL(new Blob([text],{type:type+";charset=utf-8"}));
@@ -96,16 +109,35 @@ const PINNED_GATEWAY = null;
     open:"Open count at each valuation", account:"Account history", exposure:"Portfolio exposure"
   };
   let revision=0;
-  function openImport(view) {
+  function openImport(view,format=mode,drafts={}) {
     const rev=++revision;
-    const ldf=mode==="ldf", box=$("files");
+    const ldf=format==="ldf", box=$("files"), prior=data[format], draft=drafts[format];
+    const options=format===mode ? readControls() : {...prior.options};
+    const readTables=()=>Object.fromEntries([...box.querySelectorAll("textarea")].map(t=>[t.dataset.key,t.value]));
     box.replaceChildren();
     $("importError").hidden=true;
-    $("importTitle").textContent=(view?"View or edit ":"Import ")+(ldf?"LDF data":"triangle data");
+    $("importTitle").textContent=view?"View or edit "+(ldf?"LDF data":"triangle data"):"Import data";
+    $("importFormat").hidden=view;
+    const choices=$("importFormat").querySelectorAll("button");
+    for(const choice of choices) {
+      choice.disabled=false;
+      choice.setAttribute("aria-pressed",String(choice.dataset.mode===format));
+      choice.onclick=()=>{
+        if (format===choice.dataset.mode) return;
+        drafts[format]={files:readTables()};
+        if(ldf) Object.assign(drafts[format],{outside:$("importOutside").value,trend:$("importTrend").value});
+        openImport(false,choice.dataset.mode,drafts);
+      };
+    }
     $("instructions").textContent=ldf?
-      "Use one combined table, or a schedule of factors by age. A schedule accepts an optional account with matching ages. Without one, supply outside severity to simulate an example account.":
-      "Supply three matching triangles, oldest year first. Account history is optional. Without it, the test uses the last 10 or fewer years of the portfolio diagonal. Supply both exposure columns to use exposure.";
+      "Use one combined table or a schedule by age. For a schedule, add an account with matching ages or enter outside severity to simulate one.":
+      "Match years and ages across all three triangles. Start with the oldest year and leave future cells blank. Without an account, the simulator uses the latest diagonal.";
     let reading=0;
+    function loadingFiles(delta) {
+      reading+=delta;
+      if(rev!==revision) return;
+      for(const button of [...choices,$("apply")]) button.disabled=reading>0;
+    }
     for(const key of ldf?["ldf","account"]:["incurred","reported","open","account","exposure"]) {
       const section=document.createElement("div");section.className="file";
       const title=document.createElement("div"); title.className="filetitle";
@@ -115,66 +147,83 @@ const PINNED_GATEWAY = null;
       function link(text,fn) {
         const b=document.createElement("button");b.className="link"; b.textContent=text;b.onclick=fn;actions.append(b);
       }
-      link("Template",()=>download(key+".csv",key==="account"&&ldf?SAMPLE.scheduleAccount:SAMPLE[mode][key]));
+      link("Template",()=>download(key+".csv",key==="account"&&ldf?SAMPLE.scheduleAccount:SAMPLE[format][key]));
       if (key==="ldf") link("By age",()=>download("ldf-by-age.csv",SAMPLE.schedule));
       const file=document.createElement("input");file.type="file";file.accept=".csv,.tsv,.txt";
       file.setAttribute("aria-label","Choose "+labels[key]);
       const text=document.createElement("textarea");
       text.dataset.key=key; text.spellcheck=false; text.autocomplete="off";
       text.setAttribute("aria-label","Paste "+labels[key]);
-      text.placeholder="Paste rows with headers here";
-      text.rows=view?5:3;
-      text.value=view?data[mode].files[key]??"":"";
+      text.placeholder="or paste rows";
+      text.rows=view?5:1;
+      text.value=(view?prior:draft)?.files[key]??"";
+      const entry=document.createElement("div");entry.className=view?"entry editing":"entry";
+      const pick=document.createElement("label");pick.className="choose";
+      const caption=document.createElement("span"), selected=document.createElement("small");
+      selected.className="filename";
+      pick.append(caption,file);
+      function indicateData() {
+        const filled=!!text.value.trim();
+        caption.textContent=filled?"Replace file":"Choose file";
+        section.classList.toggle("filled",filled);
+        selected.textContent=filled ? file.files[0]?.name??"" : "";
+      }
+      indicateData();
       file.onchange=async()=>{
         const f=file.files[0];
         if(!f) return;
-        text.value=""; text.disabled=true;
+        text.value=""; text.disabled=true; file.disabled=true;
         $("importError").hidden=true;
-        $("apply").disabled=true; reading++;
+        loadingFiles(1);
         try {
           if(!f.size || f.size>5*1024*1024) throw new Error("Choose a nonempty UTF-8 CSV or TSV up to 5 MB.");
           const contents=await f.text();
           if(revision===rev) text.value=contents;
         } catch(e) { if(revision===rev) setError("importError",e); }
         finally {
-          text.disabled=false; reading--;
-          if(revision===rev) $("apply").disabled=reading>0;
+          text.disabled=false; file.disabled=false; indicateData(); loadingFiles(-1);
         }
       };
-      text.oninput=()=>{ file.value=""; };
-      link("Clear",()=>{if(!text.disabled){text.value="";file.value="";}});
-      title.append(label,actions);section.append(title,file,text);box.append(section);
+      text.oninput=()=>{ file.value=""; indicateData(); };
+      link("Clear",()=>{if(!text.disabled){text.value="";file.value="";indicateData();}});
+      title.append(label,actions);entry.append(pick,text);section.append(title,entry,selected);box.append(section);
     }
-    const options=readControls();
     if(ldf) {
       const pair=document.createElement("div");pair.className="pair";
       pair.innerHTML='<label>Outside severity ($)<input type="number" id="importOutside" step="any" placeholder="Use account only"></label>'+
         '<label>Trend (% / yr)<input type="number" id="importTrend" step="any"></label>';
       box.append(pair);
       // Never carry example pricing into an imported account.
-      const reset=!view && data[mode].sample;
-      $("importOutside").value=reset?"":options.outside??"";
-      $("importTrend").value=reset?0:options.trend*100;
+      const reset=!view && prior.sample;
+      $("importOutside").value=draft?.outside??(reset?"":options.outside??"");
+      $("importTrend").value=draft?.trend??(reset?0:options.trend*100);
     }
     $("apply").disabled=false;
     $("apply").onclick=()=>{
-      const contents=Object.fromEntries([...box.querySelectorAll("textarea")].map(t=>[t.dataset.key,t.value]));
+      const contents=readTables();
       if(ldf) {
         options.outside=$("importOutside").value===""?null:$("importOutside").valueAsNumber;
         options.trend=$("importTrend").valueAsNumber/100;
       }
-      const unchanged=view && Object.keys(contents).every(k=>contents[k]===(data[mode].files[k]??""));
+      const unchanged=view && Object.keys(contents).every(k=>contents[k]===(prior.files[k]??""));
       try {
-        evaluate(mode,contents,unchanged && data[mode].sample,options);
+        evaluate(format,contents,unchanged && prior.sample,options);
         $("importDialog").close();
         Results.tab(current.observed?"history":"performance");
-        if(window.innerWidth<=780) $("results").scrollIntoView();
+        revealResults();
       } catch(e) { setError("importError",e); $("importError").scrollIntoView({block:"nearest"}); }
     };
-    show("importDialog");
+    if(!$("importDialog").open) show("importDialog");
     $("importDialog").scrollTop=0;
   }
-  $("import").onclick=$("actualImport").onclick=()=>openImport(false);
+  $("importDialog").onclose=()=>{
+    if($("importDialog").open) return;
+    revision++;
+    $("files").replaceChildren();
+    $("apply").onclick=null;
+    for(const b of $("importFormat").querySelectorAll("button")) b.onclick=null;
+  };
+  $("import").onclick=$("mobileImport").onclick=$("actualImport").onclick=()=>openImport(false);
   $("edit").onclick=()=>openImport(true);
 
   $("export").onclick=()=>show("exportDialog");

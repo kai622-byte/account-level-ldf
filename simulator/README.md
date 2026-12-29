@@ -1,12 +1,12 @@
-# Account LDF simulation lab
+# Account LDF simulator
 
 Extract the ZIP and double-click **ldf-simulator.html**. The calculator, charts and CSV import work offline in a modern desktop browser. The optional explanation connector has a separate launcher.
 
 ## A two-minute check
 
 1. Start with **LDFs** and the built-in five-year example. The LDF-only estimate is $1,381,876 and the plain LDF estimate is $1,339,100. Select **Calculation** to see the difference by year.
-2. Go to **Simulation**. The chart shows each method’s absolute errors, sorted separately. At the 90th percentile, 90% of that method’s trials have an error at or below the displayed amount. Lower is better.
-3. Change **Booking noise** and select **Run simulation**. Keep the seed fixed to compare the same underlying losses. The forecast on the entered data stays fixed as the trial results change.
+2. In **Simulation**, select **90th**. For each method, 90% of the trials have an absolute error at or below the amount shown. Lower is better. Click or tap the chart to pin a different percentile, or use the arrow keys when the chart has focus. The two curves sort errors separately. **Trials won** compares the methods on each paired trial.
+3. Change **Booking noise** and select **Run simulation**. On a phone, open **Inputs & settings** first. Keep the seed fixed to compare the same underlying losses. The forecast on the entered data stays fixed as the trial results change.
 4. Switch to **Triangles** for a second example. Try **Open mix effect** at 0% and 100%. The calculator always uses open claims. This control changes whether the scenario assumes that open status carries extra information about the remaining loss.
 5. Select **Export** for annual results, all paired trials, a JSON report with assumptions, or the print view. Retain the original input files and the tool version with your report to reproduce a run.
 
@@ -14,7 +14,7 @@ Extract the ZIP and double-click **ldf-simulator.html**. The calculator, charts 
 
 ## Import files
 
-Choose **Import CSV or paste** to start with empty tables, or **View** to edit the existing tables. Download a template beside each input. The ZIP’s `templates` directory contains the same examples. Use UTF-8 CSV or paste a spreadsheet selection including headers. Do not include names, claim IDs or free text. Use a consistent currency, policy limit and claim definition. Dollar signs in results are display labels. There is no currency conversion.
+Choose **Import CSV or paste** (**Import data** on a phone), then **LDFs** or **Triangles**. Use **View data** to inspect or edit the existing tables. Download a template beside each input. The ZIP’s `templates` directory contains the same examples. Use UTF-8 CSV or paste a spreadsheet selection including headers. Do not include names, claim IDs or free text. Use a consistent currency, policy limit and claim definition. Dollar signs in results are display labels. There is no currency conversion.
 
 | Available data | Files to use |
 |---|---|
